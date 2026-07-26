@@ -2,4 +2,4 @@
 
 set -eu
 
-stat "$1"/usr/lib/systemd
+tar -tf "$1" | grep usr/lib/systemd

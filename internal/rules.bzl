@@ -3,7 +3,8 @@
 load("@bazel_skylib//lib:shell.bzl", "shell")
 
 def _dnf_root_impl(ctx):
-    out = ctx.actions.declare_directory(ctx.label.name)
+    # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
+    out = ctx.actions.declare_file("{name}.tar".format(name=ctx.label.name))
     dnf_install(
         ctx,
         pkgs = ctx.attr.pkgs,
@@ -20,8 +21,9 @@ dnf_root = rule(
 
 def dnf_install(ctx, *, pkgs, out):
     cmd = """
-        dnf install -y --use-host-config --installroot="$(realpath {out})" {pkgs}
-        find {out} -xtype l -delete
+        root=$(mktemp -d)
+        dnf install -y --use-host-config --installroot="$root" {pkgs}
+        tar -cf {out} -C "$root" .
     """.format(
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
         out = shell.quote(out.path),
