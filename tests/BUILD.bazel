@@ -1,0 +1,16 @@
+"""Tests for mkosi rules"""
+
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//:def.bzl", "dnf_root")
+
+sh_test(
+    name = "root_test",
+    srcs = ["test.sh"],
+    args = ["$(rootpath :root)"],
+    data = [":root"],
+)
+
+dnf_root(
+    name = "root",
+    pkgs = ["systemd"],
+)
