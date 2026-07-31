@@ -13,4 +13,7 @@ sh_test(
 dnf_root(
     name = "root",
     pkgs = ["systemd"],
+    exec_properties = {
+        "container-image": "docker://fedora:44"
+    }
 )

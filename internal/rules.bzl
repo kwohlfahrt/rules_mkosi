@@ -19,10 +19,14 @@ dnf_root = rule(
     },
 )
 
+# "--setopt=reposdir=/etc/yum.repos.d",
+
 def dnf_install(ctx, *, pkgs, out):
     cmd = """
+        set -eu
+
         root=$(mktemp -d)
-        dnf install -y --use-host-config --installroot="$root" {pkgs}
+        dnf install --assumeyes --use-host-config --installroot="$root" {pkgs}
         tar -cf {out} -C "$root" .
     """.format(
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
@@ -33,5 +37,5 @@ def dnf_install(ctx, *, pkgs, out):
         outputs = [out],
         inputs = [],
         command = cmd,
-        use_default_shell_env = True,
+        use_default_shell_env = False,
     )
