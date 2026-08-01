@@ -8,6 +8,9 @@ sh_test(
     srcs = ["test.sh"],
     args = ["$(rootpath :root)"],
     data = [":root"],
+    exec_properties = {
+        "container-image": "docker://fedora:44"
+    }
 )
 
 dnf_root(

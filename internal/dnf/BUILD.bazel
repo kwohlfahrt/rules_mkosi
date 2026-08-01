@@ -1,0 +1,12 @@
+# Hard-coded files for DNF
+
+exports_files(["dnf.conf"])
+
+filegroup(
+    name = "repos",
+    srcs = glob(
+        ["*.repo"],
+        allow_empty = False,
+    ),
+    visibility = ["//internal:__pkg__"],
+)
