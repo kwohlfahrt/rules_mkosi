@@ -8,6 +8,7 @@ sh_test(
     srcs = ["test.sh"],
     args = ["$(rootpath :root)"],
     data = [":root"],
+    size = "small",
     exec_properties = {
         "container-image": "docker://fedora:44"
     }
