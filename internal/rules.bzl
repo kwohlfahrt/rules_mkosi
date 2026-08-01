@@ -1,7 +1,6 @@
 """Rules for builiding disk images"""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
-load("@bazel_skylib//lib:paths.bzl", "paths")
+load(":actions.bzl", "dnf_install", "convert_cpio")
 
 def _dnf_root_impl(ctx):
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
@@ -33,31 +32,19 @@ dnf_root = rule(
     exec_compatible_with = ["//:dnf"],
 )
 
-def dnf_install(ctx, out, *, pkgs, release, config, repos):
-    repo_dirs = set([paths.dirname(r.path) for r in repos])
-    cmd = """
-        set -eu
+def _cpio_archive_impl(ctx):
+    out = ctx.actions.declare_file("{name}.img".format(name = ctx.label.name))
+    convert_cpio(
+        ctx,
+        out,
+        root = ctx.file.root,
+    )
+    return [DefaultInfo(files = depset([out]))]
 
-        root=$(mktemp -d)
-        dnf install --assumeyes --installroot="$root" \
-            --releasever={release} --config={conf} --setopt=reposdir={repos} \
-             {pkgs}
-        tar -cf {out} -C "$root" .
-    """.format(
-        release = release,
-        pkgs = " ".join([shell.quote(p) for p in pkgs]),
-        conf = config.path,
-        repos = ",".join([shell.quote(p) for p in repo_dirs]),
-        out = shell.quote(out.path),
-    )
-    ctx.actions.run_shell(
-        mnemonic = "DnfInstall",
-        outputs = [out],
-        inputs = repos + [config],
-        command = cmd,
-        use_default_shell_env = False,
-        execution_requirements = {
-            "no-cache": "",
-            "requires-network": "",
-        },
-    )
+cpio_archive = rule(
+    implementation = _cpio_archive_impl,
+    attrs = {
+        "root": attr.label(allow_single_file = [".tar"]),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)

@@ -1,20 +1,31 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:def.bzl", "dnf_root")
+load("//:def.bzl", "dnf_root", "initrd")
 
 sh_test(
     name = "root_test",
-    srcs = ["test.sh"],
-    args = ["$(rootpath :root)"],
-    data = [":root"],
     size = "small",
+    srcs = ["test.sh"],
+    args = [
+        "$(rootpath :root)",
+        "$(rootpath :initrd)",
+    ],
+    data = [":root", ":initrd"],
     exec_properties = {
-        "container-image": "docker://fedora:44"
-    }
+        "container-image": "docker://rules_mkosi:latest",
+    },
 )
 
 dnf_root(
     name = "root",
     pkgs = ["systemd"],
+)
+
+initrd(
+    name = "initrd",
+    pkgs = [
+        "systemd",
+        "udev",
+    ],
 )

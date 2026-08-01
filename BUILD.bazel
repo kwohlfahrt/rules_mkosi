@@ -4,5 +4,5 @@ constraint_value(name = "dnf", constraint_setting = ":package_manager")
 platform(
     name = "fedora_container",
     constraint_values = [":dnf", "@platforms//os:linux"],
-    exec_properties = {"container-image": "docker://fedora:44"},
+    exec_properties = {"container-image": "docker://rules_mkosi:latest"},
 )

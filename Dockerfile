@@ -1,0 +1,4 @@
+FROM fedora:44
+
+RUN --mount=type=cache,target=/var/cache/libdnf5 \
+    dnf install --assumeyes cpio
