@@ -17,6 +17,7 @@ dnf_root = rule(
     attrs = {
         "pkgs": attr.string_list(),
     },
+    exec_compatible_with = ["//:dnf"]
 )
 
 # "--setopt=reposdir=/etc/yum.repos.d",
