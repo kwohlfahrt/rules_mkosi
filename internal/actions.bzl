@@ -39,6 +39,9 @@ def convert_cpio(ctx, out, *, root):
         root=$(mktemp -d)
         tar -xf {root} -C "$root" .
 
+        ln -sf usr/lib/systemd/systemd "$root"/init
+        ln -sf os-release "$root"/etc/initrd-release
+
         (cd "$root" && find .) \
             | cpio --create --format=newc --quiet \
                 --reproducible --renumber-inodes --owner=0:0 \
@@ -97,7 +100,7 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline):
             "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
             for initrd in initrds
         ]),
-        cmdline = cmdline,
+        cmdline = shell.quote(cmdline),
         out = shell.quote(out.path),
     )
     ctx.actions.run_shell(
@@ -118,6 +121,9 @@ def repart(ctx, out, *, uki, root, repart_d):
         efi="$root"/efi/EFI/Linux/boot.efi
         mkdir -p $(dirname "$efi")
         cp {uki} "$efi"
+
+        mkdir -p "$root"/efi/EFI/BOOT
+        cp /usr/lib/systemd/boot/efi/systemd-bootaa64.efi "$root"/efi/EFI/BOOT/BOOTAA64.EFI
 
         systemd-repart --empty=create --size=auto --dry-run=no \
             --offline=yes --discard=yes --no-pager \

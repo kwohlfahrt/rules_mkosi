@@ -1,7 +1,7 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:def.bzl", "dnf_root", "initrd", "uki", "image")
+load("//:def.bzl", "dnf_root", "image", "initrd", "uki")
 
 sh_test(
     name = "root_test",
@@ -13,8 +13,8 @@ sh_test(
         "$(rootpath :uki)",
     ],
     data = [
-        ":root",
         ":initrd",
+        ":root",
         ":uki",
     ],
     exec_properties = {
@@ -22,10 +22,19 @@ sh_test(
     },
 )
 
+sh_test(
+    name = "vm_test",
+    size = "medium",
+    srcs = ["vm.sh"],
+    args = ["$(rootpath :image)"],
+    data = [":image"],
+    tags = ["local"],
+)
+
 image(
     name = "image",
     root = ":root",
-    uki = ":uki"
+    uki = ":uki",
 )
 
 uki(

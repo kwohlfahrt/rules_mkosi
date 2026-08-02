@@ -1,2 +1,2 @@
 build:docker-sandbox --experimental_enable_docker_sandbox
-build:docker-sandbox --spawn_strategy=docker
+build:docker-sandbox --spawn_strategy=docker,local
