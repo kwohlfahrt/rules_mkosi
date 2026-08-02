@@ -107,3 +107,31 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline):
         command = cmd,
         use_default_shell_env = False,
     )
+
+def repart(ctx, out, *, uki, root, repart_d):
+    cmd = """
+        set -eu
+
+        root=$(mktemp -d)
+        tar -C "$root" -xf {root}
+
+        efi="$root"/efi/EFI/Linux/boot.efi
+        mkdir -p $(dirname "$efi")
+        cp {uki} "$efi"
+
+        systemd-repart --empty=create --size=auto --dry-run=no \
+            --offline=yes --discard=yes --no-pager \
+            --definitions={repart_d} --copy-source="$root" {out}
+    """.format(
+        root = shell.quote(root.path),
+        uki = shell.quote(uki.path),
+        repart_d = shell.quote(repart_d.path),
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "Repart",
+        outputs = [out],
+        inputs = [root, uki, repart_d],
+        command = cmd,
+        use_default_shell_env = False,
+    )

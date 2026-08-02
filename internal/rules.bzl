@@ -1,6 +1,6 @@
 """Rules for builiding disk images"""
 
-load(":actions.bzl", "convert_cpio", "dnf_install", "extract_kernel", "run_ukify")
+load(":actions.bzl", "convert_cpio", "dnf_install", "extract_kernel", "repart", "run_ukify")
 load(":providers.bzl", "KernelInfo")
 
 def _dnf_root_impl(ctx):
@@ -16,17 +16,18 @@ def _dnf_root_impl(ctx):
     )
     return [DefaultInfo(files = depset([out]))]
 
+# TODO: Improve hermeticity with lockfiles.
 dnf_root = rule(
     implementation = _dnf_root_impl,
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
         "_dnf_conf": attr.label(
-            default = "//internal/dnf:dnf.conf",
+            default = "dnf/dnf.conf",
             allow_single_file = True,
         ),
         "_repos": attr.label(
-            default = "//internal/dnf:repos",
+            default = ":repos",
             allow_files = [".repo"],
         ),
     },
@@ -90,6 +91,30 @@ ukify = rule(
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
         "cmdline": attr.string(),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _image_impl(ctx):
+    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
+    repart(
+        ctx,
+        out,
+        uki = ctx.file.uki,
+        root = ctx.file.root,
+        repart_d = ctx.file._repart_d,
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+image = rule(
+    implementation = _image_impl,
+    attrs = {
+        "root": attr.label(allow_single_file = [".tar"]),
+        "uki": attr.label(allow_single_file = [".efi"]),
+        "_repart_d": attr.label(
+            default = "repart.d",
+            allow_single_file = [".d"],
+        ),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )

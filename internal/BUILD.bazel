@@ -1,0 +1,10 @@
+exports_files(["dnf/dnf.conf"])
+exports_files(["repart.d"])
+
+filegroup(
+    name = "repos",
+    srcs = glob(
+        ["dnf/*.repo"],
+        allow_empty = False,
+    ),
+)

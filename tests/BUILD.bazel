@@ -1,7 +1,7 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:def.bzl", "dnf_root", "initrd", "uki")
+load("//:def.bzl", "dnf_root", "initrd", "uki", "image")
 
 sh_test(
     name = "root_test",
@@ -20,6 +20,12 @@ sh_test(
     exec_properties = {
         "container-image": "docker://rules_mkosi:latest",
     },
+)
+
+image(
+    name = "image",
+    root = ":root",
+    uki = ":uki"
 )
 
 uki(
