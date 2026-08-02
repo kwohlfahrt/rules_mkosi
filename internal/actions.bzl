@@ -54,3 +54,56 @@ def convert_cpio(ctx, out, *, root):
         command = cmd,
         use_default_shell_env = False,
     )
+
+def extract_kernel(ctx, out, *, version, root):
+    cmd = """
+        set -eu
+
+        mapfile -t VERSIONS < <(tar -tf {root} |
+            sed -nE 's#^(\\./)?usr/lib/modules/([^/]+)/vmlinuz$#\\2#p')
+        if [[ ${{#VERSIONS[@]}} != 1 ]]; then
+            echo "Expected exactly one kernel, found ${{#KERNELS[@]}}" >&2
+            exit 1
+        fi
+
+        echo "${{VERSIONS[0]}}" > {version}
+        KERNEL=./usr/lib/modules/${{VERSIONS[0]}}/vmlinuz
+
+        tar -xf {root} "${{KERNEL}}"
+        mv "${{KERNEL}}" {out}
+    """.format(
+        root = shell.quote(root.path),
+        out = shell.quote(out.path),
+        version = shell.quote(version.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "ExtractKernel",
+        outputs = [out, version],
+        inputs = [root],
+        command = cmd,
+        use_default_shell_env = False,
+    )
+
+def run_ukify(ctx, out, *, kernel, initrds, cmdline):
+    cmd = """
+        set -eu
+
+        ukify build --output={out} --linux={linux} {initrds} \
+            --uname=$(cat {version}) --cmdline={cmdline}
+    """.format(
+        linux = shell.quote(kernel.image.path),
+        version = shell.quote(kernel.version.path),
+        initrds = " ".join([
+            "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
+            for initrd in initrds
+        ]),
+        cmdline = cmdline,
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "Ukify",
+        outputs = [out],
+        inputs = [kernel.image, kernel.version] + initrds,
+        command = cmd,
+        use_default_shell_env = False,
+    )

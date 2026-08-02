@@ -1,6 +1,7 @@
 """Rules for builiding disk images"""
 
-load(":actions.bzl", "dnf_install", "convert_cpio")
+load(":actions.bzl", "convert_cpio", "dnf_install", "extract_kernel", "run_ukify")
+load(":providers.bzl", "KernelInfo")
 
 def _dnf_root_impl(ctx):
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
@@ -45,6 +46,50 @@ cpio_archive = rule(
     implementation = _cpio_archive_impl,
     attrs = {
         "root": attr.label(allow_single_file = [".tar"]),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _kernel_impl(ctx):
+    image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
+    version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
+    extract_kernel(
+        ctx,
+        image,
+        version = version,
+        root = ctx.file.root,
+    )
+    return [
+        DefaultInfo(files = depset([image, version])),
+        KernelInfo(image = image, version = version),
+    ]
+
+kernel = rule(
+    implementation = _kernel_impl,
+    attrs = {
+        "root": attr.label(allow_single_file = [".tar"]),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _ukify_impl(ctx):
+    kernel = ctx.attr.kernel[KernelInfo]
+    out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
+    run_ukify(
+        ctx,
+        out,
+        kernel = kernel,
+        initrds = ctx.files.initrds,
+        cmdline = ctx.attr.cmdline,
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+ukify = rule(
+    implementation = _ukify_impl,
+    attrs = {
+        "initrds": attr.label_list(allow_files = [".img"]),
+        "kernel": attr.label(providers = [KernelInfo]),
+        "cmdline": attr.string(),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )
