@@ -24,7 +24,7 @@ sh_test(
 
 sh_test(
     name = "vm_test",
-    size = "medium",
+    timeout = "short",
     srcs = ["vm.sh"],
     args = ["$(rootpath :image)"],
     data = [":image"],
@@ -48,6 +48,8 @@ dnf_root(
     pkgs = [
         "systemd",
         "kernel-core",
+        "udev",
+        "dbus-broker",
     ],
 )
 

@@ -41,6 +41,10 @@ def finish_root(ctx, out, *, root):
         root=$(mktemp -d)
         tar -xf {root} -C "$root"
 
+        mkdir -p "$root"/usr/local/lib/tmpfiles.d
+        echo "f /etc/security/namespace.conf - - - -" > "$root"/usr/local/lib/tmpfiles.d/user.conf
+        echo "f /etc/authselect/authselect.conf - - - - local" >> "$root"/usr/local/lib/tmpfiles.d/user.conf
+
         mkdir -p "$root"/usr/lib/credstore/
         echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
         echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
