@@ -1,6 +1,6 @@
 """Rules for builiding disk images"""
 
-load(":actions.bzl", "convert_cpio", "dnf_install", "extract_kernel", "repart", "run_ukify")
+load(":actions.bzl", "build_initrd", "dnf_install", "extract_kernel", "repart", "run_ukify")
 load(":providers.bzl", "KernelInfo")
 
 def _dnf_root_impl(ctx):
@@ -35,18 +35,23 @@ dnf_root = rule(
 )
 
 def _cpio_archive_impl(ctx):
+    if not ctx.file.root.is_directory and not ctx.file.root.path.endswith(".tar"):
+        fail("Expected directory or .tar input, got {path}".format(path = ctx.file.root.path))
+
     out = ctx.actions.declare_file("{name}.img".format(name = ctx.label.name))
-    convert_cpio(
+    build_initrd(
         ctx,
         out,
         root = ctx.file.root,
+        init = ctx.attr.init,
     )
     return [DefaultInfo(files = depset([out]))]
 
 cpio_archive = rule(
     implementation = _cpio_archive_impl,
     attrs = {
-        "root": attr.label(allow_single_file = [".tar"]),
+        "root": attr.label(allow_single_file = True),
+        "init": attr.bool(default = True),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )
@@ -54,15 +59,17 @@ cpio_archive = rule(
 def _kernel_impl(ctx):
     image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
     version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
+    modules = ctx.actions.declare_directory("{name}.modules".format(name = ctx.label.name))
     extract_kernel(
         ctx,
         image,
+        modules,
         version = version,
         root = ctx.file.root,
     )
     return [
         DefaultInfo(files = depset([image, version])),
-        KernelInfo(image = image, version = version),
+        KernelInfo(image = image, version = version, modules = modules),
     ]
 
 kernel = rule(
@@ -75,12 +82,19 @@ kernel = rule(
 
 def _ukify_impl(ctx):
     kernel = ctx.attr.kernel[KernelInfo]
+    modules = ctx.actions.declare_file("{name}-modules.img".format(name = ctx.label.name))
+    build_initrd(
+        ctx,
+        modules,
+        root = kernel.modules,
+        init = False,
+    )
     out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
     run_ukify(
         ctx,
         out,
         kernel = kernel,
-        initrds = ctx.files.initrds,
+        initrds = ctx.files.initrds + [modules],
         cmdline = ctx.attr.cmdline,
     )
     return [DefaultInfo(files = depset([out]))]
@@ -90,7 +104,7 @@ ukify = rule(
     attrs = {
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
-        "cmdline": attr.string(default = "root=tmpfs mount.usr=dissect"),
+        "cmdline": attr.string(default = "root=tmpfs mount.usr=gpt-auto"),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )

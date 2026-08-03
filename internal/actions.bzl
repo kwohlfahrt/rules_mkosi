@@ -32,33 +32,47 @@ def dnf_install(ctx, out, *, pkgs, release, config, repos):
         },
     )
 
-def convert_cpio(ctx, out, *, root):
-    cmd = """
-        set -eu
+def build_initrd(ctx, out, *, root, init = False):
+    """Make an initrd-compatible CPIO archive.
 
-        root=$(mktemp -d)
-        tar -xf {root} -C "$root" .
+    Args:
+        ctx: build context
+        out: output file location
+        root: initrd root filesystem
+        init: whether to symlink /init and /etc/initrd-release
+    """
 
-        ln -sf usr/lib/systemd/systemd "$root"/init
-        ln -sf os-release "$root"/etc/initrd-release
+    cmds = ["set -eu"]
+    if root.is_directory:
+        cmds.append("root={root}".format(root = shell.quote(root.path)))
+    else:
+        cmds.append("""
+            root=$(mktemp -d)
+            tar -xf {root} -C "$root" .
+        """.format(root = shell.quote(root.path)))
 
+    if init:
+        cmds.append("""
+            [[ -e "$root"/usr/lib/systemd/system ]] || { echo "missing /usr/lib/systemd" >&2; exit 1; }
+            ln -sf usr/lib/systemd/systemd "$root"/init
+            ln -sf os-release "$root"/etc/initrd-release
+        """)
+
+    cmds.append("""
         (cd "$root" && find .) \
             | cpio --create --format=newc --quiet \
                 --reproducible --renumber-inodes --owner=0:0 \
                 --directory "$root" > {out}
-    """.format(
-        root = shell.quote(root.path),
-        out = shell.quote(out.path),
-    )
+    """.format(out = shell.quote(out.path)))
     ctx.actions.run_shell(
-        mnemonic = "ConvertCpio",
+        mnemonic = "BuildInitrd",
         outputs = [out],
         inputs = [root],
-        command = cmd,
+        command = "\n".join(cmds),
         use_default_shell_env = False,
     )
 
-def extract_kernel(ctx, out, *, version, root):
+def extract_kernel(ctx, image, modules, *, version, root):
     cmd = """
         set -eu
 
@@ -70,18 +84,22 @@ def extract_kernel(ctx, out, *, version, root):
         fi
 
         echo "${{VERSIONS[0]}}" > {version}
-        KERNEL=./usr/lib/modules/${{VERSIONS[0]}}/vmlinuz
 
-        tar -xf {root} "${{KERNEL}}"
-        mv "${{KERNEL}}" {out}
+        MODULES=./usr/lib/modules/${{VERSIONS[0]}}/
+        tar -xf {root} "$MODULES"
+        find "$MODULES" -xtype l -delete
+
+        mv "$MODULES"/vmlinuz {image}
+        mv ./usr {modules}/usr
     """.format(
         root = shell.quote(root.path),
-        out = shell.quote(out.path),
+        image = shell.quote(image.path),
+        modules = shell.quote(modules.path),
         version = shell.quote(version.path),
     )
     ctx.actions.run_shell(
         mnemonic = "ExtractKernel",
-        outputs = [out, version],
+        outputs = [image, version, modules],
         inputs = [root],
         command = cmd,
         use_default_shell_env = False,
