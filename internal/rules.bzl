@@ -1,18 +1,24 @@
 """Rules for builiding disk images"""
 
-load(":actions.bzl", "build_initrd", "dnf_install", "extract_kernel", "repart", "run_ukify")
+load(":actions.bzl", "build_initrd", "dnf_install", "extract_kernel", "finish_root", "repart", "run_ukify")
 load(":providers.bzl", "KernelInfo")
 
 def _dnf_root_impl(ctx):
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
-    out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(
         ctx,
-        out,
+        root,
         pkgs = ctx.attr.pkgs,
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
+    )
+    out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+    finish_root(
+        ctx,
+        out,
+        root = root,
     )
     return [DefaultInfo(files = depset([out]))]
 

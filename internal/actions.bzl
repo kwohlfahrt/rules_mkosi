@@ -10,8 +10,10 @@ def dnf_install(ctx, out, *, pkgs, release, config, repos):
 
         root=$(mktemp -d)
         dnf install --assumeyes --installroot="$root" \
-            --releasever={release} --config={conf} --setopt=reposdir={repos} \
+            --config={conf} --releasever={release} --setopt=reposdir={repos} \
+            --setopt=install_weak_deps=False \
              {pkgs}
+
         tar -cf {out} -C "$root" .
     """.format(
         release = release,
@@ -30,6 +32,33 @@ def dnf_install(ctx, out, *, pkgs, release, config, repos):
             "no-cache": "",
             "requires-network": "",
         },
+    )
+
+def finish_root(ctx, out, *, root):
+    cmd = """
+        set -eu
+
+        root=$(mktemp -d)
+        tar -xf {root} -C "$root"
+
+        mkdir -p "$root"/usr/lib/credstore/
+        echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
+        echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
+
+        systemd-firstboot --root="$root" --force \
+            --timezone=UTC --keymap=us
+
+        tar -cf {out} -C "$root" .
+    """.format(
+        root = shell.quote(root.path),
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "FinishRoot",
+        outputs = [out],
+        inputs = [root],
+        command = cmd,
+        use_default_shell_env = False,
     )
 
 def build_initrd(ctx, out, *, root, init = False):
