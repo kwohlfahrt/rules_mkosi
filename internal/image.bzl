@@ -1,7 +1,7 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load(":dnf.bzl", "dnf_install")
+load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
 
 def finish_root(ctx, out, *, root):
     cmd = """
@@ -69,6 +69,32 @@ dnf_root = rule(
         ),
     },
     exec_compatible_with = ["//:dnf"],
+)
+
+def _root_impl(name, visibility, **kwargs):
+    tags = kwargs.pop("tags", None) or []
+    dnf_lockfile(
+        name = name + ".lock",
+        tags = tags + ["manual"],
+        **kwargs
+    )
+    dnf_lockfile_update(
+        name = name + ".lock.update",
+        visibility = visibility,
+        lock = ":" + name + ".lock",
+        out = name + ".lock.json",
+        tags = tags + ["manual"],
+    )
+    dnf_root(
+        name = name,
+        visibility = visibility,
+        tags = tags,
+        **kwargs
+    )
+
+root = macro(
+    implementation = _root_impl,
+    inherit_attrs = dnf_root,
 )
 
 def repart(ctx, out, *, uki, root, repart_d):

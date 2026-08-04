@@ -1,7 +1,7 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:defs.bzl", "dnf_root", "image", "initrd", "uki")
+load("//:defs.bzl", "root", "image", "initrd", "uki")
 
 sh_test(
     name = "root_test",
@@ -43,7 +43,7 @@ uki(
     root = ":root",
 )
 
-dnf_root(
+root(
     name = "root",
     pkgs = [
         "systemd",

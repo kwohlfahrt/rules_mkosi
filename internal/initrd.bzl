@@ -67,10 +67,7 @@ cpio_archive = rule(
 )
 
 def _initrd_impl(name, visibility, **kwargs):
-    dnf_root(
-        name = name + "_root",
-        **kwargs
-    )
+    dnf_root(name = name + "_root", **kwargs)
     cpio_archive(
         name = name,
         root = ":" + name + "_root",
