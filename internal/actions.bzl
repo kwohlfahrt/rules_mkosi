@@ -174,8 +174,9 @@ def repart(ctx, out, *, uki, root, repart_d):
         mkdir -p $(dirname "$efi")
         cp {uki} "$efi"
 
-        mkdir -p "$root"/efi/EFI/BOOT
-        cp /usr/lib/systemd/boot/efi/systemd-bootaa64.efi "$root"/efi/EFI/BOOT/BOOTAA64.EFI
+        # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
+        SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \
+            --install-source=image --variables=no --random-seed=no
 
         systemd-repart --empty=create --size=auto --dry-run=no \
             --offline=yes --discard=yes --no-pager \

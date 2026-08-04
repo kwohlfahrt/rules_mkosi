@@ -47,6 +47,7 @@ dnf_root(
     name = "root",
     pkgs = [
         "systemd",
+        "systemd-boot",
         "kernel-core",
         "udev",
         "dbus-broker",
