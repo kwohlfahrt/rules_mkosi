@@ -95,7 +95,8 @@ def build_initrd(ctx, out, *, root, init = False):
         (cd "$root" && find .) \
             | cpio --create --format=newc --quiet \
                 --reproducible --renumber-inodes --owner=0:0 \
-                --directory "$root" > {out}
+                --directory "$root" \
+            | zstd > {out}
     """.format(out = shell.quote(out.path)))
     ctx.actions.run_shell(
         mnemonic = "BuildInitrd",
