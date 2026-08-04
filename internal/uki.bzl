@@ -1,0 +1,136 @@
+"""Rules for building UKIs"""
+
+load("@bazel_skylib//lib:shell.bzl", "shell")
+load(":initrd.bzl", "build_initrd")
+load("//:providers.bzl", "KernelInfo")
+
+def extract_kernel(ctx, image, modules, *, version, root):
+    cmd = """
+        set -eu
+
+        mapfile -t VERSIONS < <(tar -tf {root} |
+            sed -nE 's#^(\\./)?usr/lib/modules/([^/]+)/vmlinuz$#\\2#p')
+        if [[ ${{#VERSIONS[@]}} != 1 ]]; then
+            echo "Expected exactly one kernel, found ${{#KERNELS[@]}}" >&2
+            exit 1
+        fi
+
+        echo "${{VERSIONS[0]}}" > {version}
+
+        MODULES=./usr/lib/modules/${{VERSIONS[0]}}/
+        tar -xf {root} "$MODULES"
+        find "$MODULES" -xtype l -delete
+
+        mv "$MODULES"/vmlinuz {image}
+        mv ./usr {modules}/usr
+    """.format(
+        root = shell.quote(root.path),
+        image = shell.quote(image.path),
+        modules = shell.quote(modules.path),
+        version = shell.quote(version.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "ExtractKernel",
+        outputs = [image, version, modules],
+        inputs = [root],
+        command = cmd,
+        use_default_shell_env = False,
+    )
+
+def _kernel_impl(ctx):
+    image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
+    version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
+    modules = ctx.actions.declare_directory("{name}.modules".format(name = ctx.label.name))
+    extract_kernel(
+        ctx,
+        image,
+        modules,
+        version = version,
+        root = ctx.file.root,
+    )
+    return [
+        DefaultInfo(files = depset([image, version])),
+        KernelInfo(image = image, version = version, modules = modules),
+    ]
+
+kernel = rule(
+    implementation = _kernel_impl,
+    attrs = {
+        "root": attr.label(allow_single_file = [".tar"]),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def run_ukify(ctx, out, *, kernel, initrds, cmdline):
+    cmd = """
+        set -eu
+
+        ukify build --output={out} --linux={linux} {initrds} \
+            --uname=$(cat {version}) --cmdline={cmdline}
+    """.format(
+        linux = shell.quote(kernel.image.path),
+        version = shell.quote(kernel.version.path),
+        initrds = " ".join([
+            "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
+            for initrd in initrds
+        ]),
+        cmdline = shell.quote(cmdline),
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "Ukify",
+        outputs = [out],
+        inputs = [kernel.image, kernel.version] + initrds,
+        command = cmd,
+        use_default_shell_env = False,
+    )
+
+def _ukify_impl(ctx):
+    kernel = ctx.attr.kernel[KernelInfo]
+    modules = ctx.actions.declare_file("{name}-modules.img".format(name = ctx.label.name))
+    build_initrd(
+        ctx,
+        modules,
+        root = kernel.modules,
+        init = False,
+    )
+    out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
+    run_ukify(
+        ctx,
+        out,
+        kernel = kernel,
+        initrds = ctx.files.initrds + [modules],
+        cmdline = ctx.attr.cmdline,
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+ukify = rule(
+    implementation = _ukify_impl,
+    attrs = {
+        "initrds": attr.label_list(allow_files = [".img"]),
+        "kernel": attr.label(providers = [KernelInfo]),
+        "cmdline": attr.string(default = "root=tmpfs mount.usr=gpt-auto"),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _uki_impl(name, visibility, root, **kwargs):
+    kernel(
+        name = name + "_kernel",
+        root = root,
+    )
+    ukify(
+        name = name,
+        visibility = visibility,
+        kernel = ":" + name + "_kernel",
+        **kwargs
+    )
+
+uki = macro(
+    implementation = _uki_impl,
+    inherit_attrs = ukify,
+    attrs = {
+        "root": attr.label(allow_single_file = [".tar"]),
+        "kernel": None,
+    },
+)
