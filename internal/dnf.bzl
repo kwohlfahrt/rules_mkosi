@@ -15,14 +15,12 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
         createrepo --quiet "$repo"
 
         root=$(mktemp -d)
-        dnf install --assumeyes --installroot="$root" --setopt=install_weak_deps=False \
-            --config={conf} --releasever={release} \
+        dnf install --assumeyes --installroot="$root" --setopt=install_weak_deps=False --config={conf} \
             --repofrompath=lock,"$repo" --disablerepo='*' --enablerepo=lock --setopt=lock.gpgcheck=0 \
              {pkgs}
 
         tar -cf {out} -C "$root" .
     """.format(
-        release = release,
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
         conf = config.path,
         repos = ",".join([shell.quote(p) for p in repo_dirs]),
@@ -33,6 +31,7 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
         outputs = [out],
         inputs = repos + rpms + [config],
         command = cmd,
+        env = {"DNF_VAR_releasever": release},
         arguments = [args],
         use_default_shell_env = False,
     )
@@ -43,9 +42,9 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos):
         set -eu
 
         manifest=$(mktemp)
-        dnf manifest new --manifest="$manifest" \
-            --config={conf} --releasever={release} --setopt=reposdir={repos} \
-            --setopt=install_weak_deps=False \
+        root=$(mktemp -d)
+        dnf manifest new --installroot="$root" --manifest="$manifest" \
+            --config={conf} --setopt=reposdir={repos} --setopt=install_weak_deps=False \
              {pkgs}
 
         yq -o json < "$manifest" > {out}
@@ -61,6 +60,8 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos):
         outputs = [out],
         inputs = repos + [config],
         command = cmd,
+        # See rpm-software-management/dnf5#2846
+        env = {"DNF_VAR_releasever": release},
         use_default_shell_env = False,
         execution_requirements = {
             "no-cache": "",
