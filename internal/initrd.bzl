@@ -1,6 +1,7 @@
 """Rules for building initrds"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update")
 load(":image.bzl", "dnf_root")
 
 def build_initrd(ctx, out, *, root, init = False):
@@ -67,7 +68,25 @@ cpio_archive = rule(
 )
 
 def _initrd_impl(name, visibility, **kwargs):
-    dnf_root(name = name + "_root", **kwargs)
+    tags = kwargs.pop("tags", None) or []
+    rpms = kwargs.pop("rpms")
+    dnf_lockfile(
+        name = name + ".lock",
+        tags = tags + ["manual"],
+        **kwargs
+    )
+    dnf_lockfile_update(
+        name = name + ".lock.update",
+        visibility = visibility,
+        lock = ":" + name + ".lock",
+        out = name + ".lock.json",
+        tags = tags + ["manual"],
+    )
+    dnf_root(
+        name = name + "_root",
+        rpms = rpms,
+        **kwargs
+    )
     cpio_archive(
         name = name,
         root = ":" + name + "_root",

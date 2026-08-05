@@ -11,4 +11,8 @@ dnf.lock(
     name = "dnf_rpms",
     lockfile = "//tests:root.lock.json",
 )
-use_repo(dnf, "dnf_rpms")
+dnf.lock(
+    name = "dnf_rpms_initrd",
+    lockfile = "//tests:initrd.lock.json",
+)
+use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd")

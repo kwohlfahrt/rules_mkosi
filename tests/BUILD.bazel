@@ -57,9 +57,7 @@ root(
 
 initrd(
     name = "initrd",
-    # Works because initrd packages are a subset of root packages, otherwise
-    # need a new locked repo.
-    rpms = "@dnf_rpms//:all",
+    rpms = "@dnf_rpms_initrd//:all",
     pkgs = [
         "systemd",
         "udev",
