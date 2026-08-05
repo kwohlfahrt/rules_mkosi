@@ -1,7 +1,7 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:defs.bzl", "root", "image", "initrd", "uki")
+load("//:defs.bzl", "image", "initrd", "root", "sysext", "uki")
 
 sh_test(
     name = "root_test",
@@ -45,7 +45,6 @@ uki(
 
 root(
     name = "root",
-    rpms = "@dnf_rpms//:all",
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -53,13 +52,21 @@ root(
         "udev",
         "dbus-broker",
     ],
+    rpms = "@dnf_rpms//:all",
 )
 
 initrd(
     name = "initrd",
-    rpms = "@dnf_rpms_initrd//:all",
     pkgs = [
         "systemd",
         "udev",
     ],
+    rpms = "@dnf_rpms_initrd//:all",
+)
+
+sysext(
+    name = "k8s",
+    baseroot = ":root",
+    pkgs = ["nftables"],
+    rpms = "@dnf_rpms_k8s//:all",
 )
