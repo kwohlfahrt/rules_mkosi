@@ -1,12 +1,21 @@
 """Rules for building UKIs"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load(":initrd.bzl", "build_initrd")
 load("//:providers.bzl", "KernelInfo")
+load(":initrd.bzl", "build_initrd")
 
-def extract_kernel(ctx, image, modules, *, version, root):
+def extract_kernel(ctx, image, *, stub, modules, version, root):
     cmd = """
         set -eu
+
+        mapfile -t STUBS < <(tar -tf {root} |
+            grep '^\\./usr/lib/systemd/boot/efi/linux.*\\.efi\\.stub$')
+        if [[ ${{#STUBS[@]}} -ne 1 ]]; then
+            echo "Expected exactly one EFI stub, found ${{STUBS[@]}}" >&2
+            exit 1
+        fi
+
+        tar -xf {root} -O "${{STUBS[0]}}" > {stub}
 
         mapfile -t VERSIONS < <(tar -tf {root} |
             sed -nE 's#^(\\./)?usr/lib/modules/([^/]+)/vmlinuz$#\\2#p')
@@ -26,12 +35,13 @@ def extract_kernel(ctx, image, modules, *, version, root):
     """.format(
         root = shell.quote(root.path),
         image = shell.quote(image.path),
+        stub = shell.quote(stub.path),
         modules = shell.quote(modules.path),
         version = shell.quote(version.path),
     )
     ctx.actions.run_shell(
         mnemonic = "ExtractKernel",
-        outputs = [image, version, modules],
+        outputs = [image, version, stub, modules],
         inputs = [root],
         command = cmd,
         use_default_shell_env = False,
@@ -40,17 +50,19 @@ def extract_kernel(ctx, image, modules, *, version, root):
 def _kernel_impl(ctx):
     image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
     version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
+    stub = ctx.actions.declare_file("{name}.efi.stub".format(name = ctx.label.name))
     modules = ctx.actions.declare_directory("{name}.modules".format(name = ctx.label.name))
     extract_kernel(
         ctx,
         image,
-        modules,
+        modules = modules,
+        stub = stub,
         version = version,
         root = ctx.file.root,
     )
     return [
         DefaultInfo(files = depset([image, version])),
-        KernelInfo(image = image, version = version, modules = modules),
+        KernelInfo(image = image, version = version, modules = modules, stub = stub),
     ]
 
 kernel = rule(
@@ -65,11 +77,12 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline):
     cmd = """
         set -eu
 
-        ukify build --output={out} --linux={linux} {initrds} \
+        ukify build --output={out} --stub={stub} --linux={linux} {initrds} \
             --uname=$(cat {version}) --cmdline={cmdline}
     """.format(
         linux = shell.quote(kernel.image.path),
         version = shell.quote(kernel.version.path),
+        stub = shell.quote(kernel.stub.path),
         initrds = " ".join([
             "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
             for initrd in initrds
@@ -80,7 +93,7 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline):
     ctx.actions.run_shell(
         mnemonic = "Ukify",
         outputs = [out],
-        inputs = [kernel.image, kernel.version] + initrds,
+        inputs = [kernel.image, kernel.version, kernel.stub] + initrds,
         command = cmd,
         use_default_shell_env = False,
     )
