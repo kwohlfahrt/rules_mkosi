@@ -36,14 +36,24 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
         use_default_shell_env = False,
     )
 
-def dnf_resolve(ctx, out, *, pkgs, release, config, repos):
+def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     repo_dirs = set([paths.dirname(r.path) for r in repos])
-    cmd = """
+    inputs = []
+    cmds = ["""
         set -eu
 
         manifest=$(mktemp)
         root=$(mktemp -d)
-        dnf manifest new --installroot="$root" --manifest="$manifest" \
+    """]
+
+    if baseroot != None:
+        inputs.append(baseroot)
+        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.path)))
+
+    inputs.extend(repos)
+    inputs.append(config)
+    cmds.append("""
+        dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
             --config={conf} --setopt=reposdir={repos} --setopt=install_weak_deps=False \
              {pkgs}
 
@@ -54,12 +64,12 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos):
         conf = config.path,
         repos = ",".join([shell.quote(p) for p in repo_dirs]),
         out = shell.quote(out.path),
-    )
+    ))
     ctx.actions.run_shell(
         mnemonic = "DnfResolve",
         outputs = [out],
-        inputs = repos + [config],
-        command = cmd,
+        inputs = inputs,
+        command = "\n".join(cmds),
         # See rpm-software-management/dnf5#2846
         env = {"DNF_VAR_releasever": release},
         use_default_shell_env = False,
@@ -78,6 +88,7 @@ def _dnf_lockfile_impl(ctx):
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
+        baseroot = ctx.file.baseroot,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -86,6 +97,7 @@ dnf_lockfile = rule(
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
+        "baseroot": attr.label(allow_single_file = [".tar"]),
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
