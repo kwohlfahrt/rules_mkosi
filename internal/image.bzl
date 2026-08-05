@@ -41,6 +41,7 @@ def _dnf_root_impl(ctx):
         ctx,
         root,
         pkgs = ctx.attr.pkgs,
+        rpms = ctx.files.rpms,
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
@@ -53,12 +54,12 @@ def _dnf_root_impl(ctx):
     )
     return [DefaultInfo(files = depset([out]))]
 
-# TODO: Improve hermeticity with lockfiles.
 dnf_root = rule(
     implementation = _dnf_root_impl,
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
+        "rpms": attr.label(allow_files = [".rpm"]),
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
@@ -73,6 +74,7 @@ dnf_root = rule(
 
 def _root_impl(name, visibility, **kwargs):
     tags = kwargs.pop("tags", None) or []
+    rpms = kwargs.pop("rpms")
     dnf_lockfile(
         name = name + ".lock",
         tags = tags + ["manual"],
@@ -89,6 +91,7 @@ def _root_impl(name, visibility, **kwargs):
         name = name,
         visibility = visibility,
         tags = tags,
+        rpms = rpms,
         **kwargs
     )
 

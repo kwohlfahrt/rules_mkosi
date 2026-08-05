@@ -45,6 +45,7 @@ uki(
 
 root(
     name = "root",
+    rpms = "@dnf_rpms//:all",
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -56,6 +57,9 @@ root(
 
 initrd(
     name = "initrd",
+    # Works because initrd packages are a subset of root packages, otherwise
+    # need a new locked repo.
+    rpms = "@dnf_rpms//:all",
     pkgs = [
         "systemd",
         "udev",
