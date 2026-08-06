@@ -16,7 +16,7 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
 
         root=$(mktemp -d)
         dnf install --assumeyes --installroot="$root" --setopt=install_weak_deps=False --config={conf} \
-            --repofrompath=lock,"$repo" --disablerepo='*' --enablerepo=lock --setopt=lock.gpgcheck=0 \
+            --repofrompath=lock,"$repo" --repo=lock --setopt=lock.gpgcheck=0 \
              {pkgs}
 
         tar -cf {out} -C "$root" .
