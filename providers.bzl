@@ -9,3 +9,12 @@ KernelInfo = provider(
         "version": "File containing the kernel's uname",
     },
 )
+
+DnfRootInfo = provider(
+    doc = "Installed package root metadata",
+    fields = {
+        "root": "The root .tar archive",
+        "release": "The OS release version",
+        # "packages": "The package versions",
+    },
+)

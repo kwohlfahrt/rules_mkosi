@@ -3,11 +3,12 @@
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 
-def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
-    repo_dirs = set([paths.dirname(r.path) for r in repos])
+def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
+    """Install packages from DNF into an installroot."""
     args = ctx.actions.args()
     args.add_all(rpms)
-    cmd = """
+    inputs = rpms[:]
+    cmds = ["""
         set -eu
 
         repo=$(mktemp -d)
@@ -15,6 +16,14 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
         createrepo --quiet "$repo"
 
         root=$(mktemp -d)
+    """]
+
+    if baseroot != None:
+        inputs.append(baseroot)
+        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.path)))
+
+    inputs.append(config)
+    cmds.append("""
         dnf install --assumeyes --installroot="$root" --setopt=install_weak_deps=False --config={conf} \
             --repofrompath=lock,"$repo" --repo=lock --setopt=lock.gpgcheck=0 \
              {pkgs}
@@ -23,20 +32,20 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, repos):
     """.format(
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
         conf = config.path,
-        repos = ",".join([shell.quote(p) for p in repo_dirs]),
         out = shell.quote(out.path),
-    )
+    ))
     ctx.actions.run_shell(
         mnemonic = "DnfInstall",
         outputs = [out],
-        inputs = repos + rpms + [config],
-        command = cmd,
+        inputs = inputs,
+        command = "\n".join(cmds),
         env = {"DNF_VAR_releasever": release},
         arguments = [args],
         use_default_shell_env = False,
     )
 
 def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
+    """Resolve DNF packages."""
     repo_dirs = set([paths.dirname(r.path) for r in repos])
     inputs = []
     cmds = ["""

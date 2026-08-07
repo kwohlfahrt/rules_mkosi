@@ -1,6 +1,7 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load("//:providers.bzl", "DnfRootInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
 
 def finish_root(ctx, out, *, root):
@@ -44,7 +45,6 @@ def _dnf_root_impl(ctx):
         rpms = ctx.files.rpms,
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
-        repos = ctx.files._repos,
     )
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
     finish_root(
@@ -52,7 +52,10 @@ def _dnf_root_impl(ctx):
         out,
         root = root,
     )
-    return [DefaultInfo(files = depset([out]))]
+    return [
+        DefaultInfo(files = depset([out])),
+        DnfRootInfo(root = out, release = ctx.attr.release),
+    ]
 
 dnf_root = rule(
     implementation = _dnf_root_impl,
@@ -63,10 +66,6 @@ dnf_root = rule(
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
-        ),
-        "_repos": attr.label(
-            default = ":repos",
-            allow_files = [".repo"],
         ),
     },
     exec_compatible_with = ["//:dnf"],
