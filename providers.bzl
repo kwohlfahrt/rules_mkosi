@@ -10,6 +10,14 @@ KernelInfo = provider(
     },
 )
 
+DnfLockInfo = provider(
+    doc = "Lockfiles for DNF packages",
+    fields = {
+        "lock": "The DNF manifest",
+        "meta": "The inputs used to generate the manifest",
+    },
+)
+
 DnfRootInfo = provider(
     doc = "Installed package root metadata",
     fields = {

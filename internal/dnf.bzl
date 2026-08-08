@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "DnfRootInfo")
+load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
 
 def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
     """Install packages from DNF into an installroot."""
@@ -45,7 +45,7 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
         use_default_shell_env = False,
     )
 
-def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
+def dnf_resolve(ctx, lock, meta, *, pkgs, release, config, repos, baseroot = None):
     """Resolve DNF packages."""
     repo_dirs = set([paths.dirname(r.path) for r in repos])
     inputs = []
@@ -54,7 +54,11 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
 
         manifest=$(mktemp)
         root=$(mktemp -d)
-    """]
+        echo {metadata} | yq --prettyPrint -o json > {meta}
+    """.format(
+        metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
+        meta = shell.quote(meta.path),
+    )]
 
     if baseroot != None:
         inputs.append(baseroot.root)
@@ -89,10 +93,10 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
             fi
         """)
 
-    cmds.append('yq -o json < "$manifest" > {out}'.format(out = shell.quote(out.path)))
+    cmds.append('yq -o json < "$manifest" > {lock}'.format(lock = shell.quote(lock.path)))
     ctx.actions.run_shell(
         mnemonic = "DnfResolve",
-        outputs = [out],
+        outputs = [lock, meta],
         inputs = inputs,
         command = "\n".join(cmds),
         # See rpm-software-management/dnf5#2846
@@ -105,17 +109,27 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     )
 
 def _dnf_lockfile_impl(ctx):
-    out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
+    name = ctx.label.name.removesuffix(".lock")
+    lock = ctx.actions.declare_file("{name}.lock.json".format(name = name))
+    meta = ctx.actions.declare_file("{name}.meta.json".format(name = name))
+    if ctx.attr.baseroot != None:
+        baseroot = ctx.attr.baseroot[DnfRootInfo]
+    else:
+        baseroot = None
     dnf_resolve(
         ctx,
-        out,
+        lock,
+        meta,
         pkgs = ctx.attr.pkgs,
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
-        baseroot = ctx.attr.baseroot[DnfRootInfo],
+        baseroot = baseroot,
     )
-    return [DefaultInfo(files = depset([out]))]
+    return [
+        DefaultInfo(files = depset([lock, meta])),
+        DnfLockInfo(lock = lock, meta = meta),
+    ]
 
 dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
@@ -136,30 +150,30 @@ dnf_lockfile = rule(
 )
 
 def _dnf_lockfile_update_impl(ctx):
+    lock = ctx.attr.lock[DnfLockInfo]
     out = ctx.actions.declare_file("{name}.sh".format(name = ctx.label.name))
     cmd = """#!/usr/bin/env bash
 
         set -eu
-        install -m u=rw,go=r {src} "$BUILD_WORKSPACE_DIRECTORY"/{dst}
+        install -m u=rw,go=r {lock} "$BUILD_WORKSPACE_DIRECTORY"/{dst}.lock.json
+        install -m u=rw,go=r {meta} "$BUILD_WORKSPACE_DIRECTORY"/{dst}.meta.json
     """.format(
-        src = shell.quote(ctx.file.lock.short_path),
-        dst = shell.quote(paths.join(ctx.label.package, ctx.attr.out)),
+        lock = shell.quote(lock.lock.short_path),
+        meta = shell.quote(lock.meta.short_path),
+        dst = shell.quote(paths.join(ctx.label.package, ctx.attr.dst)),
     )
     ctx.actions.write(content = cmd, output = out, is_executable = True)
     return [DefaultInfo(
         executable = out,
-        runfiles = ctx.runfiles(files = [ctx.file.lock]),
+        runfiles = ctx.runfiles(files = [lock.lock, lock.meta]),
     )]
 
 dnf_lockfile_update = rule(
     implementation = _dnf_lockfile_update_impl,
     executable = True,
     attrs = {
-        "lock": attr.label(
-            allow_single_file = [".lock.json"],
-            mandatory = True,
-        ),
-        "out": attr.string(mandatory = True),
+        "lock": attr.label(providers = [DnfLockInfo], mandatory = True),
+        "dst": attr.string(mandatory = True),
     },
 )
 

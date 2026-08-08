@@ -43,7 +43,7 @@ def _sysext_impl(name, visibility, **kwargs):
         name = name + ".lock.update",
         visibility = visibility,
         lock = ":" + name + ".lock",
-        out = name + ".lock.json",
+        dst = name,
         tags = tags + ["manual"],
     )
     sysext_root(

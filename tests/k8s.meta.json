@@ -1,0 +1,6 @@
+{
+  "pkgs": [
+    "nftables"
+  ],
+  "release": "44"
+}
