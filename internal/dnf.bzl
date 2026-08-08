@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load("//:providers.bzl", "DnfRootInfo")
 
 def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
     """Install packages from DNF into an installroot."""
@@ -19,8 +20,8 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
     """]
 
     if baseroot != None:
-        inputs.append(baseroot)
-        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.path)))
+        inputs.append(baseroot.root)
+        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.root.path)))
 
     inputs.append(config)
     cmds.append("""
@@ -56,8 +57,10 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     """]
 
     if baseroot != None:
-        inputs.append(baseroot)
-        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.path)))
+        inputs.append(baseroot.root)
+        cmds.append('tar -xf {baseroot} -C "$root"'.format(
+            baseroot = shell.quote(baseroot.root.path),
+        ))
 
     inputs.extend(repos)
     inputs.append(config)
@@ -65,15 +68,28 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
         dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
             --config={conf} --setopt=reposdir={repos} --setopt=install_weak_deps=False \
              {pkgs}
-
-        yq -o json < "$manifest" > {out}
     """.format(
         release = release,
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
         conf = config.path,
         repos = ",".join([shell.quote(p) for p in repo_dirs]),
-        out = shell.quote(out.path),
     ))
+
+    if baseroot != None:
+        cmds.append("""
+            readarray -t overlap < <(
+                comm -12 \\
+                    <(rpm -qa --root "$root" --qf '%{NAME}\n' | sort -u) \\
+                    <(yq '.data.packages[][].name' < "$manifest" | sort -u)
+            )
+
+            if [[ "${#overlap[@]}" -gt 0 ]]; then
+                echo "ERROR: would overwrite packages in baseroot:" "${overlap[@]}" >&2
+                exit 1
+            fi
+        """)
+
+    cmds.append('yq -o json < "$manifest" > {out}'.format(out = shell.quote(out.path)))
     ctx.actions.run_shell(
         mnemonic = "DnfResolve",
         outputs = [out],
@@ -97,7 +113,7 @@ def _dnf_lockfile_impl(ctx):
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
-        baseroot = ctx.file.baseroot,
+        baseroot = ctx.attr.baseroot[DnfRootInfo],
     )
     return [DefaultInfo(files = depset([out]))]
 

@@ -13,7 +13,7 @@ def _sysext_root_impl(ctx):
         rpms = ctx.files.rpms,
         release = dnfroot.release,
         config = ctx.file._dnf_conf,
-        baseroot = dnfroot.root,
+        baseroot = ctx.attr.baseroot[DnfRootInfo],
     )
     return [DefaultInfo(files = depset([out]))]
 
