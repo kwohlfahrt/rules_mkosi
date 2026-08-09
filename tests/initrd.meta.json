@@ -1,7 +1,0 @@
-{
-  "pkgs": [
-    "systemd",
-    "udev"
-  ],
-  "release": "44"
-}

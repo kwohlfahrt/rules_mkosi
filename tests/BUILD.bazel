@@ -52,7 +52,7 @@ root(
         "udev",
         "dbus-broker",
     ],
-    rpms = "@dnf_rpms//:all",
+    rpms = "@dnf_rpms//:rpms",
 )
 
 initrd(
@@ -61,12 +61,12 @@ initrd(
         "systemd",
         "udev",
     ],
-    rpms = "@dnf_rpms_initrd//:all",
+    rpms = "@dnf_rpms_initrd//:rpms",
 )
 
 sysext(
     name = "k8s",
     baseroot = ":root",
     pkgs = ["nftables"],
-    rpms = "@dnf_rpms_k8s//:all",
+    rpms = "@dnf_rpms_k8s//:rpms",
 )

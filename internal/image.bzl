@@ -1,7 +1,7 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "DnfRootInfo")
+load("//:providers.bzl", "DnfRootInfo", "DnfLockInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
 
 def finish_root(ctx, out, *, root):
@@ -43,6 +43,7 @@ def _dnf_root_impl(ctx):
         root,
         pkgs = ctx.attr.pkgs,
         rpms = ctx.files.rpms,
+        lock = ctx.attr.rpms[DnfLockInfo],
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
     )
@@ -62,7 +63,7 @@ dnf_root = rule(
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
-        "rpms": attr.label(allow_files = [".rpm"]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [DnfLockInfo]),
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
@@ -83,7 +84,7 @@ def _root_impl(name, visibility, **kwargs):
         name = name + ".lock.update",
         visibility = visibility,
         lock = ":" + name + ".lock",
-        dst = name,
+        dst = name + ".lock.json",
         tags = tags + ["manual"],
     )
     dnf_root(

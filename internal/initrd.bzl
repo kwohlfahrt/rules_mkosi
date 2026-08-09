@@ -79,7 +79,7 @@ def _initrd_impl(name, visibility, **kwargs):
         name = name + ".lock.update",
         visibility = visibility,
         lock = ":" + name + ".lock",
-        dst = name,
+        dst = name + ".lock.json",
         tags = tags + ["manual"],
     )
     dnf_root(

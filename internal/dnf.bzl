@@ -4,20 +4,30 @@ load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
 
-def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
+def dnf_install(ctx, out, *, pkgs, rpms, lock, release, config, baseroot = None):
     """Install packages from DNF into an installroot."""
-    args = ctx.actions.args()
-    args.add_all(rpms)
-    inputs = rpms[:]
+
+    inputs = rpms + [lock.inputs]
     cmds = ["""
-        set -eu
+        set -xeu
+
+        normalize() {{
+            yq -o json '(.pkgs |= (sort | unique)) | sort_keys(..)'
+        }}
+
+        if ! diff -u --label lockfile --label requested \\
+            <(normalize < {inputs}) <(normalize <<< "$REQUESTED")
+        then
+            echo "ERROR: lockfile is stale!" >&2
+            exit 1
+        fi
 
         repo=$(mktemp -d)
         for rpm in "$@"; do ln -s "$PWD"/"$rpm" "$repo"/; done
         createrepo --quiet "$repo"
 
         root=$(mktemp -d)
-    """]
+    """.format(inputs = shell.quote(lock.inputs.path))]
 
     if baseroot != None:
         inputs.append(baseroot.root)
@@ -35,17 +45,23 @@ def dnf_install(ctx, out, *, pkgs, rpms, release, config, baseroot = None):
         conf = config.path,
         out = shell.quote(out.path),
     ))
+
+    args = ctx.actions.args()
+    args.add_all(rpms)
     ctx.actions.run_shell(
         mnemonic = "DnfInstall",
         outputs = [out],
         inputs = inputs,
         command = "\n".join(cmds),
-        env = {"DNF_VAR_releasever": release},
+        env = {
+            "DNF_VAR_releasever": release,
+            "REQUESTED": json.encode({"pkgs": pkgs, "release": release}),
+        },
         arguments = [args],
         use_default_shell_env = False,
     )
 
-def dnf_resolve(ctx, lock, meta, *, pkgs, release, config, repos, baseroot = None):
+def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     """Resolve DNF packages."""
     repo_dirs = set([paths.dirname(r.path) for r in repos])
     inputs = []
@@ -54,14 +70,13 @@ def dnf_resolve(ctx, lock, meta, *, pkgs, release, config, repos, baseroot = Non
 
         manifest=$(mktemp)
         root=$(mktemp -d)
-        echo {metadata} | yq --prettyPrint -o json > {meta}
-    """.format(
-        metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
-        meta = shell.quote(meta.path),
-    )]
+    """]
 
     if baseroot != None:
         inputs.append(baseroot.root)
+
+        # TODO: Build only the rpmdb from the root for overlays
+        # rpm --justdb --install --root="$db" --nodeps --noscripts <rpms>
         cmds.append('tar -xf {baseroot} -C "$root"'.format(
             baseroot = shell.quote(baseroot.root.path),
         ))
@@ -93,10 +108,18 @@ def dnf_resolve(ctx, lock, meta, *, pkgs, release, config, repos, baseroot = Non
             fi
         """)
 
-    cmds.append('yq -o json < "$manifest" > {lock}'.format(lock = shell.quote(lock.path)))
+    cmds.append("""
+        meta=$(mktemp)
+        echo {metadata} > "$meta"
+        meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta))' < "$manifest" > {out}
+    """.format(
+        metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
+        out = shell.quote(out.path),
+    ))
+
     ctx.actions.run_shell(
         mnemonic = "DnfResolve",
-        outputs = [lock, meta],
+        outputs = [out],
         inputs = inputs,
         command = "\n".join(cmds),
         # See rpm-software-management/dnf5#2846
@@ -109,17 +132,14 @@ def dnf_resolve(ctx, lock, meta, *, pkgs, release, config, repos, baseroot = Non
     )
 
 def _dnf_lockfile_impl(ctx):
-    name = ctx.label.name.removesuffix(".lock")
-    lock = ctx.actions.declare_file("{name}.lock.json".format(name = name))
-    meta = ctx.actions.declare_file("{name}.meta.json".format(name = name))
+    out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
     if ctx.attr.baseroot != None:
         baseroot = ctx.attr.baseroot[DnfRootInfo]
     else:
         baseroot = None
     dnf_resolve(
         ctx,
-        lock,
-        meta,
+        out,
         pkgs = ctx.attr.pkgs,
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
@@ -127,8 +147,7 @@ def _dnf_lockfile_impl(ctx):
         baseroot = baseroot,
     )
     return [
-        DefaultInfo(files = depset([lock, meta])),
-        DnfLockInfo(lock = lock, meta = meta),
+        DefaultInfo(files = depset([out])),
     ]
 
 dnf_lockfile = rule(
@@ -150,30 +169,59 @@ dnf_lockfile = rule(
 )
 
 def _dnf_lockfile_update_impl(ctx):
-    lock = ctx.attr.lock[DnfLockInfo]
     out = ctx.actions.declare_file("{name}.sh".format(name = ctx.label.name))
     cmd = """#!/usr/bin/env bash
 
         set -eu
-        install -m u=rw,go=r {lock} "$BUILD_WORKSPACE_DIRECTORY"/{dst}.lock.json
-        install -m u=rw,go=r {meta} "$BUILD_WORKSPACE_DIRECTORY"/{dst}.meta.json
+        install -m u=rw,go=r {lock} "$BUILD_WORKSPACE_DIRECTORY"/{dst}
     """.format(
-        lock = shell.quote(lock.lock.short_path),
-        meta = shell.quote(lock.meta.short_path),
+        lock = shell.quote(ctx.file.lock.short_path),
         dst = shell.quote(paths.join(ctx.label.package, ctx.attr.dst)),
     )
     ctx.actions.write(content = cmd, output = out, is_executable = True)
     return [DefaultInfo(
         executable = out,
-        runfiles = ctx.runfiles(files = [lock.lock, lock.meta]),
+        runfiles = ctx.runfiles(files = [ctx.file.lock]),
     )]
 
 dnf_lockfile_update = rule(
     implementation = _dnf_lockfile_update_impl,
     executable = True,
     attrs = {
-        "lock": attr.label(providers = [DnfLockInfo], mandatory = True),
+        "lock": attr.label(allow_single_file = [".lock.json"], mandatory = True),
         "dst": attr.string(mandatory = True),
+    },
+)
+
+def _dnf_rpms_impl(ctx):
+    manifest = ctx.actions.declare_file("{name}.manifest.json".format(name = ctx.label.name))
+    inputs = ctx.actions.declare_file("{name}.inputs.json".format(name = ctx.label.name))
+    cmd = """
+        yq '.inputs' < {lock} > {inputs}
+        yq 'del(.inputs)' < {lock} > {manifest}
+    """.format(
+        lock = shell.quote(ctx.file.lock.path),
+        manifest = shell.quote(manifest.path),
+        inputs = shell.quote(inputs.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "DnfLockInfo",
+        outputs = [manifest, inputs],
+        inputs = [ctx.file.lock],
+        command = cmd,
+        use_default_shell_env = False,
+    )
+
+    return [
+        DefaultInfo(files = depset(ctx.files.rpms)),
+        DnfLockInfo(manifest = manifest, inputs = inputs),
+    ]
+
+dnf_rpms = rule(
+    implementation = _dnf_rpms_impl,
+    attrs = {
+        "rpms": attr.label_list(allow_files = [".rpm"]),
+        "lock": attr.label(allow_single_file = ["lock.json"]),
     },
 )
 
@@ -212,6 +260,13 @@ def _dnf_repo_impl(repository_ctx):
     mirrors = repository_ctx.attr.mirrors
     manifest = json.decode(repository_ctx.read(repository_ctx.attr.lockfile))
 
+    lines = [
+        'load("{label}", "dnf_rpms")'.format(label = str(Label("//internal:dnf.bzl"))),
+        'package(default_visibility = ["//visibility:public"])',
+    ]
+    repository_ctx.file("lock.json", json.encode(manifest))
+    lines.append('exports_files(["lock.json"])')
+
     fetches = []
     package_versions = {}
     for arch, pkgs in manifest["data"]["packages"].items():
@@ -230,7 +285,6 @@ def _dnf_repo_impl(repository_ctx):
             ))
             package_versions.setdefault(pkg["name"], []).append((version, arch))
 
-    lines = ['package(default_visibility = ["//visibility:public"])']
     for pkg, versions in package_versions.items():
         if all([arch == "noarch" for _, arch in versions]):
             [(version, arch)] = versions
@@ -250,12 +304,13 @@ def _dnf_repo_impl(repository_ctx):
                     ),
                 )
             srcs = "select({{{select}}})".format(select = ", ".join(selects))
-        lines.append('filegroup(name = "{pkg}", srcs = {srcs}, visibility = ["//visibility:public"])'.format(
+        lines.append('filegroup(name = "{pkg}.rpm", srcs = {srcs}, visibility = ["//visibility:public"])'.format(
             pkg = pkg,
             srcs = srcs,
         ))
-    lines.append('filegroup(name = "all", srcs = [{srcs}])'.format(
-        srcs = ", ".join(['":{pkg}"'.format(pkg = pkg) for pkg in package_versions]),
+
+    lines.append('dnf_rpms(name = "rpms", rpms = [{rpms}], lock = "lock.json")'.format(
+        rpms = ", ".join(['":{pkg}.rpm"'.format(pkg = pkg) for pkg in package_versions]),
     ))
 
     for fetch in fetches:

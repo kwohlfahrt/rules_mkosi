@@ -1,6 +1,6 @@
 """Rules for building sysext images."""
 
-load("//:providers.bzl", "DnfRootInfo")
+load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
 
 def _sysext_root_impl(ctx):
@@ -11,6 +11,7 @@ def _sysext_root_impl(ctx):
         out,
         pkgs = ctx.attr.pkgs,
         rpms = ctx.files.rpms,
+        lock = ctx.attr.rpms[DnfLockInfo],
         release = dnfroot.release,
         config = ctx.file._dnf_conf,
         baseroot = ctx.attr.baseroot[DnfRootInfo],
@@ -22,7 +23,7 @@ sysext_root = rule(
     attrs = {
         "baseroot": attr.label(allow_single_file = [".tar"], mandatory = True),
         "pkgs": attr.string_list(),
-        "rpms": attr.label(allow_files = [".rpm"]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [DnfLockInfo]),
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
@@ -43,7 +44,7 @@ def _sysext_impl(name, visibility, **kwargs):
         name = name + ".lock.update",
         visibility = visibility,
         lock = ":" + name + ".lock",
-        dst = name,
+        dst = name + ".lock.json",
         tags = tags + ["manual"],
     )
     sysext_root(

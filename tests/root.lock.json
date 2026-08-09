@@ -735,5 +735,15 @@
         }
       ]
     }
+  },
+  "inputs": {
+    "pkgs": [
+      "systemd",
+      "systemd-boot",
+      "kernel-core",
+      "udev",
+      "dbus-broker"
+    ],
+    "release": "44"
   }
 }
