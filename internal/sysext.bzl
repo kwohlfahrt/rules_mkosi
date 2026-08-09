@@ -13,21 +13,15 @@ def _sysext_root_impl(ctx):
         rpms = ctx.files.rpms,
         lock = ctx.attr.rpms[DnfLockInfo],
         release = dnfroot.release,
-        config = ctx.file._dnf_conf,
-        baseroot = ctx.attr.baseroot[DnfRootInfo],
     )
     return [DefaultInfo(files = depset([out]))]
 
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = {
-        "baseroot": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "baseroot": attr.label(allow_single_file = [".tar"], providers = [DnfRootInfo]),
         "pkgs": attr.string_list(),
         "rpms": attr.label(allow_files = [".rpm"], providers = [DnfLockInfo]),
-        "_dnf_conf": attr.label(
-            default = "dnf/dnf.conf",
-            allow_single_file = True,
-        ),
     },
     exec_compatible_with = ["//:dnf"],
 )

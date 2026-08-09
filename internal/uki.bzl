@@ -122,7 +122,7 @@ ukify = rule(
     attrs = {
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
-        "cmdline": attr.string(default = "root=tmpfs mount.usr=gpt-auto"),
+        "cmdline": attr.string(default = "root=tmpfs mount.usr=dissect"),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )

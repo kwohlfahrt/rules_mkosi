@@ -4,12 +4,24 @@ load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
 
-def dnf_install(ctx, out, *, pkgs, rpms, lock, release, config, baseroot = None):
-    """Install packages from DNF into an installroot."""
+def dnf_install(ctx, out, *, pkgs, release, rpms, lock):
+    """Install packages from DNF into an installroot.
+
+    Install without running scripts or filetriggers. This gives us a clean
+    partial root for building sysexts.
+    """
+
+    # If we need the base root (e.g. to run scripts), we could do one of:
+    # - query the RPMDB for installed files in the base & overlay packages
+    # - output a file content manfiest (path/checksum) from the base, and compare
+    # - use overlayfs when installing (like mkosi)
+    # FWIW, mkosi just discards everything from the overlay that is also present
+    # in the base.
 
     inputs = rpms + [lock.inputs]
-    cmds = ["""
-        set -xeu
+    cmd = """
+        set -eu
+        shopt -s nullglob
 
         normalize() {{
             yq -o json '(.pkgs |= (sort | unique)) | sort_keys(..)'
@@ -22,29 +34,19 @@ def dnf_install(ctx, out, *, pkgs, rpms, lock, release, config, baseroot = None)
             exit 1
         fi
 
-        repo=$(mktemp -d)
-        for rpm in "$@"; do ln -s "$PWD"/"$rpm" "$repo"/; done
-        createrepo --quiet "$repo"
-
         root=$(mktemp -d)
-    """.format(inputs = shell.quote(lock.inputs.path))]
+        rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
 
-    if baseroot != None:
-        inputs.append(baseroot.root)
-        cmds.append('tar -xf {baseroot} -C "$root"'.format(baseroot = shell.quote(baseroot.root.path)))
-
-    inputs.append(config)
-    cmds.append("""
-        dnf install --assumeyes --installroot="$root" --setopt=install_weak_deps=False --config={conf} \
-            --repofrompath=lock,"$repo" --repo=lock --setopt=lock.gpgcheck=0 \
-             {pkgs}
+        [[ -e "$root"/usr/sbin ]] || ln -s bin "$root"/usr/sbin
+        for modules_dir in "$root"/usr/lib/modules/*; do
+            chroot "$root" depmod $(basename "$modules_dir")
+        done
 
         tar -cf {out} -C "$root" .
     """.format(
-        pkgs = " ".join([shell.quote(p) for p in pkgs]),
-        conf = config.path,
+        inputs = shell.quote(lock.inputs.path),
         out = shell.quote(out.path),
-    ))
+    )
 
     args = ctx.actions.args()
     args.add_all(rpms)
@@ -52,11 +54,8 @@ def dnf_install(ctx, out, *, pkgs, rpms, lock, release, config, baseroot = None)
         mnemonic = "DnfInstall",
         outputs = [out],
         inputs = inputs,
-        command = "\n".join(cmds),
-        env = {
-            "DNF_VAR_releasever": release,
-            "REQUESTED": json.encode({"pkgs": pkgs, "release": release}),
-        },
+        command = cmd,
+        env = {"REQUESTED": json.encode({"pkgs": pkgs, "release": release})},
         arguments = [args],
         use_default_shell_env = False,
     )
@@ -73,6 +72,11 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     """]
 
     if baseroot != None:
+        if release != baseroot.release:
+            fail("Requested release ({release}) does not match base release ({base_release})".format(
+                release = release,
+                base_release = baseroot.release,
+            ))
         inputs.append(baseroot.root)
 
         # TODO: Build only the rpmdb from the root for overlays
