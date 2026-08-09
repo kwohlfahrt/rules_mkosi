@@ -1,7 +1,7 @@
 """Tests for mkosi rules"""
 
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:defs.bzl", "image", "initrd", "root", "sysext", "uki")
+load("//:defs.bzl", "image", "initrd", "root", "sysext")
 
 sh_test(
     name = "root_test",
@@ -10,12 +10,10 @@ sh_test(
     args = [
         "$(rootpath :root)",
         "$(rootpath :initrd)",
-        "$(rootpath :uki)",
     ],
     data = [
         ":initrd",
         ":root",
-        ":uki",
     ],
     exec_properties = {
         "container-image": "docker://rules_mkosi:latest",
@@ -33,14 +31,9 @@ sh_test(
 
 image(
     name = "image",
-    root = ":root",
-    uki = ":uki",
-)
-
-uki(
-    name = "uki",
     initrds = [":initrd"],
     root = ":root",
+    cmdline = ["root=tmpfs", "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1"]
 )
 
 root(

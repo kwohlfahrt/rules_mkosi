@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update")
-load(":image.bzl", "dnf_root")
+load(":root.bzl", "dnf_root")
 
 def build_initrd(ctx, out, *, root, init = False):
     """Make an initrd-compatible CPIO archive.

@@ -1,7 +1,7 @@
 """Rules for building UKIs"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "KernelInfo")
+load("//:providers.bzl", "ImageInfo", "KernelInfo")
 load(":initrd.bzl", "build_initrd")
 
 def extract_kernel(ctx, image, *, stub, modules, version, root):
@@ -73,28 +73,45 @@ kernel = rule(
     exec_compatible_with = ["@platforms//os:linux"],
 )
 
-def run_ukify(ctx, out, *, kernel, initrds, cmdline):
-    cmd = """
-        set -eu
+def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
+    """Assemble a UKI"""
 
+    inputs = [kernel.version]
+    cmds = ["""
+        set -eu
+        cmdline=({cmdline})
+
+        version=$(cat {version})
+    """.format(
+        cmdline = " ".join([shell.quote(c) for c in cmdline]),
+        version = shell.quote(kernel.version.path),
+    )]
+    if hashes != None:
+        inputs.append(hashes)
+        cmds.append("""
+            usrhash=$(yq '.[] | select(.type == "usr-arm64").roothash' < {hashes})
+            cmdline+=("usrhash=$usrhash")
+        """.format(hashes = shell.quote(hashes.path)))
+
+    inputs.extend([kernel.image, kernel.stub])
+    inputs.extend(initrds)
+    cmds.append("""
         ukify build --output={out} --stub={stub} --linux={linux} {initrds} \
-            --uname=$(cat {version}) --cmdline={cmdline}
+            --uname="$version" --cmdline="${{cmdline[*]}}"
     """.format(
         linux = shell.quote(kernel.image.path),
-        version = shell.quote(kernel.version.path),
         stub = shell.quote(kernel.stub.path),
         initrds = " ".join([
             "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
             for initrd in initrds
         ]),
-        cmdline = shell.quote(cmdline),
         out = shell.quote(out.path),
-    )
+    ))
     ctx.actions.run_shell(
         mnemonic = "Ukify",
         outputs = [out],
-        inputs = [kernel.image, kernel.version, kernel.stub] + initrds,
-        command = cmd,
+        inputs = inputs,
+        command = "\n".join(cmds),
         use_default_shell_env = False,
     )
 
@@ -107,6 +124,7 @@ def _ukify_impl(ctx):
         root = kernel.modules,
         init = False,
     )
+    image = ctx.attr.image[ImageInfo]
     out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
     run_ukify(
         ctx,
@@ -114,6 +132,7 @@ def _ukify_impl(ctx):
         kernel = kernel,
         initrds = ctx.files.initrds + [modules],
         cmdline = ctx.attr.cmdline,
+        hashes = image.hashes,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -122,7 +141,8 @@ ukify = rule(
     attrs = {
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
-        "cmdline": attr.string(default = "root=tmpfs mount.usr=dissect"),
+        "cmdline": attr.string_list(default = ["root=tmpfs"]),
+        "image": attr.label(providers = [ImageInfo]),
     },
     exec_compatible_with = ["@platforms//os:linux"],
 )

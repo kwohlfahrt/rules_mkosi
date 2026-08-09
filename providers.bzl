@@ -10,6 +10,15 @@ KernelInfo = provider(
     },
 )
 
+ImageInfo = provider(
+    doc = "Assembled image info",
+    fields = {
+        "image": "The image file",
+        "bootable": "Whether the image contains an EFI",
+        "hashes": "File containing the partition hashes",
+    },
+)
+
 DnfRootInfo = provider(
     doc = "Installed package root metadata",
     fields = {
