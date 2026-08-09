@@ -2,9 +2,9 @@
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "DnfRootInfo")
+load("//:providers.bzl", "RpmsInfo")
 
-def dnf_install(ctx, out, *, pkgs, release, rpms, lock):
+def dnf_install(ctx, out, *, rpms):
     """Install packages from DNF into an installroot.
 
     Install without running scripts or filetriggers. This gives us a clean
@@ -18,21 +18,9 @@ def dnf_install(ctx, out, *, pkgs, release, rpms, lock):
     # FWIW, mkosi just discards everything from the overlay that is also present
     # in the base.
 
-    inputs = rpms + [lock.inputs]
     cmd = """
         set -eu
         shopt -s nullglob
-
-        normalize() {{
-            yq -o json '(.pkgs |= (sort | unique)) | sort_keys(..)'
-        }}
-
-        if ! diff -u --label lockfile --label requested \\
-            <(normalize < {inputs}) <(normalize <<< "$REQUESTED")
-        then
-            echo "ERROR: lockfile is stale!" >&2
-            exit 1
-        fi
 
         root=$(mktemp -d)
         rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
@@ -43,19 +31,15 @@ def dnf_install(ctx, out, *, pkgs, release, rpms, lock):
         done
 
         tar -cf {out} -C "$root" .
-    """.format(
-        inputs = shell.quote(lock.inputs.path),
-        out = shell.quote(out.path),
-    )
+    """.format(out = shell.quote(out.path))
 
     args = ctx.actions.args()
     args.add_all(rpms)
     ctx.actions.run_shell(
         mnemonic = "DnfInstall",
         outputs = [out],
-        inputs = inputs,
+        inputs = rpms,
         command = cmd,
-        env = {"REQUESTED": json.encode({"pkgs": pkgs, "release": release})},
         arguments = [args],
         use_default_shell_env = False,
     )
@@ -72,17 +56,12 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     """]
 
     if baseroot != None:
-        if release != baseroot.release:
-            fail("Requested release ({release}) does not match base release ({base_release})".format(
-                release = release,
-                base_release = baseroot.release,
-            ))
-        inputs.append(baseroot.root)
+        inputs.append(baseroot)
 
         # TODO: Build only the rpmdb from the root for overlays
         # rpm --justdb --install --root="$db" --nodeps --noscripts <rpms>
         cmds.append('tar -xf {baseroot} -C "$root"'.format(
-            baseroot = shell.quote(baseroot.root.path),
+            baseroot = shell.quote(baseroot.path),
         ))
 
     inputs.extend(repos)
@@ -117,9 +96,9 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
         repohashes=$(mktemp)
         find {repos} -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
         echo {metadata} \\
-            | confhash=$confhash repohashes=$repohashes yq '. += {{
+            | confhash=$confhash repohashes=$repohashes yq '. + {{
                 "conf": strenv(confhash),
-                "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != "")),
+                "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != ""))
               }}' > "$meta"
         meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta))' < "$manifest" > {out}
     """.format(
@@ -145,10 +124,6 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
 
 def _dnf_lockfile_impl(ctx):
     out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
-    if ctx.attr.baseroot != None:
-        baseroot = ctx.attr.baseroot[DnfRootInfo]
-    else:
-        baseroot = None
     dnf_resolve(
         ctx,
         out,
@@ -156,7 +131,7 @@ def _dnf_lockfile_impl(ctx):
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
-        baseroot = baseroot,
+        baseroot = ctx.file.baseroot,
     )
     return [
         DefaultInfo(files = depset([out])),
@@ -203,4 +178,41 @@ dnf_lockfile_update = rule(
         "lock": attr.label(allow_single_file = [".lock.json"], mandatory = True),
         "dst": attr.string(mandatory = True),
     },
+)
+
+def _dnf_lockfile_test_impl(ctx):
+    rpms = ctx.attr.rpms[RpmsInfo]
+    lock = ctx.file.lock
+
+    content = """
+        #!/bin/bash
+        set -eu
+
+        normalize() {{
+            yq -o json '. | sort_keys(..)'
+        }}
+
+        diff -u --label lockfile --label requested \\
+            <(normalize < {rpm_lock}) <(normalize < {lock})
+    """.format(
+        rpm_lock = shell.quote(rpms.lock.short_path),
+        lock = shell.quote(lock.short_path),
+    )
+
+    exe = ctx.actions.declare_file("{name}.sh".format(name = ctx.label.name))
+    ctx.actions.write(
+        exe,
+        content = content,
+        is_executable = True,
+    )
+
+    return [DefaultInfo(executable = exe, runfiles = ctx.runfiles(files = [lock, rpms.lock]))]
+
+dnf_lockfile_test = rule(
+    implementation = _dnf_lockfile_test_impl,
+    attrs = {
+        "lock": attr.label(allow_single_file = [".lock.json"], mandatory = True),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+    },
+    test = True,
 )

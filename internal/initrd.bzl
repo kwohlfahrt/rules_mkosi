@@ -1,7 +1,7 @@
 """Rules for building initrds"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update")
+load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update", "dnf_lockfile_test")
 load(":root.bzl", "dnf_root")
 
 def build_initrd(ctx, out, *, root, init = False):
@@ -81,6 +81,16 @@ def _initrd_impl(name, visibility, **kwargs):
         lock = ":" + name + ".lock",
         dst = name + ".lock.json",
         tags = tags + ["manual"],
+    )
+    dnf_lockfile_test(
+        name = name + ".lock.test",
+        visibility = visibility,
+        size = "small",
+        lock = ":" + name + ".lock",
+        rpms = rpms,
+        exec_properties = {
+            "container-image": "docker://rules_mkosi:latest",
+        },
     )
     dnf_root(
         name = name + "_root",

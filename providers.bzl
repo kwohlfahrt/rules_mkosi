@@ -13,24 +13,12 @@ KernelInfo = provider(
 ImageInfo = provider(
     doc = "Assembled image info",
     fields = {
-        "image": "The image file",
         "bootable": "Whether the image contains an EFI",
         "hashes": "File containing the partition hashes",
     },
 )
 
-DnfRootInfo = provider(
-    doc = "Installed package root metadata",
-    fields = {
-        "root": "The root .tar archive",
-        "release": "The OS release version",
-    },
-)
-
-DnfLockInfo = provider(
-    doc = "Lockfile used to generate a DNF repo module",
-    fields = {
-        "manifest": "The DNF manifest",
-        "inputs": "The inputs used to generate the lockfile",
-    },
+RpmsInfo = provider(
+    doc = "Metadata for a collection of RPMs",
+    fields = {"lock": "The lockfile used to generate the RPMs"},
 )

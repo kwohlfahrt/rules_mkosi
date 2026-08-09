@@ -1,27 +1,19 @@
 """Rules for building sysext images."""
 
-load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
+load("//:providers.bzl", "RpmsInfo")
+load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
 def _sysext_root_impl(ctx):
-    dnfroot = ctx.attr.baseroot[DnfRootInfo]
     out = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(
-        ctx,
-        out,
-        pkgs = ctx.attr.pkgs,
-        rpms = ctx.files.rpms,
-        lock = ctx.attr.rpms[DnfLockInfo],
-        release = dnfroot.release,
-    )
+    dnf_install(ctx, out, rpms = ctx.files.rpms)
     return [DefaultInfo(files = depset([out]))]
 
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = {
-        "baseroot": attr.label(allow_single_file = [".tar"], providers = [DnfRootInfo]),
+        "baseroot": attr.label(allow_single_file = [".tar"]),
         "pkgs": attr.string_list(),
-        "rpms": attr.label(allow_files = [".rpm"], providers = [DnfLockInfo]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
     },
     exec_compatible_with = ["//:dnf"],
 )
@@ -40,6 +32,18 @@ def _sysext_impl(name, visibility, **kwargs):
         lock = ":" + name + ".lock",
         dst = name + ".lock.json",
         tags = tags + ["manual"],
+    )
+
+    # TODO: Test compatibility between base + overlay RPMs
+    dnf_lockfile_test(
+        name = name + ".lock.test",
+        visibility = visibility,
+        size = "small",
+        lock = ":" + name + ".lock",
+        rpms = rpms,
+        exec_properties = {
+            "container-image": "docker://rules_mkosi:latest",
+        },
     )
     sysext_root(
         name = name,

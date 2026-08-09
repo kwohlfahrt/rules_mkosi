@@ -1,30 +1,11 @@
 """A module extension for caching .rpms locally."""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "DnfLockInfo")
+load("//:providers.bzl", "RpmsInfo")
 
 def _dnf_rpms_impl(ctx):
-    manifest = ctx.actions.declare_file("{name}.manifest.json".format(name = ctx.label.name))
-    inputs = ctx.actions.declare_file("{name}.inputs.json".format(name = ctx.label.name))
-    cmd = """
-        yq '.inputs' < {lock} > {inputs}
-        yq 'del(.inputs)' < {lock} > {manifest}
-    """.format(
-        lock = shell.quote(ctx.file.lock.path),
-        manifest = shell.quote(manifest.path),
-        inputs = shell.quote(inputs.path),
-    )
-    ctx.actions.run_shell(
-        mnemonic = "DnfLockInfo",
-        outputs = [manifest, inputs],
-        inputs = [ctx.file.lock],
-        command = cmd,
-        use_default_shell_env = False,
-    )
-
     return [
         DefaultInfo(files = depset(ctx.files.rpms)),
-        DnfLockInfo(manifest = manifest, inputs = inputs),
+        RpmsInfo(lock = ctx.file.lock),
     ]
 
 dnf_rpms = rule(

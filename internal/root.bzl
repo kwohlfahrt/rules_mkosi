@@ -1,8 +1,8 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "DnfLockInfo", "DnfRootInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update")
+load("//:providers.bzl", "RpmsInfo")
+load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
 def finish_root(ctx, out, *, root):
     cmd = """
@@ -38,31 +38,17 @@ def finish_root(ctx, out, *, root):
 def _dnf_root_impl(ctx):
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(
-        ctx,
-        root,
-        pkgs = ctx.attr.pkgs,
-        rpms = ctx.files.rpms,
-        lock = ctx.attr.rpms[DnfLockInfo],
-        release = ctx.attr.release,
-    )
+    dnf_install(ctx, root, rpms = ctx.files.rpms)
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
-    finish_root(
-        ctx,
-        out,
-        root = root,
-    )
-    return [
-        DefaultInfo(files = depset([out])),
-        DnfRootInfo(root = out, release = ctx.attr.release),
-    ]
+    finish_root(ctx, out, root = root)
+    return [DefaultInfo(files = depset([out]))]
 
 dnf_root = rule(
     implementation = _dnf_root_impl,
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
-        "rpms": attr.label(allow_files = [".rpm"], providers = [DnfLockInfo]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
     },
     exec_compatible_with = ["//:dnf"],
 )
@@ -81,6 +67,16 @@ def _root_impl(name, visibility, **kwargs):
         lock = ":" + name + ".lock",
         dst = name + ".lock.json",
         tags = tags + ["manual"],
+    )
+    dnf_lockfile_test(
+        name = name + ".lock.test",
+        visibility = visibility,
+        size = "small",
+        lock = ":" + name + ".lock",
+        rpms = rpms,
+        exec_properties = {
+            "container-image": "docker://rules_mkosi:latest",
+        },
     )
     dnf_root(
         name = name,

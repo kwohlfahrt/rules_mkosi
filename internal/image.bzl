@@ -75,7 +75,7 @@ def _partitions_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([img])),
-        ImageInfo(image = img, hashes = hashes, bootable = ctx.file.uki != None),
+        ImageInfo(hashes = hashes, bootable = ctx.file.uki != None),
     ]
 
 partitions = rule(
