@@ -744,6 +744,10 @@
       "udev",
       "dbus-broker"
     ],
-    "release": "44"
+    "release": "44",
+    "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
+    "repos": [
+      "f4231a2450f488a88d9d83e4ee1a5f7ea561767469c48c6184b4b5b1ca282e74"
+    ]
   }
 }

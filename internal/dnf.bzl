@@ -88,13 +88,12 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     inputs.extend(repos)
     inputs.append(config)
     cmds.append("""
-        dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
-            --config={conf} --setopt=reposdir={repos} --setopt=install_weak_deps=False \
-             {pkgs}
+        dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \\
+            --config={conf} --setopt=reposdir={repos} {pkgs}
     """.format(
         release = release,
         pkgs = " ".join([shell.quote(p) for p in pkgs]),
-        conf = config.path,
+        conf = shell.quote(config.path),
         repos = ",".join([shell.quote(p) for p in repo_dirs]),
     ))
 
@@ -114,10 +113,19 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
 
     cmds.append("""
         meta=$(mktemp)
-        echo {metadata} > "$meta"
+        confhash=$(sha256sum -b {conf} | cut -d' ' -f1)
+        repohashes=$(mktemp)
+        find {repos} -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
+        echo {metadata} \\
+            | confhash=$confhash repohashes=$repohashes yq '. += {{
+                "conf": strenv(confhash),
+                "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != "")),
+              }}' > "$meta"
         meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta))' < "$manifest" > {out}
     """.format(
+        conf = shell.quote(config.path),
         metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
+        repos = " ".join([shell.quote(p) for p in repo_dirs]),
         out = shell.quote(out.path),
     ))
 
