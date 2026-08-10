@@ -42,7 +42,6 @@ def build_initrd(ctx, out, *, root, init = False):
         outputs = [out],
         inputs = [root],
         command = "\n".join(cmds),
-        use_default_shell_env = False,
     )
 
 def _cpio_archive_impl(ctx):

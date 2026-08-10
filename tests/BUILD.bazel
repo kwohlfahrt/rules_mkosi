@@ -46,9 +46,13 @@ sh_binary(
 
 image(
     name = "image",
+    cmdline = [
+        "root=tmpfs",
+        "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
+    ],
     initrds = [":initrd"],
     root = ":root",
-    cmdline = ["root=tmpfs", "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1"]
+    sysexts = [":k8s"],
 )
 
 root(

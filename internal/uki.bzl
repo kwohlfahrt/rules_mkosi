@@ -44,7 +44,6 @@ def extract_kernel(ctx, image, *, stub, modules, version, root):
         outputs = [image, version, stub, modules],
         inputs = [root],
         command = cmd,
-        use_default_shell_env = False,
     )
 
 def _kernel_impl(ctx):
@@ -112,7 +111,6 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
         outputs = [out],
         inputs = inputs,
         command = "\n".join(cmds),
-        use_default_shell_env = False,
     )
 
 def _ukify_impl(ctx):

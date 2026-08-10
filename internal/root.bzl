@@ -32,7 +32,6 @@ def finish_root(ctx, out, *, root):
         outputs = [out],
         inputs = [root],
         command = cmd,
-        use_default_shell_env = False,
     )
 
 def _dnf_root_impl(ctx):

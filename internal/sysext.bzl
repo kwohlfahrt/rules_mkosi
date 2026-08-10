@@ -1,11 +1,41 @@
 """Rules for building sysext images."""
 
+load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
+def finish_sysext(ctx, out, *, root):
+    cmd = """
+        set -eu
+
+        root=$(mktemp -d)
+        tar -xf {root} -C "$root"
+
+        rm -rf "$root"/usr/lib/sysimage/rpm
+        rm -f "$root"/usr/lib/os-release
+
+        mkdir -p "$root"/usr/lib/extension-release.d
+
+        systemd-repart --offline=yes --no-pager \\
+            --make-ddi=sysext --defer-partitions=root-verity-sig \\
+            --copy-source="$root" {out}
+    """.format(
+        root = shell.quote(root.path),
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "FinishSysext",
+        outputs = [out],
+        inputs = [root],
+        command = cmd,
+    )
+
 def _sysext_root_impl(ctx):
-    out = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, out, rpms = ctx.files.rpms)
+    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
+    dnf_install(ctx, root, rpms = ctx.files.rpms)
+    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
+    finish_sysext(ctx, out, root = root)
+
     return [DefaultInfo(files = depset([out]))]
 
 sysext_root = rule(

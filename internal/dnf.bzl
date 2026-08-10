@@ -41,7 +41,6 @@ def dnf_install(ctx, out, *, rpms):
         inputs = rpms,
         command = cmd,
         arguments = [args],
-        use_default_shell_env = False,
     )
 
 def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
@@ -115,7 +114,6 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
         command = "\n".join(cmds),
         # See rpm-software-management/dnf5#2846
         env = {"DNF_VAR_releasever": release},
-        use_default_shell_env = False,
         execution_requirements = {
             "no-cache": "",
             "requires-network": "",

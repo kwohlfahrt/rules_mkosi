@@ -4,7 +4,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo")
 load(":uki.bzl", "uki")
 
-def repart(ctx, out, hashes, *, root, repart_d, uki = None, base = None):
+def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base = None):
     """Assemble a root filesystem into a disk image"""
 
     inputs = [root]
@@ -40,6 +40,15 @@ def repart(ctx, out, hashes, *, root, repart_d, uki = None, base = None):
     else:
         empty = "create"
 
+    if sysexts:
+        inputs.extend(sysexts)
+        cmds.append("""
+            mkdir -p "$root"/usr/lib/extensions
+            cp -t "$root"/usr/lib/extensions {sysexts}
+        """.format(
+            sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
+        ))
+
     inputs.append(repart_d)
     cmds.append("""
         systemd-repart --empty={empty} --size=auto --dry-run=no \\
@@ -58,7 +67,6 @@ def repart(ctx, out, hashes, *, root, repart_d, uki = None, base = None):
         outputs = [out, hashes],
         inputs = inputs,
         command = "\n".join(cmds),
-        use_default_shell_env = False,
     )
 
 def _partitions_impl(ctx):
@@ -71,6 +79,7 @@ def _partitions_impl(ctx):
         uki = ctx.file.uki,
         root = ctx.file.root,
         repart_d = ctx.file._repart_d,
+        sysexts = ctx.files.sysexts,
         base = ctx.file.base,
     )
     return [
@@ -87,6 +96,7 @@ partitions = rule(
         ),
         "uki": attr.label(allow_single_file = [".efi"]),
         "base": attr.label(allow_single_file = [".raw"]),
+        "sysexts": attr.label_list(allow_files = True),
         "_repart_d": attr.label(
             default = "repart.d",
             allow_single_file = [".d"],
