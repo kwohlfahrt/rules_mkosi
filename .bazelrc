@@ -1,2 +1,9 @@
 build:docker-sandbox --experimental_enable_docker_sandbox
 build:docker-sandbox --spawn_strategy=docker,local
+build --config=docker-sandbox
+
+common --enable_platform_specific_config
+
+# Bazel's default action PATH is /bin:/usr/bin:/usr/local/bin, which misses the
+# Homebrew prefix on Apple Silicon, where qemu lives.
+test:macos --test_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin

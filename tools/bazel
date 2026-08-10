@@ -1,0 +1,11 @@
+#!/bin/sh
+# Bazelisk runs this wrapper in place of bazel. Fix up the client environment
+# and pass-through.
+
+# On macOS the local env sets TMPDIR=/var/folders/..., which doesn't exist in
+# the Docker sandbox, and --action_env does not override it.
+if [ "$(uname -s)" = Darwin ]; then
+	unset TMPDIR
+fi
+
+exec "$BAZEL_REAL" "$@"
