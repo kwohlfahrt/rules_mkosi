@@ -1,5 +1,6 @@
 """Tests for mkosi rules"""
 
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//:defs.bzl", "image", "initrd", "root", "sysext")
 
@@ -24,7 +25,21 @@ sh_test(
     name = "vm_test",
     timeout = "short",
     srcs = ["vm.sh"],
-    args = ["$(rootpath :image)"],
+    args = [
+        "test",
+        "$(rootpath :image)",
+    ],
+    data = [":image"],
+    tags = ["local"],
+)
+
+sh_binary(
+    name = "vm",
+    srcs = ["vm.sh"],
+    args = [
+        "interactive",
+        "$(rootpath :image)",
+    ],
     data = [":image"],
     tags = ["local"],
 )
