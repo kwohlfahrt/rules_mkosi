@@ -4,24 +4,35 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
-def finish_sysext(ctx, out, *, root):
+SYSTEMD_ARCH = select({
+    "@platforms//cpu:x86_64": "x86-64",
+    "@platforms//cpu:aarch64": "arm64",
+})
+
+def finish_sysext(ctx, out, *, arch, root):
     cmd = """
         set -eu
 
         root=$(mktemp -d)
-        tar -xf {root} -C "$root"
+        tar -xf {root} -C "$root" ./usr
 
         rm -rf "$root"/usr/lib/sysimage/rpm
         rm -f "$root"/usr/lib/os-release
 
-        mkdir -p "$root"/usr/lib/extension-release.d
+        ext_release="$root"/usr/lib/extension-release.d/extension-release.k8s
+        mkdir -p $(dirname "$ext_release")
+        echo ARCHITECTURE={arch} >> "$ext_release"
+        # TODO: Don't hard-code version params
+        echo ID=fedora >> "$ext_release"
+        echo VERSION_ID=44 >> "$ext_release"
 
         systemd-repart --offline=yes --no-pager \\
-            --make-ddi=sysext --defer-partitions=root-verity-sig \\
+            --make-ddi=sysext --exclude-partitions=root-verity-sig \\
             --copy-source="$root" {out}
     """.format(
         root = shell.quote(root.path),
         out = shell.quote(out.path),
+        arch = arch,
     )
     ctx.actions.run_shell(
         mnemonic = "FinishSysext",
@@ -34,7 +45,7 @@ def _sysext_root_impl(ctx):
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(ctx, root, rpms = ctx.files.rpms)
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    finish_sysext(ctx, out, root = root)
+    finish_sysext(ctx, out, arch = ctx.attr.arch, root = root)
 
     return [DefaultInfo(files = depset([out]))]
 
@@ -44,6 +55,7 @@ sysext_root = rule(
         "baseroot": attr.label(allow_single_file = [".tar"]),
         "pkgs": attr.string_list(),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "arch": attr.string(),
     },
     exec_compatible_with = ["//:dnf"],
 )
@@ -51,6 +63,7 @@ sysext_root = rule(
 def _sysext_impl(name, visibility, **kwargs):
     tags = kwargs.pop("tags", None) or []
     rpms = kwargs.pop("rpms")
+    arch = kwargs.pop("arch", None) or SYSTEMD_ARCH
     dnf_lockfile(
         name = name + ".lock",
         tags = tags + ["manual"],
@@ -80,6 +93,7 @@ def _sysext_impl(name, visibility, **kwargs):
         visibility = visibility,
         tags = tags,
         rpms = rpms,
+        arch = arch,
         **kwargs
     )
 

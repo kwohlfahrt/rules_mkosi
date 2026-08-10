@@ -10,6 +10,7 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
     inputs = [root]
     cmds = ["""
         set -eu
+        shopt -s nullglob
 
         root=$(mktemp -d)
         tar -C "$root" -xf {root}
@@ -43,8 +44,14 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
     if sysexts:
         inputs.extend(sysexts)
         cmds.append("""
-            mkdir -p "$root"/usr/lib/extensions
-            cp -t "$root"/usr/lib/extensions {sysexts}
+            mkdir -p "$root"/usr/share/extensions
+            cp -t "$root"/usr/share/extensions {sysexts}
+
+            for sysext in "$root"/usr/share/extensions/*; do
+                sysext=$(realpath --no-symlinks --relative-to="$root" "$sysext")
+                echo L /run/extensions/$(basename "$sysext") - - - - /$sysext \\
+                    >> "$root"/usr/lib/tmpfiles.d/extensions.conf
+            done
         """.format(
             sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
         ))
