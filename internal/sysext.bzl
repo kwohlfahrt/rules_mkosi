@@ -1,7 +1,7 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "RpmsInfo")
+load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
 SYSTEMD_ARCH = select({
@@ -9,7 +9,7 @@ SYSTEMD_ARCH = select({
     "@platforms//cpu:aarch64": "arm64",
 })
 
-def finish_sysext(ctx, out, *, arch, root):
+def finish_sysext(ctx, out, *, root, arch, baseinfo):
     cmd = """
         set -eu
 
@@ -22,9 +22,11 @@ def finish_sysext(ctx, out, *, arch, root):
         ext_release="$root"/usr/lib/extension-release.d/extension-release.k8s
         mkdir -p $(dirname "$ext_release")
         echo ARCHITECTURE={arch} >> "$ext_release"
-        # TODO: Don't hard-code version params
-        echo ID=fedora >> "$ext_release"
-        echo VERSION_ID=44 >> "$ext_release"
+        (
+            . {base_os_release}
+            echo ID=$ID
+            echo VERSION_ID=$VERSION_ID
+        ) >> "$ext_release"
 
         systemd-repart --offline=yes --no-pager \\
             --make-ddi=sysext --exclude-partitions=root-verity-sig \\
@@ -32,27 +34,29 @@ def finish_sysext(ctx, out, *, arch, root):
     """.format(
         root = shell.quote(root.path),
         out = shell.quote(out.path),
+        base_os_release = shell.quote(baseinfo.os_release.path),
         arch = arch,
     )
     ctx.actions.run_shell(
         mnemonic = "FinishSysext",
         outputs = [out],
-        inputs = [root],
+        inputs = [root, baseinfo.os_release],
         command = cmd,
     )
 
 def _sysext_root_impl(ctx):
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(ctx, root, rpms = ctx.files.rpms)
+    baseinfo = ctx.attr.baseroot[RootInfo]
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    finish_sysext(ctx, out, arch = ctx.attr.arch, root = root)
+    finish_sysext(ctx, out, root = root, arch = ctx.attr.arch, baseinfo = baseinfo)
 
     return [DefaultInfo(files = depset([out]))]
 
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = {
-        "baseroot": attr.label(allow_single_file = [".tar"]),
+        "baseroot": attr.label(providers = [RootInfo]),
         "pkgs": attr.string_list(),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "arch": attr.string(),

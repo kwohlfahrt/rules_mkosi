@@ -1,10 +1,10 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "RpmsInfo")
+load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
-def finish_root(ctx, out, *, root):
+def finish_root(ctx, out, *, release, root):
     cmd = """
         set -eu
 
@@ -23,13 +23,16 @@ def finish_root(ctx, out, *, root):
             --timezone=UTC --keymap=us
 
         tar -cf {out} -C "$root" .
+
+        cp "$root"/usr/lib/os-release {release}
     """.format(
         root = shell.quote(root.path),
         out = shell.quote(out.path),
+        release = shell.quote(release.path),
     )
     ctx.actions.run_shell(
         mnemonic = "FinishRoot",
-        outputs = [out],
+        outputs = [out, release],
         inputs = [root],
         command = cmd,
     )
@@ -39,8 +42,12 @@ def _dnf_root_impl(ctx):
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(ctx, root, rpms = ctx.files.rpms)
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
-    finish_root(ctx, out, root = root)
-    return [DefaultInfo(files = depset([out]))]
+    release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
+    finish_root(ctx, out, root = root, release = release)
+    return [
+        DefaultInfo(files = depset([out])),
+        RootInfo(os_release = release),
+    ]
 
 dnf_root = rule(
     implementation = _dnf_root_impl,
