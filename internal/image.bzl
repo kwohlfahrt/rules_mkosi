@@ -47,10 +47,10 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
             mkdir -p "$root"/usr/share/extensions
             cp -t "$root"/usr/share/extensions {sysexts}
 
+            sysext_wants="$root"/usr/lib/systemd/system/systemd-sysext.service.wants/
+            mkdir -p "$sysext_wants"
             for sysext in "$root"/usr/share/extensions/*; do
-                sysext=$(realpath --no-symlinks --relative-to="$root" "$sysext")
-                echo L /run/extensions/$(basename "$sysext") - - - - /$sysext \\
-                    >> "$root"/usr/lib/tmpfiles.d/extensions.conf
+                ln -s ../link-sysext@.service "$sysext_wants"/link-sysext@$(basename "$sysext" .raw).service
             done
         """.format(
             sysexts = " ".join([shell.quote(s.path) for s in sysexts]),

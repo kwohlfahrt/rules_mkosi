@@ -9,7 +9,7 @@ SYSTEMD_ARCH = select({
     "@platforms//cpu:aarch64": "arm64",
 })
 
-def finish_sysext(ctx, out, *, root, arch, baseinfo):
+def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
     cmd = """
         set -eu
 
@@ -19,7 +19,7 @@ def finish_sysext(ctx, out, *, root, arch, baseinfo):
         rm -rf "$root"/usr/lib/sysimage/rpm
         rm -f "$root"/usr/lib/os-release
 
-        ext_release="$root"/usr/lib/extension-release.d/extension-release.k8s
+        ext_release="$root"/usr/lib/extension-release.d/extension-release.{name}
         mkdir -p $(dirname "$ext_release")
         echo ARCHITECTURE={arch} >> "$ext_release"
         (
@@ -36,6 +36,7 @@ def finish_sysext(ctx, out, *, root, arch, baseinfo):
         out = shell.quote(out.path),
         base_os_release = shell.quote(baseinfo.os_release.path),
         arch = arch,
+        name = name,
     )
     ctx.actions.run_shell(
         mnemonic = "FinishSysext",
@@ -49,7 +50,14 @@ def _sysext_root_impl(ctx):
     dnf_install(ctx, root, rpms = ctx.files.rpms)
     baseinfo = ctx.attr.baseroot[RootInfo]
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    finish_sysext(ctx, out, root = root, arch = ctx.attr.arch, baseinfo = baseinfo)
+    finish_sysext(
+        ctx,
+        out,
+        name = ctx.label.name,
+        root = root,
+        arch = ctx.attr.arch,
+        baseinfo = baseinfo,
+    )
 
     return [DefaultInfo(files = depset([out]))]
 

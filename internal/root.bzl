@@ -4,7 +4,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
-def finish_root(ctx, out, *, release, root):
+def finish_root(ctx, out, *, release, extra, root):
     cmd = """
         set -eu
 
@@ -19,21 +19,22 @@ def finish_root(ctx, out, *, release, root):
         echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
         echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
 
-        systemd-firstboot --root="$root" --force \
-            --timezone=UTC --keymap=us
+        systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
+
+        cp -a --update=none-fail {extra}/. "$root"
 
         tar -cf {out} -C "$root" .
-
         cp "$root"/usr/lib/os-release {release}
     """.format(
         root = shell.quote(root.path),
         out = shell.quote(out.path),
         release = shell.quote(release.path),
+        extra = shell.quote(extra.path),
     )
     ctx.actions.run_shell(
         mnemonic = "FinishRoot",
         outputs = [out, release],
-        inputs = [root],
+        inputs = [root, extra],
         command = cmd,
     )
 
@@ -43,7 +44,7 @@ def _dnf_root_impl(ctx):
     dnf_install(ctx, root, rpms = ctx.files.rpms)
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
-    finish_root(ctx, out, root = root, release = release)
+    finish_root(ctx, out, root = root, extra = ctx.file._extra, release = release)
     return [
         DefaultInfo(files = depset([out])),
         RootInfo(os_release = release),
@@ -55,6 +56,7 @@ dnf_root = rule(
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "_extra": attr.label(default = "extra", allow_single_file = True),
     },
     exec_compatible_with = ["//:dnf"],
 )

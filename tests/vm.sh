@@ -16,9 +16,16 @@ ExecStart=systemctl is-system-running --wait
 ExecStopPost=systemctl poweroff
 EOF
 
+read -r -d '' SYSEXT_TEST_UNIT <<EOF || true
+[Service]
+Type=oneshot
+ExecStart=nft list tables
+EOF
+
 read -r -d '' TEST_DROPIN <<EOF || true
 [Unit]
 Wants=vm-test.service
+Wants=sysext-test.service
 EOF
 
 ARGS=(
@@ -30,10 +37,13 @@ MODE=$1; shift
 case $MODE in
 	"test")
 		TEST_UNIT=$(base64 <<< "$TEST_UNIT" | tr -d '\n')
+		SYSEXT_TEST_UNIT=$(base64 <<< "$SYSEXT_TEST_UNIT" | tr -d '\n')
 		TEST_DROPIN=$(base64 <<< "$TEST_DROPIN" | tr -d '\n')
 		ARGS+=(
 			-smbios
 			type=11,value=io.systemd.credential.binary:systemd.extra-unit.vm-test.service="$TEST_UNIT"
+			-smbios
+			type=11,value=io.systemd.credential.binary:systemd.extra-unit.sysext-test.service="$SYSEXT_TEST_UNIT"
 			-smbios
 			type=11,value=io.systemd.credential.binary:systemd.unit-dropin.multi-user.target="$TEST_DROPIN"
 		);;
