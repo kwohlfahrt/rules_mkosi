@@ -1,0 +1,4 @@
+[Service]
+Type=exec
+StandardOutput=file:/dev/virtio-ports/test.result
+ExecStart=systemctl is-system-running --wait

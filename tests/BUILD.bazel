@@ -4,6 +4,8 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//:defs.bzl", "image", "initrd", "root", "sysext")
 
+exports_files(["test-extra"])
+
 sh_test(
     name = "root_test",
     size = "small",
@@ -57,6 +59,7 @@ image(
 
 root(
     name = "root",
+    extra = [":test-extra"],
     pkgs = [
         "systemd",
         "systemd-boot",

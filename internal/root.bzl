@@ -4,7 +4,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
 
-def finish_root(ctx, out, *, release, extra, root):
+def finish_root(ctx, out, *, release, extras, root):
     cmd = """
         set -eu
 
@@ -21,7 +21,9 @@ def finish_root(ctx, out, *, release, extra, root):
 
         systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
 
-        cp -a --update=none-fail {extra}/. "$root"
+        for extra in {extras}; do
+            cp -a --update=none-fail "$extra"/. "$root"
+        done
 
         tar -cf {out} -C "$root" .
         cp "$root"/usr/lib/os-release {release}
@@ -29,12 +31,12 @@ def finish_root(ctx, out, *, release, extra, root):
         root = shell.quote(root.path),
         out = shell.quote(out.path),
         release = shell.quote(release.path),
-        extra = shell.quote(extra.path),
+        extras = " ".join([shell.quote(extra.path) for extra in extras]),
     )
     ctx.actions.run_shell(
         mnemonic = "FinishRoot",
         outputs = [out, release],
-        inputs = [root, extra],
+        inputs = [root] + extras,
         command = cmd,
     )
 
@@ -44,7 +46,13 @@ def _dnf_root_impl(ctx):
     dnf_install(ctx, root, rpms = ctx.files.rpms)
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
-    finish_root(ctx, out, root = root, extra = ctx.file._extra, release = release)
+    finish_root(
+        ctx,
+        out,
+        root = root,
+        extras = ctx.files.extra + ctx.files._extra,
+        release = release,
+    )
     return [
         DefaultInfo(files = depset([out])),
         RootInfo(os_release = release),
@@ -56,6 +64,7 @@ dnf_root = rule(
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "extra": attr.label_list(allow_files = True),
         "_extra": attr.label(default = "extra", allow_single_file = True),
     },
     exec_compatible_with = ["//:dnf"],
@@ -64,6 +73,7 @@ dnf_root = rule(
 def _root_impl(name, visibility, **kwargs):
     tags = kwargs.pop("tags", None) or []
     rpms = kwargs.pop("rpms")
+    extra = kwargs.pop("extra")
     dnf_lockfile(
         name = name + ".lock",
         tags = tags + ["manual"],
@@ -82,6 +92,7 @@ def _root_impl(name, visibility, **kwargs):
         size = "small",
         lock = ":" + name + ".lock",
         rpms = rpms,
+        tags = tags,
         exec_properties = {
             "container-image": "docker://rules_mkosi:latest",
         },
@@ -91,6 +102,7 @@ def _root_impl(name, visibility, **kwargs):
         visibility = visibility,
         tags = tags,
         rpms = rpms,
+        extra = extra,
         **kwargs
     )
 
