@@ -1,8 +1,8 @@
 """Rules for building initrds"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update")
-load(":image.bzl", "dnf_root")
+load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
+load(":root.bzl", "dnf_root")
 
 def build_initrd(ctx, out, *, root, init = False):
     """Make an initrd-compatible CPIO archive.
@@ -42,7 +42,6 @@ def build_initrd(ctx, out, *, root, init = False):
         outputs = [out],
         inputs = [root],
         command = "\n".join(cmds),
-        use_default_shell_env = False,
     )
 
 def _cpio_archive_impl(ctx):
@@ -70,6 +69,7 @@ cpio_archive = rule(
 def _initrd_impl(name, visibility, **kwargs):
     tags = kwargs.pop("tags", None) or []
     rpms = kwargs.pop("rpms")
+    extra = kwargs.pop("extra")
     dnf_lockfile(
         name = name + ".lock",
         tags = tags + ["manual"],
@@ -79,18 +79,32 @@ def _initrd_impl(name, visibility, **kwargs):
         name = name + ".lock.update",
         visibility = visibility,
         lock = ":" + name + ".lock",
-        out = name + ".lock.json",
+        dst = name + ".lock.json",
         tags = tags + ["manual"],
+    )
+    dnf_lockfile_test(
+        name = name + ".lock.test",
+        visibility = visibility,
+        size = "small",
+        lock = ":" + name + ".lock",
+        rpms = rpms,
+        tags = tags,
+        exec_properties = {
+            "container-image": "docker://rules_mkosi:latest",
+        },
     )
     dnf_root(
         name = name + "_root",
         rpms = rpms,
+        extra = extra,
+        tags = tags,
         **kwargs
     )
     cpio_archive(
         name = name,
         root = ":" + name + "_root",
         visibility = visibility,
+        tags = tags,
     )
 
 initrd = macro(

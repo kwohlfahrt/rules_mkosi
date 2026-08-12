@@ -8,19 +8,27 @@ if [[ -z "${TEST_TMPDIR:-}"  ]]; then
 	trap 'rm -r "$TEST_TMPDIR"' EXIT
 fi
 
-UNIT=$(base64 <<EOF | tr -d '\n'
+read -r -d '' TEST_DROPIN <<EOF || true
 [Service]
-Type=exec
-StandardOutput=file:/dev/virtio-ports/test.result
-ExecStart=systemctl is-system-running --wait
 ExecStopPost=systemctl poweroff
 EOF
+
+ARGS=(
+	-smbios
+	type=11,value=io.systemd.credential:passwd.plaintext-password.root=root
 )
-DROPIN=$(base64 <<EOF | tr -d '\n'
-[Unit]
-Wants=vm-test.service
-EOF
-)
+
+MODE=$1; shift
+case $MODE in
+	"test")
+		TEST_DROPIN=$(base64 <<< "$TEST_DROPIN" | tr -d '\n')
+		ARGS+=(
+			-smbios
+			type=11,value=io.systemd.credential.binary:systemd.unit-dropin.vm-test.service="$TEST_DROPIN"
+		);;
+	"interactive");;
+	*) echo "Unexpected mode '$MODE'!" >&2; exit 1;;
+esac
 
 SNAPSHOT="$TEST_TMPDIR"/vm.img
 
@@ -33,7 +41,7 @@ truncate -s 4G "$SNAPSHOT"
 qemu-system-aarch64 \
 	-machine virt,accel=hvf \
 	-cpu host -m 2G \
-	-display none -serial stdio \
+	-display none -serial mon:stdio \
 	-blockdev driver=file,node-name=root,filename="$SNAPSHOT" \
 	-device virtio-blk,drive=root \
 	-drive if=pflash,format=raw,file="$EFI_DIR/edk2-aarch64-code.fd",readonly=on \
@@ -41,10 +49,11 @@ qemu-system-aarch64 \
 	-device virtio-serial \
 	-chardev file,id=result,path=$TEST_TMPDIR/result.txt \
 	-device virtserialport,chardev=result,name=test.result \
+	-device pvpanic-pci -action panic=exit-failure \
 	-nic user,model=virtio-net-pci \
 	-usb -device qemu-xhci -device usb-kbd \
-	-smbios type=11,value=io.systemd.credential:passwd.plaintext-password.root=root \
-	-smbios type=11,value=io.systemd.credential.binary:systemd.extra-unit.vm-test.service=$UNIT \
-	-smbios type=11,value=io.systemd.credential.binary:systemd.unit-dropin.multi-user.target=$DROPIN
+	"${ARGS[@]}"
 
-grep running "$TEST_TMPDIR"/result.txt
+if [[ $MODE == "test" ]]; then
+	grep running "$TEST_TMPDIR"/result.txt
+fi

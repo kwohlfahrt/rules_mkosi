@@ -1,0 +1,16 @@
+[Unit]
+Description=Link /usr-shipped sysexts into /run/extensions
+DefaultDependencies=no
+After=local-fs.target
+Before=systemd-sysext.service
+ConditionPathExists=/usr/share/extensions/%i.raw
+ConditionPathExists=!/run/extensions/%i.raw
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/mkdir -p /run/extensions
+ExecStart=ln -st /run/extensions /usr/share/extensions/%i.raw
+
+[Install]
+WantedBy=systemd-sysext.service

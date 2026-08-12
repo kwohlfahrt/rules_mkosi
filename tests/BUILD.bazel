@@ -1,7 +1,10 @@
 """Tests for mkosi rules"""
 
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//:defs.bzl", "root", "image", "initrd", "uki")
+load("//:defs.bzl", "image", "initrd", "root", "sysext")
+
+exports_files(["test-extra"])
 
 sh_test(
     name = "root_test",
@@ -10,12 +13,10 @@ sh_test(
     args = [
         "$(rootpath :root)",
         "$(rootpath :initrd)",
-        "$(rootpath :uki)",
     ],
     data = [
         ":initrd",
         ":root",
-        ":uki",
     ],
     exec_properties = {
         "container-image": "docker://rules_mkosi:latest",
@@ -26,26 +27,39 @@ sh_test(
     name = "vm_test",
     timeout = "short",
     srcs = ["vm.sh"],
-    args = ["$(rootpath :image)"],
+    args = [
+        "test",
+        "$(rootpath :image)",
+    ],
+    data = [":image"],
+    tags = ["local"],
+)
+
+sh_binary(
+    name = "vm",
+    srcs = ["vm.sh"],
+    args = [
+        "interactive",
+        "$(rootpath :image)",
+    ],
     data = [":image"],
     tags = ["local"],
 )
 
 image(
     name = "image",
-    root = ":root",
-    uki = ":uki",
-)
-
-uki(
-    name = "uki",
+    cmdline = [
+        "root=tmpfs",
+        "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
+    ],
     initrds = [":initrd"],
     root = ":root",
+    sysexts = [":k8s"],
 )
 
 root(
     name = "root",
-    rpms = "@dnf_rpms//:all",
+    extra = [":test-extra"],
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -53,13 +67,21 @@ root(
         "udev",
         "dbus-broker",
     ],
+    rpms = "@dnf_rpms//:rpms",
 )
 
 initrd(
     name = "initrd",
-    rpms = "@dnf_rpms_initrd//:all",
     pkgs = [
         "systemd",
         "udev",
     ],
+    rpms = "@dnf_rpms_initrd//:rpms",
+)
+
+sysext(
+    name = "k8s",
+    baseroot = ":root",
+    pkgs = ["nftables"],
+    rpms = "@dnf_rpms_k8s//:rpms",
 )
