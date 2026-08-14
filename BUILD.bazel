@@ -1,8 +1,19 @@
-constraint_setting(name = "package_manager")
-constraint_value(name = "dnf", constraint_setting = ":package_manager")
+constraint_setting(
+    name = "package_manager",
+    visibility = ["//visibility:public"],
+)
+
+constraint_value(
+    name = "dnf",
+    constraint_setting = ":package_manager",
+    visibility = ["//visibility:public"],
+)
 
 platform(
     name = "fedora_container",
-    constraint_values = [":dnf", "@platforms//os:linux"],
+    constraint_values = [
+        ":dnf",
+        "@platforms//os:linux",
+    ],
     exec_properties = {"container-image": "docker://rules_mkosi:latest"},
 )

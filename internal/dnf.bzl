@@ -99,7 +99,7 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
                 "conf": strenv(confhash),
                 "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != ""))
               }}' > "$meta"
-        meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta))' < "$manifest" > {out}
+        meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta)) | sort_keys(..)' < "$manifest" > {out}
     """.format(
         conf = shell.quote(config.path),
         metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
@@ -178,39 +178,23 @@ dnf_lockfile_update = rule(
     },
 )
 
-def _dnf_lockfile_test_impl(ctx):
+def _rpms_lockfile(ctx):
+    out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
     rpms = ctx.attr.rpms[RpmsInfo]
-    lock = ctx.file.lock
 
-    content = """
-        #!/bin/bash
-        set -eu
-
-        normalize() {{
-            yq -o json '. | sort_keys(..)'
-        }}
-
-        diff -u --label lockfile --label requested \\
-            <(normalize < {rpm_lock}) <(normalize < {lock})
-    """.format(
-        rpm_lock = shell.quote(rpms.lock.short_path),
-        lock = shell.quote(lock.short_path),
+    ctx.actions.run_shell(
+        command = "yq -o json 'sort_keys(..)' \"$1\" > \"$2\"",
+        arguments = [rpms.lock.path, out.path],
+        outputs = [out],
+        inputs = [rpms.lock],
     )
 
-    exe = ctx.actions.declare_file("{name}.sh".format(name = ctx.label.name))
-    ctx.actions.write(
-        exe,
-        content = content,
-        is_executable = True,
-    )
+    return [DefaultInfo(files = depset([out]))]
 
-    return [DefaultInfo(executable = exe, runfiles = ctx.runfiles(files = [lock, rpms.lock]))]
-
-dnf_lockfile_test = rule(
-    implementation = _dnf_lockfile_test_impl,
+rpms_lockfile = rule(
+    implementation = _rpms_lockfile,
     attrs = {
-        "lock": attr.label(allow_single_file = [".lock.json"], mandatory = True),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
     },
-    test = True,
+    exec_compatible_with = ["@platforms//os:linux"],
 )

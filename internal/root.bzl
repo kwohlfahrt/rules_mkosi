@@ -1,8 +1,9 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
+load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update", "rpms_lockfile")
 
 def finish_root(ctx, out, *, release, extras, root):
     cmd = """
@@ -86,16 +87,18 @@ def _root_impl(name, visibility, **kwargs):
         dst = name + ".lock.json",
         tags = tags + ["manual"],
     )
-    dnf_lockfile_test(
-        name = name + ".lock.test",
+    rpms_lockfile(
+        name = name + "-rpms.lock",
         visibility = visibility,
-        size = "small",
-        lock = ":" + name + ".lock",
         rpms = rpms,
         tags = tags,
-        exec_properties = {
-            "container-image": "docker://rules_mkosi:latest",
-        },
+    )
+    diff_test(
+        name = name + ".lock.test",
+        file1 = ":" + name + "-rpms.lock",
+        file2 = ":" + name + ".lock",
+        failure_message = "Lockfile content has drifted!",
+        tags = tags + ["local"],
     )
     dnf_root(
         name = name,

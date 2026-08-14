@@ -1,8 +1,9 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_test", "dnf_lockfile_update")
+load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update", "rpms_lockfile")
 
 SYSTEMD_ARCH = select({
     "@platforms//cpu:x86_64": "x86-64",
@@ -90,15 +91,18 @@ def _sysext_impl(name, visibility, **kwargs):
     )
 
     # TODO: Test compatibility between base + overlay RPMs
-    dnf_lockfile_test(
-        name = name + ".lock.test",
+    rpms_lockfile(
+        name = name + "-rpms.lock",
         visibility = visibility,
-        size = "small",
-        lock = ":" + name + ".lock",
         rpms = rpms,
-        exec_properties = {
-            "container-image": "docker://rules_mkosi:latest",
-        },
+        tags = tags,
+    )
+    diff_test(
+        name = name + ".lock.test",
+        file1 = ":" + name + "-rpms.lock",
+        file2 = ":" + name + ".lock",
+        failure_message = "Lockfile content has drifted!",
+        tags = tags + ["local"],
     )
     sysext_root(
         name = name,
