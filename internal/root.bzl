@@ -1,9 +1,8 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update", "rpms_lockfile")
+load(":dnf.bzl", "dnf_install", "locked_rpms")
 
 def finish_root(ctx, out, *, release, extras, root):
     cmd = """
@@ -72,39 +71,11 @@ dnf_root = rule(
 )
 
 def _root_impl(name, visibility, **kwargs):
-    tags = kwargs.pop("tags", None) or []
-    rpms = kwargs.pop("rpms")
     extra = kwargs.pop("extra")
-    dnf_lockfile(
-        name = name + ".lock",
-        tags = tags + ["manual"],
-        **kwargs
-    )
-    dnf_lockfile_update(
-        name = name + ".lock.update",
-        visibility = visibility,
-        lock = ":" + name + ".lock",
-        dst = name + ".lock.json",
-        tags = tags + ["manual"],
-    )
-    rpms_lockfile(
-        name = name + "-rpms.lock",
-        visibility = visibility,
-        rpms = rpms,
-        tags = tags,
-    )
-    diff_test(
-        name = name + ".lock.test",
-        file1 = ":" + name + "-rpms.lock",
-        file2 = ":" + name + ".lock",
-        failure_message = "Lockfile content has drifted!",
-        tags = tags + ["local"],
-    )
+    locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
         visibility = visibility,
-        tags = tags,
-        rpms = rpms,
         extra = extra,
         **kwargs
     )

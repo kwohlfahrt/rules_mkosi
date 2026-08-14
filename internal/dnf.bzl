@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RpmsInfo")
 
 def dnf_install(ctx, out, *, rpms):
@@ -178,7 +179,7 @@ dnf_lockfile_update = rule(
     },
 )
 
-def _rpms_lockfile(ctx):
+def _rpms_lockfile_impl(ctx):
     out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
     rpms = ctx.attr.rpms[RpmsInfo]
 
@@ -192,9 +193,47 @@ def _rpms_lockfile(ctx):
     return [DefaultInfo(files = depset([out]))]
 
 rpms_lockfile = rule(
-    implementation = _rpms_lockfile,
+    implementation = _rpms_lockfile_impl,
     attrs = {
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
     },
     exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _locked_rpms_impl(name, visibility, **kwargs):
+    tags = kwargs.pop("tags", None) or []
+    rpms = kwargs.pop("rpms")
+    dnf_lockfile(
+        name = name,
+        tags = tags + ["manual"],
+        **kwargs
+    )
+    dnf_lockfile_update(
+        name = name + ".update",
+        visibility = visibility,
+        lock = ":" + name,
+        dst = name + ".json",
+        tags = tags + ["manual"],
+    )
+    rpms_lockfile(
+        name = name + "-rpms",
+        visibility = visibility,
+        rpms = rpms,
+        tags = tags,
+    )
+    diff_test(
+        name = name + ".test",
+        size = "small",
+        file1 = ":" + name + "-rpms",
+        file2 = ":" + name,
+        failure_message = "Lockfile content has drifted!",
+        tags = tags + ["local"],
+    )
+
+locked_rpms = macro(
+    implementation = _locked_rpms_impl,
+    inherit_attrs = dnf_lockfile,
+    attrs = {
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+    },
 )

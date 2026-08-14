@@ -1,8 +1,7 @@
 """Rules for building initrds"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load(":dnf.bzl", "dnf_lockfile", "dnf_lockfile_update", "rpms_lockfile")
+load(":dnf.bzl", "locked_rpms")
 load(":root.bzl", "dnf_root")
 
 def build_initrd(ctx, out, *, root, init = False):
@@ -68,46 +67,17 @@ cpio_archive = rule(
 )
 
 def _initrd_impl(name, visibility, **kwargs):
-    tags = kwargs.pop("tags", None) or []
-    rpms = kwargs.pop("rpms")
     extra = kwargs.pop("extra")
-    dnf_lockfile(
-        name = name + ".lock",
-        tags = tags + ["manual"],
-        **kwargs
-    )
-    dnf_lockfile_update(
-        name = name + ".lock.update",
-        visibility = visibility,
-        lock = ":" + name + ".lock",
-        dst = name + ".lock.json",
-        tags = tags + ["manual"],
-    )
-    rpms_lockfile(
-        name = name + "-rpms.lock",
-        visibility = visibility,
-        rpms = rpms,
-        tags = tags,
-    )
-    diff_test(
-        name = name + ".lock.test",
-        file1 = ":" + name + "-rpms.lock",
-        file2 = ":" + name + ".lock",
-        failure_message = "Lockfile content has drifted!",
-        tags = tags + ["local"],
-    )
+    locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
-        rpms = rpms,
         extra = extra,
-        tags = tags,
         **kwargs
     )
     cpio_archive(
         name = name,
         root = ":" + name + "_root",
         visibility = visibility,
-        tags = tags,
     )
 
 initrd = macro(

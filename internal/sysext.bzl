@@ -1,9 +1,8 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
-load(":dnf.bzl", "dnf_install", "dnf_lockfile", "dnf_lockfile_update", "rpms_lockfile")
+load(":dnf.bzl", "dnf_install", "locked_rpms")
 
 SYSTEMD_ARCH = select({
     "@platforms//cpu:x86_64": "x86-64",
@@ -74,41 +73,13 @@ sysext_root = rule(
 )
 
 def _sysext_impl(name, visibility, **kwargs):
-    tags = kwargs.pop("tags", None) or []
-    rpms = kwargs.pop("rpms")
     arch = kwargs.pop("arch", None) or SYSTEMD_ARCH
-    dnf_lockfile(
-        name = name + ".lock",
-        tags = tags + ["manual"],
-        **kwargs
-    )
-    dnf_lockfile_update(
-        name = name + ".lock.update",
-        visibility = visibility,
-        lock = ":" + name + ".lock",
-        dst = name + ".lock.json",
-        tags = tags + ["manual"],
-    )
+    locked_rpms(name = name + ".lock", **kwargs)
 
     # TODO: Test compatibility between base + overlay RPMs
-    rpms_lockfile(
-        name = name + "-rpms.lock",
-        visibility = visibility,
-        rpms = rpms,
-        tags = tags,
-    )
-    diff_test(
-        name = name + ".lock.test",
-        file1 = ":" + name + "-rpms.lock",
-        file2 = ":" + name + ".lock",
-        failure_message = "Lockfile content has drifted!",
-        tags = tags + ["local"],
-    )
     sysext_root(
         name = name,
         visibility = visibility,
-        tags = tags,
-        rpms = rpms,
         arch = arch,
         **kwargs
     )
