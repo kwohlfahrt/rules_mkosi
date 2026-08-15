@@ -114,7 +114,6 @@ partitions = rule(
         ),
     },
     toolchains = ["//toolchain:mkosi"],
-    exec_compatible_with = ["//:dnf"],
 )
 
 def _image_impl(name, visibility, initrds, cmdline, **kwargs):

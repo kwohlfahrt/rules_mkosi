@@ -18,7 +18,7 @@ def dnf_install(ctx, out, *, rpms):
     # - use overlayfs when installing (like mkosi)
     # FWIW, mkosi just discards everything from the overlay that is also present
     # in the base.
-
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmd = """
         set -eu
         shopt -s nullglob
@@ -36,12 +36,13 @@ def dnf_install(ctx, out, *, rpms):
 
     args = ctx.actions.args()
     args.add_all(rpms)
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "DnfInstall",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", cmd, ctx.label.name, args],
         outputs = [out],
         inputs = rpms,
-        command = cmd,
-        arguments = [args],
+        tools = tc.files,
     )
 
 def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
@@ -180,14 +181,23 @@ dnf_lockfile_update = rule(
 )
 
 def _rpms_lockfile_impl(ctx):
+    tc = ctx.toolchains["//toolchain:mkosi"]
     out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
     rpms = ctx.attr.rpms[RpmsInfo]
 
-    ctx.actions.run_shell(
-        command = "yq -o json 'sort_keys(..)' \"$1\" > \"$2\"",
-        arguments = [rpms.lock.path, out.path],
+    ctx.actions.run(
+        executable = tc.sandbox,
+        arguments = [
+            "bash",
+            "-c",
+            "yq -o json 'sort_keys(..)' \"$1\" > \"$2\"",
+            ctx.label.name,
+            rpms.lock.path,
+            out.path,
+        ],
         outputs = [out],
         inputs = [rpms.lock],
+        tools = tc.files,
     )
 
     return [DefaultInfo(files = depset([out]))]
@@ -197,7 +207,7 @@ rpms_lockfile = rule(
     attrs = {
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def _locked_rpms_impl(name, visibility, **kwargs):

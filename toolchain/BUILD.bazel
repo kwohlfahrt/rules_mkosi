@@ -15,6 +15,7 @@ locked_rpms(
         "dosfstools",
         "mtools",
         "tar",
+        "zstd",
         # contains systemd-repart, plus sysext DDI
         "systemd-udev",
     ],

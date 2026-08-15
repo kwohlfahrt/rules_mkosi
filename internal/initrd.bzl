@@ -14,6 +14,7 @@ def build_initrd(ctx, out, *, root, init = False):
         init: whether to symlink /init and /etc/initrd-release
     """
 
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmds = ["set -eu"]
     if root.is_directory:
         cmds.append("root={root}".format(root = shell.quote(root.path)))
@@ -37,11 +38,13 @@ def build_initrd(ctx, out, *, root, init = False):
                 --directory "$root" \
             | zstd > {out}
     """.format(out = shell.quote(out.path)))
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "BuildInitrd",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],
         inputs = [root],
-        command = "\n".join(cmds),
+        tools = tc.files,
     )
 
 def _cpio_archive_impl(ctx):
@@ -63,7 +66,7 @@ cpio_archive = rule(
         "root": attr.label(allow_single_file = True),
         "init": attr.bool(default = True),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def _initrd_impl(name, visibility, **kwargs):

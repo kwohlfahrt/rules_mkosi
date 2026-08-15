@@ -862,6 +862,13 @@
           "name": "zlib-ng-compat",
           "repo_id": "fedora",
           "size": 74177
+        },
+        {
+          "checksum": "sha256:0249b74a661711626a1968160bd672cff21ab29c1eac88242acf0b5155b884cc",
+          "evr": "1.5.7-5.fc44",
+          "name": "zstd",
+          "repo_id": "fedora",
+          "size": 187483
         }
       ],
       "noarch": [
@@ -1038,6 +1045,7 @@
       "dosfstools",
       "mtools",
       "tar",
+      "zstd",
       "systemd-udev"
     ],
     "release": "44",

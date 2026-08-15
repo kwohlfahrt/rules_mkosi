@@ -5,6 +5,7 @@ load("//:providers.bzl", "ImageInfo", "KernelInfo")
 load(":initrd.bzl", "build_initrd")
 
 def extract_kernel(ctx, image, *, stub, modules, version, root):
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmd = """
         set -eu
 
@@ -39,11 +40,13 @@ def extract_kernel(ctx, image, *, stub, modules, version, root):
         modules = shell.quote(modules.path),
         version = shell.quote(version.path),
     )
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "ExtractKernel",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", cmd],
         outputs = [image, version, stub, modules],
         inputs = [root],
-        command = cmd,
+        tools = tc.files,
     )
 
 def _kernel_impl(ctx):
@@ -69,12 +72,13 @@ kernel = rule(
     attrs = {
         "root": attr.label(allow_single_file = [".tar"]),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
     """Assemble a UKI"""
 
+    tc = ctx.toolchains["//toolchain:mkosi"]
     inputs = [kernel.version]
     cmds = ["""
         set -eu
@@ -106,11 +110,13 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
         ]),
         out = shell.quote(out.path),
     ))
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "Ukify",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],
         inputs = inputs,
-        command = "\n".join(cmds),
+        tools = tc.files,
     )
 
 def _ukify_impl(ctx):
@@ -142,7 +148,7 @@ ukify = rule(
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "image": attr.label(providers = [ImageInfo]),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def _uki_impl(name, visibility, root, **kwargs):

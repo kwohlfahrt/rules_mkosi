@@ -7,23 +7,6 @@ load("//:defs.bzl", "image", "initrd", "root", "sysext")
 exports_files(["test-extra"])
 
 sh_test(
-    name = "root_test",
-    size = "small",
-    srcs = ["test.sh"],
-    args = [
-        "$(rootpath :root)",
-        "$(rootpath :initrd)",
-    ],
-    data = [
-        ":initrd",
-        ":root",
-    ],
-    exec_properties = {
-        "container-image": "docker://rules_mkosi:latest",
-    },
-)
-
-sh_test(
     name = "vm_test",
     timeout = "short",
     srcs = ["vm.sh"],

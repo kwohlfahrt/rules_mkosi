@@ -5,6 +5,7 @@ load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
 def finish_root(ctx, out, *, release, extras, root):
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmd = """
         set -eu
 
@@ -33,11 +34,13 @@ def finish_root(ctx, out, *, release, extras, root):
         release = shell.quote(release.path),
         extras = " ".join([shell.quote(extra.path) for extra in extras]),
     )
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "FinishRoot",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", cmd],
         outputs = [out, release],
         inputs = [root] + extras,
-        command = cmd,
+        tools = tc.files,
     )
 
 def _dnf_root_impl(ctx):
@@ -67,7 +70,7 @@ dnf_root = rule(
         "extra": attr.label_list(allow_files = True),
         "_extra": attr.label(default = "extra", allow_single_file = True),
     },
-    exec_compatible_with = ["//:dnf"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def _root_impl(name, visibility, **kwargs):

@@ -73,7 +73,6 @@ sysext_root = rule(
         "arch": attr.string(),
     },
     toolchains = ["//toolchain:mkosi"],
-    exec_compatible_with = ["//:dnf"],
 )
 
 def _sysext_impl(name, visibility, **kwargs):
