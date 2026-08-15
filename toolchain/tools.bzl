@@ -55,5 +55,5 @@ rpm_toolchain = rule(
         "rpms": attr.label(allow_files = [".rpm"]),
         "_template": attr.label(allow_single_file = True, default = ":sandbox"),
     },
-    exec_compatible_with = ["//:dnf"],
+    exec_compatible_with = ["//platforms:dnf"],
 )

@@ -5,7 +5,7 @@ bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "platforms", version = "1.0.0")
 
 register_execution_platforms(
-    "//:fedora_container",
+    "//platforms:fedora_container",
     dev_dependency = True,
 )
 
