@@ -1,0 +1,971 @@
+{
+  "data": {
+    "packages": {
+      "aarch64": [
+        {
+          "checksum": "sha256:3b99e864f856a6a4c2a318cdc314cf930abddb6ff7ea8f7900b0ab7975d8b319",
+          "evr": "1.33-5.fc44",
+          "name": "alternatives",
+          "repo_id": "fedora",
+          "size": 41368
+        },
+        {
+          "checksum": "sha256:11a425bb62a68bfd6b303ef9db9181c8fe31770bd979dbf70b3e1628fa875ccd",
+          "evr": "4.2.1-1.fc44",
+          "name": "audit-libs",
+          "repo_id": "updates",
+          "size": 145174
+        },
+        {
+          "checksum": "sha256:884b530ed43c9b460fae5985009845419d997df1d1ce7b9f473b4c0794ce671c",
+          "evr": "5.3.9-3.fc44",
+          "name": "bash",
+          "repo_id": "fedora",
+          "size": 1930272
+        },
+        {
+          "checksum": "sha256:6871bba7501f21e96ce6b4baf39ca9eaa457e74336f325b5172ac1fe91ab9ae4",
+          "evr": "1.0.8-23.fc44",
+          "name": "bzip2-libs",
+          "repo_id": "fedora",
+          "size": 42216
+        },
+        {
+          "checksum": "sha256:96fd8d9aa8277bcf13be740e39202d4bb6c9b7201eb50ffe49373417427a420c",
+          "evr": "9.10-5.fc44",
+          "name": "coreutils",
+          "repo_id": "updates",
+          "size": 1179277
+        },
+        {
+          "checksum": "sha256:0c3e1831d42c2170170f707c3b1d1344dfea8b9dc59f2cdc2b1286b6686a18b5",
+          "evr": "9.10-5.fc44",
+          "name": "coreutils-common",
+          "repo_id": "updates",
+          "size": 2235057
+        },
+        {
+          "checksum": "sha256:db3d5632cf3be2eb37ba0be51a51893d07029b3ca82fbe6870a515286847296e",
+          "evr": "2.15-9.fc44",
+          "name": "cpio",
+          "repo_id": "fedora",
+          "size": 296621
+        },
+        {
+          "checksum": "sha256:dc731ef3565494357266875bfad1182ce64023191155c857779f541bf3ad29ee",
+          "evr": "2.8.7-1.fc44",
+          "name": "cryptsetup-libs",
+          "repo_id": "updates",
+          "size": 599774
+        },
+        {
+          "checksum": "sha256:0b0a6339872f962060b161a5dfcfc4e62f163cc227041b27757c578630ce6876",
+          "evr": "8.18.0-8.fc44",
+          "name": "curl",
+          "repo_id": "updates",
+          "size": 239744
+        },
+        {
+          "checksum": "sha256:70e120093322ad9a94c57327087fd3563dd6f377b56c5752e52b855269bbe12f",
+          "evr": "2.1.28-35.fc44",
+          "name": "cyrus-sasl-lib",
+          "repo_id": "fedora",
+          "size": 791465
+        },
+        {
+          "checksum": "sha256:7c6451fbfeef3fe0ac6e1f72ad24d834229fd3233feb7fa91fffea1b54896578",
+          "evr": "1.02.212-2.fc44",
+          "name": "device-mapper",
+          "repo_id": "fedora",
+          "size": 140840
+        },
+        {
+          "checksum": "sha256:242ff5b8b2c1d4568bd4459edbab2c16fba4e88d80f9d72f8c2ddae05791ee1b",
+          "evr": "1.02.212-2.fc44",
+          "name": "device-mapper-libs",
+          "repo_id": "fedora",
+          "size": 179206
+        },
+        {
+          "checksum": "sha256:4f36acb6be320024b70c75a6455a8c0dc987b5f406a93b83668128c8f6669397",
+          "evr": "5.4.2.1-1.fc44",
+          "name": "dnf5",
+          "repo_id": "updates",
+          "size": 944865
+        },
+        {
+          "checksum": "sha256:8c5980cf121c3f5e62fdc35a51a784cce59ec0d9b3bba4024a900d1b1aa8ff01",
+          "evr": "5.4.2.1-1.fc44",
+          "name": "dnf5-plugin-manifest",
+          "repo_id": "updates",
+          "size": 142052
+        },
+        {
+          "checksum": "sha256:f7e861d16c9aca32d2c0fbb1f49af21d27f169bf1cf0686f02ac651a5260161d",
+          "evr": "4.2-18.fc44",
+          "name": "dosfstools",
+          "repo_id": "fedora",
+          "size": 106042
+        },
+        {
+          "checksum": "sha256:95d431f64effb920eb06764ad3418c5ce731929005e1ea22c862f0a0f1da2c6d",
+          "evr": "1.9.2-2.fc44",
+          "name": "erofs-utils",
+          "repo_id": "updates",
+          "size": 243495
+        },
+        {
+          "checksum": "sha256:d7bd874f2e25e7a693e57005bbe83e0bb2bebae2e5c175db2d77c34d56828ee5",
+          "evr": "2.8.1-1.fc44",
+          "name": "expat",
+          "repo_id": "updates",
+          "size": 128358
+        },
+        {
+          "checksum": "sha256:93f61d864a51821898da3608d537dc1d5fbcce8a442e72f728d31783fcce9524",
+          "evr": "3.18-52.fc44",
+          "name": "filesystem",
+          "repo_id": "fedora",
+          "size": 1398734
+        },
+        {
+          "checksum": "sha256:eddc105f381a81e83b74fe5e786577af3c381679ea4b3dc9ae1a7a822a286379",
+          "evr": "1:4.10.0-7.fc44",
+          "name": "findutils",
+          "repo_id": "fedora",
+          "size": 565294
+        },
+        {
+          "checksum": "sha256:7038416d925fced75c6c8d9476ef8474f2d19bc7893743ccafca6e649a9c7635",
+          "evr": "11.2.0-4.fc44",
+          "name": "fmt",
+          "repo_id": "fedora",
+          "size": 100376
+        },
+        {
+          "checksum": "sha256:06a51f6a20c6e2c41f2a0cdb37e21ae13d306cdad083a341668e59e2ddc624e7",
+          "evr": "1:1.23-11.fc44",
+          "name": "gdbm-libs",
+          "repo_id": "fedora",
+          "size": 57690
+        },
+        {
+          "checksum": "sha256:b8044aa4374501362e7dfd7bdaa814a2cef0dc62126f804d5cc28c62c70317fb",
+          "evr": "2.88.3-1.fc44",
+          "name": "glib2",
+          "repo_id": "updates",
+          "size": 3201474
+        },
+        {
+          "checksum": "sha256:14a817ef8aa99a041a738c67cc6ff858681e23470dc7fc7144fe4c14c82a8e75",
+          "evr": "2.43-8.fc44",
+          "name": "glibc",
+          "repo_id": "updates",
+          "size": 2042091
+        },
+        {
+          "checksum": "sha256:3adc5270b1bd2ea81d99f53f21cfab37b9c13062d966dacb9a9deeb36fde4f5d",
+          "evr": "2.43-8.fc44",
+          "name": "glibc-common",
+          "repo_id": "updates",
+          "size": 366811
+        },
+        {
+          "checksum": "sha256:8950c8ff3d22734076c4b5ea9a7b0fe1a868bd4e530e93455b4970403690231f",
+          "evr": "2.43-8.fc44",
+          "name": "glibc-gconv-extra",
+          "repo_id": "updates",
+          "size": 1801297
+        },
+        {
+          "checksum": "sha256:e5dca3c167683cce1a50dd6d5ff8400a6fe85c291a6aa465c6942cf1713f79c7",
+          "evr": "2.43-8.fc44",
+          "name": "glibc-minimal-langpack",
+          "repo_id": "updates",
+          "size": 85317
+        },
+        {
+          "checksum": "sha256:e4282241985855ee3ae101e3e48bac42e8d0d769489e7b43637fd8d6a7c63561",
+          "evr": "1:6.3.0-5.fc44",
+          "name": "gmp",
+          "repo_id": "fedora",
+          "size": 277544
+        },
+        {
+          "checksum": "sha256:45ba27b248c7901dcab3a6b56bd3b11bd71fd48f83de4f1488d1ab594bb524ac",
+          "evr": "3.8.13-1.fc44",
+          "name": "gnutls",
+          "repo_id": "updates",
+          "size": 1364263
+        },
+        {
+          "checksum": "sha256:86c77df52109ccbd34e3d0399b0b0d9baec3f7ef73ec185030a671e543f87cc1",
+          "evr": "3.12-3.fc44",
+          "name": "grep",
+          "repo_id": "fedora",
+          "size": 303397
+        },
+        {
+          "checksum": "sha256:acea8cf9c2d2d39d46328292372176b8834a9f96f1d6113d457b9374bafb236e",
+          "evr": "0.18-8.fc44",
+          "name": "json-c",
+          "repo_id": "fedora",
+          "size": 45980
+        },
+        {
+          "checksum": "sha256:32b0d137b18afc12da1fb24d24b049d3388e793147689b7f983708984c9ca58c",
+          "evr": "1.6.3-7.fc44",
+          "name": "keyutils-libs",
+          "repo_id": "fedora",
+          "size": 32229
+        },
+        {
+          "checksum": "sha256:018bd8b809f746db13c007dc8a9bbdaff41c410f0752c6cae64d5abe1ac74efd",
+          "evr": "1.22.2-4.fc44",
+          "name": "krb5-libs",
+          "repo_id": "updates",
+          "size": 779521
+        },
+        {
+          "checksum": "sha256:a9b2a1c686c1e2fb70a07b7f4bdc94b5f9193595ec9a5a1e59d9a9bd6529bdf6",
+          "evr": "2.4.0-1.fc44",
+          "name": "libacl",
+          "repo_id": "updates",
+          "size": 27124
+        },
+        {
+          "checksum": "sha256:ceb09242a6030623b50b52cc0434afc169e950caad91b23d3e0aa0e26a2c93a4",
+          "evr": "3.8.7-1.fc44",
+          "name": "libarchive",
+          "repo_id": "updates",
+          "size": 425973
+        },
+        {
+          "checksum": "sha256:a4248affeb49f54aed6f80e3af8059e7f4344217dfc652d46de4a73adc837889",
+          "evr": "2.6.0-1.fc44",
+          "name": "libattr",
+          "repo_id": "updates",
+          "size": 17960
+        },
+        {
+          "checksum": "sha256:5926aeb4154539b2f879044186e2f09cf103b50ca4474b224a17c471d9b2acae",
+          "evr": "2.41.5-1.fc44",
+          "name": "libblkid",
+          "repo_id": "updates",
+          "size": 125315
+        },
+        {
+          "checksum": "sha256:4f9dd859c975b2edbdbea6a6b46e7dcb0ad67166ab85573a9b1f63e689274da5",
+          "evr": "1.2.0-3.fc44",
+          "name": "libbrotli",
+          "repo_id": "fedora",
+          "size": 357042
+        },
+        {
+          "checksum": "sha256:b6a058f829cde239925edb0ec4bfbaeb3e72f9aa889ecffc10a8472bd373efa7",
+          "evr": "2.78-1.fc44",
+          "name": "libcap",
+          "repo_id": "updates",
+          "size": 89951
+        },
+        {
+          "checksum": "sha256:89029d590310815bcff4d726fb3ea8b0655472ea458e3890c451d9ac0ddec71f",
+          "evr": "0.9.3-1.fc44",
+          "name": "libcap-ng",
+          "repo_id": "updates",
+          "size": 35418
+        },
+        {
+          "checksum": "sha256:231cae2dd71af9ba0ee15cab9e728dc0361ed5023c62c87bccd44652dceb69a9",
+          "evr": "0.13.0-2.fc44",
+          "name": "libcbor",
+          "repo_id": "fedora",
+          "size": 35253
+        },
+        {
+          "checksum": "sha256:f0cc04e220bba3f7c96b4170876af62b4dcb3fbd9fdee9e11a3f2dfd0c444931",
+          "evr": "1.47.3-4.fc44",
+          "name": "libcom_err",
+          "repo_id": "fedora",
+          "size": 27605
+        },
+        {
+          "checksum": "sha256:437184899281800d9b0f21cdf961146cec1c9a51cf6664a82711c369d6af5efc",
+          "evr": "8.18.0-8.fc44",
+          "name": "libcurl",
+          "repo_id": "updates",
+          "size": 433776
+        },
+        {
+          "checksum": "sha256:456e5a3af91283e536966b1c88442e4509a6b5dbf8ed164f54d015ad0c26b9a9",
+          "evr": "1.25-3.fc44",
+          "name": "libdeflate",
+          "repo_id": "fedora",
+          "size": 65553
+        },
+        {
+          "checksum": "sha256:2be1d4052a2fb7803d6e3ac920594b4867075fa99011d9788eeff36c8db11502",
+          "evr": "5.4.2.1-1.fc44",
+          "name": "libdnf5",
+          "repo_id": "updates",
+          "size": 1215339
+        },
+        {
+          "checksum": "sha256:71ea5c6ea96c20325df6d8d3d63cb3ea44ad36071735ee23d281bb8cf5ca4b81",
+          "evr": "5.4.2.1-1.fc44",
+          "name": "libdnf5-cli",
+          "repo_id": "updates",
+          "size": 341130
+        },
+        {
+          "checksum": "sha256:d6a4044b99f2486eb915d7de22f5fa390dd2a7919078c8c50b117468c69c7650",
+          "evr": "0.7.9-3.fc44",
+          "name": "libeconf",
+          "repo_id": "fedora",
+          "size": 35849
+        },
+        {
+          "checksum": "sha256:142b4a634e78145526833fe52a2b1274912511427fe313207bd759fdedad709c",
+          "evr": "2.1.12-17.fc44",
+          "name": "libevent",
+          "repo_id": "fedora",
+          "size": 276963
+        },
+        {
+          "checksum": "sha256:05929e45b3169bf6d08781c1f7c612ebc6ed4e6b9f20e7bebf3281500b52cdec",
+          "evr": "2.41.5-1.fc44",
+          "name": "libfdisk",
+          "repo_id": "updates",
+          "size": 158692
+        },
+        {
+          "checksum": "sha256:941cecc00a29a5a7837a0dfe13107080402b2994d64d1400d3f1a8090fa1281f",
+          "evr": "3.5.2-2.fc44",
+          "name": "libffi",
+          "repo_id": "fedora",
+          "size": 40508
+        },
+        {
+          "checksum": "sha256:6b890af1f5894235ab414815642888785f9765da5fa3e9349c42bb5bb1b2ee51",
+          "evr": "1.16.0-5.fc44",
+          "name": "libfido2",
+          "repo_id": "fedora",
+          "size": 98523
+        },
+        {
+          "checksum": "sha256:33e0e88b51e2388c040a8d7454e0d0a467559ecf3d934c53c23f2758fda6d1a7",
+          "evr": "16.1.1-2.fc44",
+          "name": "libgcc",
+          "repo_id": "updates",
+          "size": 115381
+        },
+        {
+          "checksum": "sha256:4edf7a43d9f46c241e4db4c9e3e08571efc53297ec14d9f0b7c4b70bc71c4f6f",
+          "evr": "2.3.8-3.fc44",
+          "name": "libidn2",
+          "repo_id": "fedora",
+          "size": 178776
+        },
+        {
+          "checksum": "sha256:3690b9b5874b9f6058116c346710554c48894d36c97dad883aca73ca7d4244eb",
+          "evr": "2.15.3-1.fc44",
+          "name": "libmodulemd",
+          "repo_id": "updates",
+          "size": 202983
+        },
+        {
+          "checksum": "sha256:8744cb2545146acc0a0b55e92d2dfdccab35a323b7aa52503b105c37d2db4114",
+          "evr": "2.41.5-1.fc44",
+          "name": "libmount",
+          "repo_id": "updates",
+          "size": 163529
+        },
+        {
+          "checksum": "sha256:d24c517dae4a567c0dedb785f8a479d496e4b323f4f78edd48ab14eadd8e9eb2",
+          "evr": "1.68.0-5.fc44",
+          "name": "libnghttp2",
+          "repo_id": "updates",
+          "size": 75763
+        },
+        {
+          "checksum": "sha256:bb5ead70c5bae66e3e42945c4b7233dc500dadfb10c43d11be23d0178ae5b8c8",
+          "evr": "1.18.0-1.fc44",
+          "name": "libnghttp3",
+          "repo_id": "updates",
+          "size": 71786
+        },
+        {
+          "checksum": "sha256:f0ffce80f70a8ba104b2a5d7eb7797a0985fb81d28dddf25afdc06dba509fe05",
+          "evr": "3.12.0-3.fc44",
+          "name": "libnl3",
+          "repo_id": "fedora",
+          "size": 365778
+        },
+        {
+          "checksum": "sha256:ca0e98b7dda6eb2f2c63eca4236b6e2b764916db002d0183df9d02ceaec5eeef",
+          "evr": "0.5.9-7.fc44",
+          "name": "libpkgmanifest",
+          "repo_id": "fedora",
+          "size": 190091
+        },
+        {
+          "checksum": "sha256:9dcd822db8a41fd3cd37df76d0860c093c3d743dc21d3c5339fb8d8ee9fe9ae2",
+          "evr": "0.21.5-7.fc44",
+          "name": "libpsl",
+          "repo_id": "fedora",
+          "size": 66505
+        },
+        {
+          "checksum": "sha256:6e5d01b5d955d326f9d8377d01beb7ab1b67adfa7e42ab42fe810fb4fbab6d42",
+          "evr": "1.20.0-5.fc44",
+          "name": "librepo",
+          "repo_id": "fedora",
+          "size": 100005
+        },
+        {
+          "checksum": "sha256:32d4c0824f95c927280022141d3e2c94eb01d5c4c525943c7306010dae800201",
+          "evr": "2.6.1-2.fc44",
+          "name": "libseccomp",
+          "repo_id": "updates",
+          "size": 77377
+        },
+        {
+          "checksum": "sha256:d14697a3c0c4e2e8f157767d709b07614128f9439c7d6c9e3109838609164029",
+          "evr": "3.11-1.fc44",
+          "name": "libselinux",
+          "repo_id": "updates",
+          "size": 102175
+        },
+        {
+          "checksum": "sha256:46d7958c93ae648115ff3a4263544424189e9992c650ecbcf326450f0f3117ed",
+          "evr": "3.11-1.fc44",
+          "name": "libsepol",
+          "repo_id": "updates",
+          "size": 333750
+        },
+        {
+          "checksum": "sha256:97699c8721904a2d2fa92f9ff97124e13cf46e3f0d3be5c5467c975f432c6598",
+          "evr": "2.41.5-1.fc44",
+          "name": "libsmartcols",
+          "repo_id": "updates",
+          "size": 85029
+        },
+        {
+          "checksum": "sha256:206629c2a64352c7f2cb3499708e5f53afd1c7b91596dc71fa6bc089c92fd22d",
+          "evr": "0.7.39-1.fc44",
+          "name": "libsolv",
+          "repo_id": "updates",
+          "size": 436801
+        },
+        {
+          "checksum": "sha256:41d92bbc100fa26e39c31d8e4ff45a7656cbf86082caa9b9cb6f7282e715bff1",
+          "evr": "0.12.2-1.fc44",
+          "name": "libssh",
+          "repo_id": "updates",
+          "size": 283704
+        },
+        {
+          "checksum": "sha256:2c66eb2f38510f2546bcabb68d2c32ab5a98bc49f9c5787da87e7ed4691a147d",
+          "evr": "16.1.1-2.fc44",
+          "name": "libstdc++",
+          "repo_id": "updates",
+          "size": 934128
+        },
+        {
+          "checksum": "sha256:df1a1d55c3a3c54e121e8012656e37644f23f6e5f92c7aae3ef67106caadd509",
+          "evr": "4.21.0-1.fc44",
+          "name": "libtasn1",
+          "repo_id": "fedora",
+          "size": 75137
+        },
+        {
+          "checksum": "sha256:d0e6f372a3fbdd0ef168aa3c264dc2ea48d876a54c48320483f14a138320bb6d",
+          "evr": "2.5.4-10.fc44",
+          "name": "libtool-ltdl",
+          "repo_id": "fedora",
+          "size": 36464
+        },
+        {
+          "checksum": "sha256:d1f530ae78da1572ef300b46e2ab75e1a56da731b8d4b44941267b2773df46a3",
+          "evr": "1.1-11.fc44",
+          "name": "libunistring",
+          "repo_id": "fedora",
+          "size": 551227
+        },
+        {
+          "checksum": "sha256:dee972fc9a725ec90291f5ce3bf44f85115b074feafcf4d4768804c072df84fb",
+          "evr": "2.13-2.fc44",
+          "name": "liburing",
+          "repo_id": "fedora",
+          "size": 46478
+        },
+        {
+          "checksum": "sha256:6b4d027349bc6fd5b64be4e7d49d6754220b87123cdaaa66cd18c68075e1e334",
+          "evr": "2.41.5-1.fc44",
+          "name": "libuuid",
+          "repo_id": "updates",
+          "size": 27005
+        },
+        {
+          "checksum": "sha256:da692512b072bf917aede711d4b3e378e7fb058aaf3371b3a7015c1233cb3951",
+          "evr": "0.3.2-12.fc44",
+          "name": "libverto",
+          "repo_id": "fedora",
+          "size": 21011
+        },
+        {
+          "checksum": "sha256:cc28d0a6274c8cbf6cd64e152df47e313481fa4800776f75e9748417de861292",
+          "evr": "4.5.2-3.fc44",
+          "name": "libxcrypt",
+          "repo_id": "fedora",
+          "size": 128137
+        },
+        {
+          "checksum": "sha256:475fab4441169e749a98fdf40cfef980938aed2d4acbfeea9e898f3bc0affc83",
+          "evr": "2.12.10-6.fc44",
+          "name": "libxml2",
+          "repo_id": "fedora",
+          "size": 698322
+        },
+        {
+          "checksum": "sha256:d100c3eeedde11e5567325bf0e651082a166c3389ef26370427a7a3a33479a4d",
+          "evr": "0.2.5-18.fc44",
+          "name": "libyaml",
+          "repo_id": "fedora",
+          "size": 59260
+        },
+        {
+          "checksum": "sha256:b55a35c170000761fdec2197b32c307f444ca3c3dcef486e0235c33f81005b9d",
+          "evr": "1.5.7-5.fc44",
+          "name": "libzstd",
+          "repo_id": "fedora",
+          "size": 337148
+        },
+        {
+          "checksum": "sha256:d719e35a8c2f771084f0b0d135a3ac68c51b032fc2199507685fe3ea32cee8fc",
+          "evr": "5.4.8-5.fc44",
+          "name": "lua-libs",
+          "repo_id": "fedora",
+          "size": 132543
+        },
+        {
+          "checksum": "sha256:ff66a0f26aeda8f39991e9d81287dfd385d5689dea6662f8d885806d4803edf9",
+          "evr": "1.10.0-4.fc44",
+          "name": "lz4-libs",
+          "repo_id": "fedora",
+          "size": 78468
+        },
+        {
+          "checksum": "sha256:e4cc577384a475594014335472f3fa60d1c4aba7086c1717f6fe9932aa65a6c6",
+          "evr": "4.0.1-3.fc44",
+          "name": "mpdecimal",
+          "repo_id": "fedora",
+          "size": 97709
+        },
+        {
+          "checksum": "sha256:adea80e3edf9e01faa49426e7572e38834b8cb7f36214ab41389f2c8ce8ca874",
+          "evr": "4.0.49-3.fc44",
+          "name": "mtools",
+          "repo_id": "fedora",
+          "size": 226172
+        },
+        {
+          "checksum": "sha256:5e68aeef90aa603527592466286bc8437df4c575dbc8f4a58f730033a342071b",
+          "evr": "6.6-1.fc44",
+          "name": "ncurses-libs",
+          "repo_id": "fedora",
+          "size": 332563
+        },
+        {
+          "checksum": "sha256:3c4b7f6b068de97f3b68d40eef4e3138b7d1a415e76835815f9462385744dc76",
+          "evr": "3.10.1-3.fc44",
+          "name": "nettle",
+          "repo_id": "fedora",
+          "size": 435670
+        },
+        {
+          "checksum": "sha256:3fe29a17492e943f70b21bf9fe68aabe9f296a922f39e2cc9a17a71e5a352a70",
+          "evr": "1.22.1-1.fc44",
+          "name": "ngtcp2",
+          "repo_id": "updates",
+          "size": 150734
+        },
+        {
+          "checksum": "sha256:8ea9dc91be9234fce2018ef08c8e9f5f6d0a6dccdb9b3547383b9167856c9728",
+          "evr": "1.22.1-1.fc44",
+          "name": "ngtcp2-crypto-ossl",
+          "repo_id": "updates",
+          "size": 26608
+        },
+        {
+          "checksum": "sha256:bc320ad17ab3c6d78b28a5104a6c0cfbe6982e724f0102a36a7e11901c086b72",
+          "evr": "2.6.13-1.fc44",
+          "name": "openldap",
+          "repo_id": "fedora",
+          "size": 258285
+        },
+        {
+          "checksum": "sha256:3ceb10e5c5b948a265e393ae8720e00514a9a8816256d4ed87e07ff73e428bd0",
+          "evr": "1:3.5.7-2.fc44",
+          "name": "openssl-libs",
+          "repo_id": "updates",
+          "size": 2587464
+        },
+        {
+          "checksum": "sha256:a99f8807af82a18fbb7ac1579a2de1020296206dbd90b80f286f1051115cbb63",
+          "evr": "0.26.5-1.fc44",
+          "name": "p11-kit",
+          "repo_id": "updates",
+          "size": 547028
+        },
+        {
+          "checksum": "sha256:42f959d57dc0ea49a1c6744cf2cf4ec95cad9fbb16f542c27125e30abf9caecb",
+          "evr": "0.26.5-1.fc44",
+          "name": "p11-kit-trust",
+          "repo_id": "updates",
+          "size": 142756
+        },
+        {
+          "checksum": "sha256:1e5e946c09e55176f0bc646d8c2652852253d7dda972ed69904cea8bcf19e022",
+          "evr": "1.7.2-2.fc44",
+          "name": "pam-libs",
+          "repo_id": "updates",
+          "size": 57867
+        },
+        {
+          "checksum": "sha256:2ff9f27267103f5369367518898fcfb5460765e7e832db64ecf3e8edb38bc2fb",
+          "evr": "10.47-1.fc44.1",
+          "name": "pcre2",
+          "repo_id": "fedora",
+          "size": 256253
+        },
+        {
+          "checksum": "sha256:c08e9ddc808407ff40c817a6888c4fde1f788cdcc240e01934876d3b09fc666b",
+          "evr": "1.19-10.fc44",
+          "name": "popt",
+          "repo_id": "fedora",
+          "size": 66804
+        },
+        {
+          "checksum": "sha256:04bd4a598a7c1c033a8753dec877f2b1ed97eb89525474f380afcd0f63d9eca2",
+          "evr": "3.14.6-1.fc44",
+          "name": "python3",
+          "repo_id": "updates",
+          "size": 29758
+        },
+        {
+          "checksum": "sha256:eee2e08d564c65d6608fcdd49b97e0ca4e48752c77ba58b51e2130ee4dd82481",
+          "evr": "2.0.0-3.fc44",
+          "name": "python3-cffi",
+          "repo_id": "fedora",
+          "size": 331737
+        },
+        {
+          "checksum": "sha256:5723b02dede40cad180a7e209bf8ebec343aa56ad44e1e5a810df52ce2a0efd2",
+          "evr": "49.0.0-1.fc44",
+          "name": "python3-cryptography",
+          "repo_id": "updates",
+          "size": 1799088
+        },
+        {
+          "checksum": "sha256:92f06a286ceed014d70dbbbde5360919f32d3f6a3b994f9a6257ebf698826680",
+          "evr": "3.14.6-1.fc44",
+          "name": "python3-libs",
+          "repo_id": "updates",
+          "size": 10349999
+        },
+        {
+          "checksum": "sha256:df17a46147f948fa9b55a42986a332a8dc3a5d373d133436723a1e28616c95b0",
+          "evr": "0.25.0-2.fc44",
+          "name": "python3-zstandard",
+          "repo_id": "fedora",
+          "size": 645277
+        },
+        {
+          "checksum": "sha256:5f1d9513c7d169e5b351ef3cc3abbbfd70d0f44248f326c75cfc7659c6211ca7",
+          "evr": "8.3-4.fc44",
+          "name": "readline",
+          "repo_id": "fedora",
+          "size": 226446
+        },
+        {
+          "checksum": "sha256:61a92686f0e1f9a89a56e987d83bba1e4b0ad234ff3fc19ec2db62ae8a53b620",
+          "evr": "6.0.2-1.fc44",
+          "name": "rpm",
+          "repo_id": "updates",
+          "size": 589120
+        },
+        {
+          "checksum": "sha256:07dfa140659952ea773541acd57306b741a347abc5e818221deb4447091dc402",
+          "evr": "6.0.2-1.fc44",
+          "name": "rpm-libs",
+          "repo_id": "updates",
+          "size": 385631
+        },
+        {
+          "checksum": "sha256:af5460958f3000dbe2b5a69375e561e33f7bec3a47a29abef46321722df1466a",
+          "evr": "1.10.2-4.fc44",
+          "name": "rpm-sequoia",
+          "repo_id": "updates",
+          "size": 900579
+        },
+        {
+          "checksum": "sha256:d2cf0958195f61cd9a75c4aefbe6f667d4bd9e45da5ef2bf8d7c6c2da6c1c1ee",
+          "evr": "2.2.1-2.fc44",
+          "name": "sdbus-cpp",
+          "repo_id": "fedora",
+          "size": 121088
+        },
+        {
+          "checksum": "sha256:d81b7cede24a2ebcf68a3d36a668f2ec5d23053543241b93de4f0c65743e8d24",
+          "evr": "4.9-7.fc44",
+          "name": "sed",
+          "repo_id": "fedora",
+          "size": 322398
+        },
+        {
+          "checksum": "sha256:3b8e5726a4cdef685ff1d0c4efc3d545f66ba028de9f5a16b1c2eac3cf7380cd",
+          "evr": "3.51.2-2.fc44",
+          "name": "sqlite-libs",
+          "repo_id": "updates",
+          "size": 767544
+        },
+        {
+          "checksum": "sha256:5c8007c931b9ee0d09884ef0660b4824fecec100ec0af676175c30a4fff74e2a",
+          "evr": "259.8-1.fc44",
+          "name": "systemd",
+          "repo_id": "updates",
+          "size": 4231837
+        },
+        {
+          "checksum": "sha256:c0156993b9b6e73dab0e4687a8db80f8e5a44de736ba15d31c70b41bf75a4b75",
+          "evr": "259.8-1.fc44",
+          "name": "systemd-libs",
+          "repo_id": "updates",
+          "size": 809537
+        },
+        {
+          "checksum": "sha256:4d9fbeb19a0bb77c6c442a7e0ccf1ec90c6f3812a34942fa61fab29ec8a03248",
+          "evr": "259.8-1.fc44",
+          "name": "systemd-shared",
+          "repo_id": "updates",
+          "size": 1887770
+        },
+        {
+          "checksum": "sha256:5d66863588a1cd068fe229cd6caca90e9dcc3f12ec37ffd98c2963d3a2ee5c9a",
+          "evr": "259.8-1.fc44",
+          "name": "systemd-sysusers",
+          "repo_id": "updates",
+          "size": 47091
+        },
+        {
+          "checksum": "sha256:fe72652bf773da6d3a65df8fb0f22716ea49313a7634267f0e601b1b9efc68c2",
+          "evr": "2.41.5-1.fc44",
+          "name": "util-linux-core",
+          "repo_id": "updates",
+          "size": 555880
+        },
+        {
+          "checksum": "sha256:6025f6a18621d132ca2ef970bca87eb5ccec780d7a4e9218c50e70e048b0dc78",
+          "evr": "0.8.3-4.fc44",
+          "name": "xxhash-libs",
+          "repo_id": "fedora",
+          "size": 35278
+        },
+        {
+          "checksum": "sha256:8710ede1d6ac25e721d7fc6eb6758727f32710fb2ad059384c47b17876762939",
+          "evr": "1:5.8.2-2.fc44",
+          "name": "xz-libs",
+          "repo_id": "fedora",
+          "size": 114337
+        },
+        {
+          "checksum": "sha256:b3e24349d4e0e011790da537abb8f3a02cd6e463112e59fc6a6979ed4666eb94",
+          "evr": "0.8.0-5.fc44",
+          "name": "yaml-cpp",
+          "repo_id": "fedora",
+          "size": 123232
+        },
+        {
+          "checksum": "sha256:b9bbde5169fdab2d57634e241b57939732ef89938364da1ff93a787a565249c3",
+          "evr": "4.53.3-1.fc44",
+          "name": "yq",
+          "repo_id": "updates",
+          "size": 4274063
+        },
+        {
+          "checksum": "sha256:e1dc7024458e70e6e3ef8a5b61477e0c3f3dce8450e5aa59278d55c4ed0ba86d",
+          "evr": "1.5.4-1.fc44",
+          "name": "zchunk-libs",
+          "repo_id": "updates",
+          "size": 53731
+        },
+        {
+          "checksum": "sha256:e98a5db846182ab90d407c592a3b67570c31be591509fe558fe9c930e19a50dc",
+          "evr": "2.3.3-3.fc44",
+          "name": "zlib-ng-compat",
+          "repo_id": "fedora",
+          "size": 74177
+        }
+      ],
+      "noarch": [
+        {
+          "checksum": "sha256:a0dbe10bb683cab363faea6c2ee8f59d0414be70fe878bdaefe02f525b81b12f",
+          "evr": "2025.2.80_v9.0.304-7.fc44",
+          "name": "ca-certificates",
+          "repo_id": "updates",
+          "size": 998218
+        },
+        {
+          "checksum": "sha256:bc91e5ceafb7c9884654dc86da14187493a16cec8e6a279d625efb0e3aa4d005",
+          "evr": "20251128-3.git19878fe.fc44",
+          "name": "crypto-policies",
+          "repo_id": "fedora",
+          "size": 100658
+        },
+        {
+          "checksum": "sha256:586631445cb43412af8125af71c44d3eca2851f074154a81093faec6514dac5f",
+          "evr": "44-1",
+          "name": "fedora-gpg-keys",
+          "repo_id": "fedora",
+          "size": 144772
+        },
+        {
+          "checksum": "sha256:a85259328505a417ddc862747a68ad255bd9b574b9fc0550051549903be67053",
+          "evr": "44-18",
+          "name": "fedora-release",
+          "repo_id": "updates",
+          "size": 12761
+        },
+        {
+          "checksum": "sha256:ea06ce5597746df56a5cc7c3bd184a8e0b05eec048f60456b0b9469fc59a0cdc",
+          "evr": "44-18",
+          "name": "fedora-release-common",
+          "repo_id": "updates",
+          "size": 24167
+        },
+        {
+          "checksum": "sha256:39b4b8a1339183697a6e342062ee8e84bad7457273c4e2c81f6a29e87c082346",
+          "evr": "44-18",
+          "name": "fedora-release-identity-basic",
+          "repo_id": "updates",
+          "size": 13542
+        },
+        {
+          "checksum": "sha256:8ea372905db4c40c2fb53048e6bf008eafc1c448416c7cd638bedfd6836de48f",
+          "evr": "44-1",
+          "name": "fedora-repos",
+          "repo_id": "fedora",
+          "size": 9466
+        },
+        {
+          "checksum": "sha256:5e55fb0fd56734e71aa6ebeba0a66fde69c07964b43591464a0bb2edf96d18e7",
+          "evr": "20241231-2.fc44",
+          "name": "gnulib-l10n",
+          "repo_id": "fedora",
+          "size": 153933
+        },
+        {
+          "checksum": "sha256:1230cf27692948004c2b6ebc8904b2a28aa9735c827049d54985ce4cdc8fd595",
+          "evr": "0.12.2-1.fc44",
+          "name": "libssh-config",
+          "repo_id": "updates",
+          "size": 9154
+        },
+        {
+          "checksum": "sha256:19c6053ad3e76d47f330da92e5c97e2b9a3617b4ddd8fa2139d9066092cfc181",
+          "evr": "6.6-1.fc44",
+          "name": "ncurses-base",
+          "repo_id": "fedora",
+          "size": 90110
+        },
+        {
+          "checksum": "sha256:f764ad48aff82dc0805ce5db071e91c805dea73dcc9696f8686583b1a2b19c16",
+          "evr": "10.47-1.fc44.1",
+          "name": "pcre2-syntax",
+          "repo_id": "fedora",
+          "size": 168666
+        },
+        {
+          "checksum": "sha256:90884464488a98f478d93c76b46e48400de7b2fdb0188ec61dc614def78c1f8b",
+          "evr": "20260116-1.fc44",
+          "name": "publicsuffix-list-dafsa",
+          "repo_id": "fedora",
+          "size": 61722
+        },
+        {
+          "checksum": "sha256:cba3f75725616f404b032d50eac2e65c52f2d14af16b041735c93699dd83564f",
+          "evr": "26.0.1-2.fc44",
+          "name": "python-pip-wheel",
+          "repo_id": "fedora",
+          "size": 1205154
+        },
+        {
+          "checksum": "sha256:5e002bd55d02f8d7bc2aac43a623009375c0101dca44ab2bbff3c5ade80fe68f",
+          "evr": "2024.8.26-7.fc44",
+          "name": "python3-pefile",
+          "repo_id": "fedora",
+          "size": 181792
+        },
+        {
+          "checksum": "sha256:797e4b985fa497c7e50467f38c150e9e5ea2a13371731c433bc83ce54f553e86",
+          "evr": "2.22-8.fc44",
+          "name": "python3-pycparser",
+          "repo_id": "fedora",
+          "size": 382434
+        },
+        {
+          "checksum": "sha256:55d58325996df10b4be2f1a9b963dbec3cea3099e43f9f4295eea6e8adfaf7b8",
+          "evr": "2.15.0-28.fc44",
+          "name": "setup",
+          "repo_id": "fedora",
+          "size": 160947
+        },
+        {
+          "checksum": "sha256:95fd279090e6f4280ddbf796d7c47d799dfcdc7004d3ed7980e9db21190abe11",
+          "evr": "259.8-1.fc44",
+          "name": "systemd-ukify",
+          "repo_id": "updates",
+          "size": 38093
+        },
+        {
+          "checksum": "sha256:a5a600ae27bf46427705da734c3c4c11fe85700c9705c6b817fb86da17b78618",
+          "evr": "2026c-1.fc44",
+          "name": "tzdata",
+          "repo_id": "updates",
+          "size": 728814
+        }
+      ]
+    },
+    "repositories": [
+      {
+        "id": "fedora",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-44&arch=$arch"
+      },
+      {
+        "id": "updates",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=updates-released-f44&arch=$arch"
+      }
+    ]
+  },
+  "document": "rpm-package-manifest",
+  "inputs": {
+    "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
+    "pkgs": [
+      "dnf",
+      "dnf5-command(manifest)",
+      "yq",
+      "cpio",
+      "ukify",
+      "erofs-utils",
+      "dosfstools",
+      "mtools"
+    ],
+    "release": "44",
+    "repos": [
+      "f4231a2450f488a88d9d83e4ee1a5f7ea561767469c48c6184b4b5b1ca282e74",
+      "04514dab8372fa107ef81aa2e6d646cb361173129d6752e261b345290213b74e"
+    ]
+  },
+  "version": "0.2.2"
+}

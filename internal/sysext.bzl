@@ -10,6 +10,7 @@ SYSTEMD_ARCH = select({
 })
 
 def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmd = """
         set -eu
 
@@ -28,7 +29,8 @@ def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
             echo VERSION_ID=$VERSION_ID
         ) >> "$ext_release"
 
-        systemd-repart --offline=yes --no-pager \\
+        PATH="$(realpath $(dirname {mkfs_erofs})):$PATH" \\
+            systemd-repart --offline=yes --no-pager \\
             --make-ddi=sysext --exclude-partitions=root-verity-sig \\
             --copy-source="$root" {out}
     """.format(
@@ -37,12 +39,14 @@ def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
         base_os_release = shell.quote(baseinfo.os_release.path),
         arch = arch,
         name = name,
+        mkfs_erofs = shell.quote(tc.mkfs_erofs.path),
     )
     ctx.actions.run_shell(
         mnemonic = "FinishSysext",
         outputs = [out],
         inputs = [root, baseinfo.os_release],
         command = cmd,
+        tools = tc.files,
     )
 
 def _sysext_root_impl(ctx):
@@ -69,6 +73,7 @@ sysext_root = rule(
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "arch": attr.string(),
     },
+    toolchains = ["//toolchain:mkosi"],
     exec_compatible_with = ["//:dnf"],
 )
 

@@ -57,8 +57,11 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
         ))
 
     inputs.append(repart_d)
+
+    tc = ctx.toolchains["//toolchain:mkosi"]
     cmds.append("""
-        systemd-repart --empty={empty} --size=auto --dry-run=no \\
+        PATH="$(realpath $(dirname {mkfs_erofs})):$PATH" \\
+            systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
             --definitions={repart_d} --copy-source="$root" \\
             {defer} {out} > {hashes}
@@ -68,11 +71,13 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
         empty = empty,
         hashes = shell.quote(hashes.path),
         defer = defer,
+        mkfs_erofs = shell.quote(tc.mkfs_erofs.path),
     ))
     ctx.actions.run_shell(
         mnemonic = "Repart",
         outputs = [out, hashes],
         inputs = inputs,
+        tools = tc.files,
         command = "\n".join(cmds),
     )
 
@@ -109,7 +114,8 @@ partitions = rule(
             allow_single_file = [".d"],
         ),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+    toolchains = ["//toolchain:mkosi"],
+    exec_compatible_with = ["//:dnf"],
 )
 
 def _image_impl(name, visibility, initrds, cmdline, **kwargs):

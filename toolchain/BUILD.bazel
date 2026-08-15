@@ -1,0 +1,34 @@
+load("//internal:dnf.bzl", "locked_rpms")
+load(":tools.bzl", "rpm_toolchain")
+
+toolchain_type(name = "mkosi")
+
+locked_rpms(
+    name = "tools.lock",
+    pkgs = [
+        "dnf",
+        "dnf5-command(manifest)",
+        "yq",
+        "cpio",
+        "ukify",
+        "erofs-utils",
+        "dosfstools",
+        "mtools",
+    ],
+    rpms = "@dnf_tools//:rpms",
+)
+
+rpm_toolchain(
+    name = "mkosi_linux_aarch64",
+    rpms = "@dnf_tools//:rpms",
+)
+
+toolchain(
+    name = "linux_aarch64",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:aarch64",
+    ],
+    toolchain = ":mkosi_linux_aarch64",
+    toolchain_type = ":mkosi",
+)

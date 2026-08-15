@@ -4,7 +4,19 @@ bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "platforms", version = "1.0.0")
 
-register_execution_platforms("//:fedora_container", dev_dependency = True)
+register_execution_platforms(
+    "//:fedora_container",
+    dev_dependency = True,
+)
+
+register_toolchains("//toolchain:linux_aarch64")
+
+dnf_tools = use_extension("//:extensions.bzl", "dnf")
+dnf_tools.lock(
+    name = "dnf_tools",
+    lockfile = "//toolchain:tools.lock.json",
+)
+use_repo(dnf_tools, "dnf_tools")
 
 dnf = use_extension("//:extensions.bzl", "dnf", dev_dependency = True)
 dnf.lock(

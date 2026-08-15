@@ -16,4 +16,5 @@ platform(
         "@platforms//os:linux",
     ],
     exec_properties = {"container-image": "docker://rules_mkosi:latest"},
+    parents = ["@platforms//host:host"],
 )

@@ -13,8 +13,8 @@ KernelInfo = provider(
 RootInfo = provider(
     doc = "Information about a filesystem root",
     fields = {
-        "os_release": "The `/etc/os-release` file, for sysext compatibility"
-    }
+        "os_release": "The `/etc/os-release` file, for sysext compatibility",
+    },
 )
 
 ImageInfo = provider(
