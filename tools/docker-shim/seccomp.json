@@ -1,0 +1,14 @@
+{
+    "names": [
+        "clone",
+        "clone3",
+        "unshare",
+        "setns",
+        "mount",
+        "umount2",
+        "pivot_root",
+        "move_mount",
+        "open_tree"
+    ],
+    "action": "SCMP_ACT_ALLOW"
+}

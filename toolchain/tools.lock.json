@@ -213,11 +213,32 @@
           "size": 45980
         },
         {
+          "checksum": "sha256:abdd62ec4614b40877a803a0727c3bf2a5948749e7084d9b779aa15a74559093",
+          "evr": "2.9.0-3.fc44",
+          "name": "kbd",
+          "repo_id": "fedora",
+          "size": 387969
+        },
+        {
           "checksum": "sha256:32b0d137b18afc12da1fb24d24b049d3388e793147689b7f983708984c9ca58c",
           "evr": "1.6.3-7.fc44",
           "name": "keyutils-libs",
           "repo_id": "fedora",
           "size": 32229
+        },
+        {
+          "checksum": "sha256:fd30bd069781b5a0e1f05e6c6b1dcc269692faed99b5b97ed2ccd18f436efd7b",
+          "evr": "34.2-4.fc44",
+          "name": "kmod",
+          "repo_id": "fedora",
+          "size": 134411
+        },
+        {
+          "checksum": "sha256:6ccc68f4a7ac2a45b9f64fcc8fcda7b92c8e5546265504dd4131fcef43276eeb",
+          "evr": "34.2-4.fc44",
+          "name": "kmod-libs",
+          "repo_id": "fedora",
+          "size": 68456
         },
         {
           "checksum": "sha256:018bd8b809f746db13c007dc8a9bbdaff41c410f0752c6cae64d5abe1ac74efd",
@@ -400,6 +421,13 @@
           "name": "libnl3",
           "repo_id": "fedora",
           "size": 365778
+        },
+        {
+          "checksum": "sha256:12f3bb000ba5c2a8ddeb7e6dbf2dd9356dac52a49ef5af9bcd6be32d8d933dce",
+          "evr": "2.5.1-1.fc44",
+          "name": "libpkgconf",
+          "repo_id": "fedora",
+          "size": 41649
         },
         {
           "checksum": "sha256:ca0e98b7dda6eb2f2c63eca4236b6e2b764916db002d0183df9d02ceaec5eeef",
@@ -640,6 +668,20 @@
           "size": 256253
         },
         {
+          "checksum": "sha256:41a7aefd39b8471e8011fdd53378ecf5b0b7f5a30a9110aebad5c0b68341096e",
+          "evr": "2.5.1-1.fc44",
+          "name": "pkgconf",
+          "repo_id": "fedora",
+          "size": 49373
+        },
+        {
+          "checksum": "sha256:2cfff2a138ee11f26897ee6a980d6a30c8c10246b5447fcaaaf0ea808a267423",
+          "evr": "2.5.1-1.fc44",
+          "name": "pkgconf-pkg-config",
+          "repo_id": "fedora",
+          "size": 9666
+        },
+        {
           "checksum": "sha256:c08e9ddc808407ff40c817a6888c4fde1f788cdcc240e01934876d3b09fc666b",
           "evr": "1.19-10.fc44",
           "name": "popt",
@@ -759,6 +801,20 @@
           "size": 47091
         },
         {
+          "checksum": "sha256:d694c464c9fcefc340434ddb650157af0c2ce91f758ddc133684870a222b292b",
+          "evr": "259.8-1.fc44",
+          "name": "systemd-udev",
+          "repo_id": "updates",
+          "size": 2674719
+        },
+        {
+          "checksum": "sha256:5ae1952db70f010ef11e5fc48b08dca9e9274933b266ce33d73f61f800ec9ce9",
+          "evr": "2:1.35-8.fc44",
+          "name": "tar",
+          "repo_id": "fedora",
+          "size": 875368
+        },
+        {
           "checksum": "sha256:fe72652bf773da6d3a65df8fb0f22716ea49313a7634267f0e601b1b9efc68c2",
           "evr": "2.41.5-1.fc44",
           "name": "util-linux-core",
@@ -866,6 +922,20 @@
           "size": 153933
         },
         {
+          "checksum": "sha256:8921ca506c4ad119c297a5c33af2d8f959c736744a01ef68de23511cd8f389f4",
+          "evr": "2.9.0-3.fc44",
+          "name": "kbd-legacy",
+          "repo_id": "fedora",
+          "size": 595165
+        },
+        {
+          "checksum": "sha256:8fbb817f5b7909c3057f8d64745bf263aa67f8fb383dbb592e7943c6b18b3452",
+          "evr": "2.9.0-3.fc44",
+          "name": "kbd-misc",
+          "repo_id": "fedora",
+          "size": 1732227
+        },
+        {
           "checksum": "sha256:1230cf27692948004c2b6ebc8904b2a28aa9735c827049d54985ce4cdc8fd595",
           "evr": "0.12.2-1.fc44",
           "name": "libssh-config",
@@ -885,6 +955,13 @@
           "name": "pcre2-syntax",
           "repo_id": "fedora",
           "size": 168666
+        },
+        {
+          "checksum": "sha256:5b45fb58dec26385b34f937b2917608abd66d531eb7d78a878e8ed426c65eff5",
+          "evr": "2.5.1-1.fc44",
+          "name": "pkgconf-m4",
+          "repo_id": "fedora",
+          "size": 14083
         },
         {
           "checksum": "sha256:90884464488a98f478d93c76b46e48400de7b2fdb0188ec61dc614def78c1f8b",
@@ -959,7 +1036,9 @@
       "ukify",
       "erofs-utils",
       "dosfstools",
-      "mtools"
+      "mtools",
+      "tar",
+      "systemd-udev"
     ],
     "release": "44",
     "repos": [

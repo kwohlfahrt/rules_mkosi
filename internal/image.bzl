@@ -60,8 +60,7 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
 
     tc = ctx.toolchains["//toolchain:mkosi"]
     cmds.append("""
-        PATH="$(realpath $(dirname {mkfs_erofs})):$PATH" \\
-            systemd-repart --empty={empty} --size=auto --dry-run=no \\
+        systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
             --definitions={repart_d} --copy-source="$root" \\
             {defer} {out} > {hashes}
@@ -71,14 +70,14 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
         empty = empty,
         hashes = shell.quote(hashes.path),
         defer = defer,
-        mkfs_erofs = shell.quote(tc.mkfs_erofs.path),
     ))
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "Repart",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out, hashes],
         inputs = inputs,
         tools = tc.files,
-        command = "\n".join(cmds),
     )
 
 def _partitions_impl(ctx):

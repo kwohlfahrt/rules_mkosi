@@ -29,8 +29,7 @@ def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
             echo VERSION_ID=$VERSION_ID
         ) >> "$ext_release"
 
-        PATH="$(realpath $(dirname {mkfs_erofs})):$PATH" \\
-            systemd-repart --offline=yes --no-pager \\
+        systemd-repart --offline=yes --no-pager \\
             --make-ddi=sysext --exclude-partitions=root-verity-sig \\
             --copy-source="$root" {out}
     """.format(
@@ -39,13 +38,13 @@ def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
         base_os_release = shell.quote(baseinfo.os_release.path),
         arch = arch,
         name = name,
-        mkfs_erofs = shell.quote(tc.mkfs_erofs.path),
     )
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "FinishSysext",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", cmd],
         outputs = [out],
         inputs = [root, baseinfo.os_release],
-        command = cmd,
         tools = tc.files,
     )
 

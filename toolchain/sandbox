@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+set -eu
+
+if [[ "${1:-}" != --unshared ]]; then
+    exec unshare --map-root-user --mount -- "$0" --unshared "$PWD" "$@"
+fi
+
+workdir=$2
+shift 2
+toolstree="$workdir"/{TOOLSTREE}
+
+new=$(mktemp -d)
+mount -t tmpfs tmpfs "$new"
+mkdir -p "$new"/{usr,proc,dev,tmp,run,var/tmp} "$new"/"$workdir"
+ln -s usr/bin "$new"/bin
+ln -s usr/bin "$new"/sbin
+ln -s usr/lib "$new"/lib
+ln -s usr/lib64 "$new"/lib64
+
+mount --rbind "$toolstree"/usr "$new"/usr
+mount --rbind /proc "$new"/proc
+mount --rbind /dev "$new"/dev
+mount --rbind "$workdir" "$new"/"$workdir"
+
+exec chroot "$new" /usr/bin/env --chdir "$workdir" PATH=/usr/bin:/usr/sbin "$@"

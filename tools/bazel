@@ -8,4 +8,6 @@ if [ "$(uname -s)" = Darwin ]; then
 	unset TMPDIR
 fi
 
+export PATH="$(realpath $(dirname ${BASH_SOURCE[0]}))"/docker-shim:$PATH
+
 exec "$BAZEL_REAL" "$@"

@@ -36,24 +36,24 @@ def _rpm_toolchain_impl(ctx):
         outputs = [out],
     )
 
-    # TODO: Do a proper chroot/bubblewrap, mounting in the working tree. That's
-    # what mkosi does, and is more robust to e.g. Python calling scripts.
-    mkfs_erofs = ctx.actions.declare_file(ctx.label.name + "/wrappers/mkfs.erofs")
-    wrapper = """#!/usr/bin/bash
-
-    root="$(dirname "$0")/../root"
-    exec "$root"/usr/lib/ld-linux-aarch64.so.1 --library-path "$root"/usr/lib64 \\
-        "$root"/usr/bin/mkfs.erofs "$@"
-    """
-    ctx.actions.write(output = mkfs_erofs, content = wrapper, is_executable = True)
+    sandbox = ctx.actions.declare_file(ctx.label.name + "/sandbox")
+    ctx.actions.expand_template(
+        template = ctx.file._template,
+        output = sandbox,
+        substitutions = {"{TOOLSTREE}": out.path},
+        is_executable = True,
+    )
 
     return [platform_common.ToolchainInfo(
-        mkfs_erofs = mkfs_erofs,
-        files = depset([out, mkfs_erofs]),
+        sandbox = sandbox,
+        files = depset([out, sandbox]),
     )]
 
 rpm_toolchain = rule(
     implementation = _rpm_toolchain_impl,
-    attrs = {"rpms": attr.label(allow_files = [".rpm"])},
+    attrs = {
+        "rpms": attr.label(allow_files = [".rpm"]),
+        "_template": attr.label(allow_single_file = True, default = ":sandbox"),
+    },
     exec_compatible_with = ["//:dnf"],
 )
