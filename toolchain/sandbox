@@ -11,7 +11,9 @@ toolstree="$workdir"/{TOOLSTREE}
 
 new=$(mktemp -d)
 mount -t tmpfs tmpfs "$new"
-mkdir -p "$new"/{usr,proc,dev,tmp,run,var/tmp} "$new"/"$workdir"
+mkdir -p "$new"/{usr,etc,proc,dev,tmp,run,var/tmp,"$workdir"}
+cp -r /etc/resolv.conf /etc/pki "$new"/etc/
+
 ln -s usr/bin "$new"/bin
 ln -s usr/bin "$new"/sbin
 ln -s usr/lib "$new"/lib

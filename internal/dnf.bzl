@@ -47,6 +47,7 @@ def dnf_install(ctx, out, *, rpms):
 
 def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     """Resolve DNF packages."""
+    tc = ctx.toolchains["//toolchain:mkosi"]
     repo_dirs = set([paths.dirname(r.path) for r in repos])
     inputs = []
     cmds = ["""
@@ -109,11 +110,13 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
         out = shell.quote(out.path),
     ))
 
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "DnfResolve",
+        executable = tc.sandbox,
+        arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],
         inputs = inputs,
-        command = "\n".join(cmds),
+        tools = tc.files,
         # See rpm-software-management/dnf5#2846
         env = {"DNF_VAR_releasever": release},
         execution_requirements = {
@@ -152,7 +155,7 @@ dnf_lockfile = rule(
             allow_files = [".repo"],
         ),
     },
-    exec_compatible_with = ["//:dnf"],
+    toolchains = ["//toolchain:mkosi"],
 )
 
 def _dnf_lockfile_update_impl(ctx):
