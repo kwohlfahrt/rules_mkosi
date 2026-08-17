@@ -53,7 +53,7 @@ def _dnf_root_impl(ctx):
         ctx,
         out,
         root = root,
-        extras = ctx.files.extra + ctx.files._extra,
+        extras = ctx.files.extra,
         release = release,
     )
     return [
@@ -68,7 +68,6 @@ dnf_root = rule(
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "extra": attr.label_list(allow_files = True),
-        "_extra": attr.label(default = "extra", allow_single_file = True),
     },
     toolchains = ["//toolchain:mkosi"],
 )

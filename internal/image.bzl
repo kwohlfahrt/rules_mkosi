@@ -4,17 +4,29 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo")
 load(":uki.bzl", "uki")
 
-def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base = None):
+def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
     """Assemble a root filesystem into a disk image"""
 
-    inputs = [root]
+    inputs = [root] + repart_d
     cmds = ["""
         set -eu
         shopt -s nullglob
 
         root=$(mktemp -d)
         tar -C "$root" -xf {root}
-    """.format(root = shell.quote(root.path))]
+
+        definitions=$(mktemp -d)
+        cp -r -t "$definitions" {definitions}
+    """.format(
+        root = shell.quote(root.path),
+        definitions = " ".join([shell.quote(r.path + "/.") for r in repart_d]),
+    )]
+
+    inputs.extend(extra)
+    for e in extra:
+        cmds.append('tar -xf {extra} -C "$root"'.format(
+            extra = shell.quote(e.path),
+        ))
 
     if uki != None:
         inputs.append(uki)
@@ -41,31 +53,13 @@ def repart(ctx, out, hashes, *, root, repart_d, sysexts = [], uki = None, base =
     else:
         empty = "create"
 
-    if sysexts:
-        inputs.extend(sysexts)
-        cmds.append("""
-            mkdir -p "$root"/usr/share/extensions
-            cp -t "$root"/usr/share/extensions {sysexts}
-
-            sysext_wants="$root"/usr/lib/systemd/system/systemd-sysext.service.wants/
-            mkdir -p "$sysext_wants"
-            for sysext in "$root"/usr/share/extensions/*; do
-                ln -s ../link-sysext@.service "$sysext_wants"/link-sysext@$(basename "$sysext" .raw).service
-            done
-        """.format(
-            sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
-        ))
-
-    inputs.append(repart_d)
-
     tc = ctx.toolchains["//toolchain:mkosi"]
     cmds.append("""
         systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
-            --definitions={repart_d} --copy-source="$root" \\
+            --definitions="$definitions" --copy-source="$root" \\
             {defer} {out} > {hashes}
     """.format(
-        repart_d = shell.quote(repart_d.path),
         out = shell.quote(out.path),
         empty = empty,
         hashes = shell.quote(hashes.path),
@@ -89,8 +83,8 @@ def _partitions_impl(ctx):
         hashes,
         uki = ctx.file.uki,
         root = ctx.file.root,
-        repart_d = ctx.file._repart_d,
-        sysexts = ctx.files.sysexts,
+        repart_d = ctx.files.repart_d,
+        extra = ctx.files.extra,
         base = ctx.file.base,
     )
     return [
@@ -107,11 +101,8 @@ partitions = rule(
         ),
         "uki": attr.label(allow_single_file = [".efi"]),
         "base": attr.label(allow_single_file = [".raw"]),
-        "sysexts": attr.label_list(allow_files = True),
-        "_repart_d": attr.label(
-            default = "repart.d",
-            allow_single_file = [".d"],
-        ),
+        "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
+        "extra": attr.label_list(allow_files = True),
     },
     toolchains = ["//toolchain:mkosi"],
 )

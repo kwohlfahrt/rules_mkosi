@@ -1,5 +1,10 @@
 # Bazel 9+ correctly hashes directories
-exports_files(["dnf/dnf.conf", "repart.d", "extra"])
+exports_files([
+    "dnf/dnf.conf",
+    "repart.d",
+    "extra",
+    "link-sysext@.service",
+])
 
 filegroup(
     name = "repos",

@@ -91,3 +91,49 @@ sysext = macro(
     implementation = _sysext_impl,
     inherit_attrs = sysext_root,
 )
+
+def _bundle_sysexts_impl(ctx):
+    sysexts = ctx.files.sysexts
+    service = ctx.file._service
+    out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+
+    cmd = """
+        root=$(mktemp -d)
+
+        mkdir -p "$root"/usr/share/extensions
+        cp -t "$root"/usr/share/extensions {sysexts}
+
+        mkdir -p "$root"/usr/lib/systemd/system/
+        cp -t "$root"/usr/lib/systemd/system/ {service}
+
+        sysext_wants="$root"/usr/lib/systemd/system/systemd-sysext.service.wants/
+        mkdir -p "$sysext_wants"
+        for sysext in "$root"/usr/share/extensions/*; do
+            ln -s ../link-sysext@.service "$sysext_wants"/link-sysext@$(basename "$sysext" .raw).service
+        done
+
+        tar -cf {out} -C "$root" .
+    """.format(
+        sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
+        service = shell.quote(service.path),
+        out = shell.quote(out.path),
+    )
+    ctx.actions.run_shell(
+        mnemonic = "BundleSysexts",
+        command = cmd,
+        outputs = [out],
+        inputs = sysexts + [service],
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+bundle_sysexts = rule(
+    implementation = _bundle_sysexts_impl,
+    attrs = {
+        "sysexts": attr.label_list(allow_files = [".raw"]),
+        "_service": attr.label(
+            allow_single_file = [".service"],
+            default = ":link-sysext@.service",
+        ),
+    },
+    exec_compatible_with = ["@platforms//os:linux"],
+)
