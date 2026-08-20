@@ -41,7 +41,7 @@ def extract_kernel(ctx, image, *, stub, modules, version, root):
         version = shell.quote(version.path),
     )
     ctx.actions.run(
-        mnemonic = "ExtractKernel",
+        mnemonic = "MkosiExtractKernel",
         executable = tc.sandbox,
         arguments = ["bash", "-c", cmd],
         outputs = [image, version, stub, modules],
@@ -111,7 +111,7 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
         out = shell.quote(out.path),
     ))
     ctx.actions.run(
-        mnemonic = "Ukify",
+        mnemonic = "MkosiUkify",
         executable = tc.sandbox,
         arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],

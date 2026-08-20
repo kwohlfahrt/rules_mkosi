@@ -32,7 +32,7 @@ def _rpm_toolchain_impl(ctx):
         arguments = [args],
         command = cmd,
         inputs = rpms,
-        mnemonic = "DnfDirInstall",
+        mnemonic = "MkosiDnfDirInstall",
         outputs = [out],
     )
 

@@ -37,7 +37,7 @@ def dnf_install(ctx, out, *, rpms):
     args = ctx.actions.args()
     args.add_all(rpms)
     ctx.actions.run(
-        mnemonic = "DnfInstall",
+        mnemonic = "MkosiDnfInstall",
         executable = tc.sandbox,
         arguments = ["bash", "-c", cmd, ctx.label.name, args],
         outputs = [out],
@@ -111,7 +111,7 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
     ))
 
     ctx.actions.run(
-        mnemonic = "DnfResolve",
+        mnemonic = "MkosiDnfResolve",
         executable = tc.sandbox,
         arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],

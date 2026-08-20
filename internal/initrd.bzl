@@ -39,7 +39,7 @@ def build_initrd(ctx, out, *, root, init = False):
             | zstd > {out}
     """.format(out = shell.quote(out.path)))
     ctx.actions.run(
-        mnemonic = "BuildInitrd",
+        mnemonic = "MkosiBuildInitrd",
         executable = tc.sandbox,
         arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out],

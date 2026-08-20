@@ -35,7 +35,7 @@ def finish_root(ctx, out, *, release, extras, root):
         extras = " ".join([shell.quote(extra.path) for extra in extras]),
     )
     ctx.actions.run(
-        mnemonic = "FinishRoot",
+        mnemonic = "MkosiFinishRoot",
         executable = tc.sandbox,
         arguments = ["bash", "-c", cmd],
         outputs = [out, release],

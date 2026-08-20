@@ -1,0 +1,20 @@
+"""Generates tools/preset.bazelrc, imported by the repo's own .bazelrc.
+
+Downstream consumers create the same target in their repo with
+`extra_presets = MKOSI_PRESETS` loaded from @rules_mkosi//:flags.bzl.
+"""
+
+load("@bazelrc-preset.bzl", "bazelrc_preset", "bazelrc_preset_test")
+load("//:flags.bzl", "MKOSI_PRESETS")
+
+bazelrc_preset(
+    name = "preset",
+    extra_presets = MKOSI_PRESETS,
+)
+
+# Validates the MKOSI_PRESETS format for consumers, independent of the
+# checked-in file (which preset.update_test already diffs).
+bazelrc_preset_test(
+    name = "preset_format",
+    extra_presets = MKOSI_PRESETS,
+)

@@ -40,7 +40,7 @@ def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
         name = name,
     )
     ctx.actions.run(
-        mnemonic = "FinishSysext",
+        mnemonic = "MkosiFinishSysext",
         executable = tc.sandbox,
         arguments = ["bash", "-c", cmd],
         outputs = [out],
@@ -119,7 +119,7 @@ def _bundle_sysexts_impl(ctx):
         out = shell.quote(out.path),
     )
     ctx.actions.run_shell(
-        mnemonic = "BundleSysexts",
+        mnemonic = "MkosiBundleSysexts",
         command = cmd,
         outputs = [out],
         inputs = sysexts + [service],

@@ -1,8 +1,6 @@
-build:docker-sandbox --experimental_enable_docker_sandbox
-build:docker-sandbox --spawn_strategy=docker,local
-build --config=docker-sandbox
-
-common --enable_platform_specific_config
+# Consumer-required flags (docker strategy for mkosi actions on macOS, etc.)
+# are maintained in //:flags.bzl and materialized by `bazel run //tools:preset.update`.
+import %workspace%/tools/preset.bazelrc
 
 # Bazel's default action PATH is /bin:/usr/bin:/usr/local/bin, which misses the
 # Homebrew prefix on Apple Silicon, where qemu lives.

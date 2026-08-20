@@ -66,7 +66,7 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
         defer = defer,
     ))
     ctx.actions.run(
-        mnemonic = "Repart",
+        mnemonic = "MkosiRepart",
         executable = tc.sandbox,
         arguments = ["bash", "-c", "\n".join(cmds)],
         outputs = [out, hashes],
