@@ -22,6 +22,7 @@ ImageInfo = provider(
     fields = {
         "bootable": "Whether the image contains an EFI",
         "hashes": "File containing the partition hashes",
+        "sector_size": "Disk image sector size",
     },
 )
 

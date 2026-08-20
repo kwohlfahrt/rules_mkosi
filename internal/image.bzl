@@ -5,7 +5,7 @@ load("//:providers.bzl", "ImageInfo")
 load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "uki")
 
-def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
+def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None, sector_size = None):
     """Assemble a root filesystem into a disk image"""
 
     inputs = [root] + repart_d
@@ -17,7 +17,9 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
         tar -C "$root" -xf {root}
     """.format(root = shell.quote(root.path))]
 
-    definitions = ["--definitions=" + shell.quote(r.path) for r in repart_d]
+    repart_args = ["--definitions=" + shell.quote(r.path) for r in repart_d]
+    if sector_size != 0:
+        repart_args.append("--sector-size={sector_size}".format(sector_size = sector_size))
 
     inputs.extend(extra)
     for e in extra:
@@ -54,14 +56,14 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
     cmds.append("""
         systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
-            {definitions} --copy-source="$root" \\
+            {args} --copy-source="$root" \\
             {defer} {out} > {hashes}
     """.format(
         out = shell.quote(out.path),
         empty = empty,
         hashes = shell.quote(hashes.path),
         defer = defer,
-        definitions = " ".join(definitions),
+        args = " ".join(repart_args),
     ))
     ctx.actions.run(
         mnemonic = "MkosiRepart",
@@ -84,10 +86,11 @@ def _partitions_impl(ctx):
         repart_d = ctx.files.repart_d,
         extra = ctx.files.extra,
         base = ctx.file.base,
+        sector_size = ctx.attr.sector_size,
     )
     return [
         DefaultInfo(files = depset([img])),
-        ImageInfo(hashes = hashes, bootable = ctx.file.uki != None),
+        ImageInfo(hashes = hashes, bootable = ctx.file.uki != None, sector_size = ctx.attr.sector_size),
     ]
 
 partitions = rule(
@@ -101,6 +104,7 @@ partitions = rule(
         "base": attr.label(allow_single_file = [".raw"]),
         "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
         "extra": attr.label_list(allow_files = [".tar"]),
+        "sector_size": attr.int(default = 512),
     },
     toolchains = ["//toolchain:mkosi"],
 )
