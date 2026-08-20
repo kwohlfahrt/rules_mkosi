@@ -15,13 +15,9 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
 
         root=$(mktemp -d)
         tar -C "$root" -xf {root}
+    """.format(root = shell.quote(root.path))]
 
-        definitions=$(mktemp -d)
-        cp -r -t "$definitions" {definitions}
-    """.format(
-        root = shell.quote(root.path),
-        definitions = " ".join([shell.quote(r.path + "/.") for r in repart_d]),
-    )]
+    definitions = ["--definitions=" + shell.quote(r.path) for r in repart_d]
 
     inputs.extend(extra)
     for e in extra:
@@ -58,13 +54,14 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
     cmds.append("""
         systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
-            --definitions="$definitions" --copy-source="$root" \\
+            {definitions} --copy-source="$root" \\
             {defer} {out} > {hashes}
     """.format(
         out = shell.quote(out.path),
         empty = empty,
         hashes = shell.quote(hashes.path),
         defer = defer,
+        definitions = " ".join(definitions),
     ))
     ctx.actions.run(
         mnemonic = "MkosiRepart",
