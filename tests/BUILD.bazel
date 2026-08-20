@@ -4,7 +4,7 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "bundle_sysexts", "image", "initrd", "root", "sysext")
+load("//:defs.bzl", "image", "initrd", "root", "sysext")
 
 exports_files(["test-extra"])
 
@@ -37,10 +37,10 @@ image(
         "root=tmpfs",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
-    extra = [":sysexts"],
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
+    sysexts = [":k8s"],
 )
 
 root(
@@ -79,9 +79,4 @@ sysext(
     baseroot = ":root",
     pkgs = ["nftables"],
     rpms = "@dnf_rpms_k8s//:rpms",
-)
-
-bundle_sysexts(
-    name = "sysexts",
-    sysexts = [":k8s"],
 )

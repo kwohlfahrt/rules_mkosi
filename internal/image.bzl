@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo")
+load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "uki")
 
 def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None):
@@ -107,8 +108,17 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, **kwargs):
-    partitions(name = name + "_base", **kwargs)
+def _image_impl(name, visibility, initrds, cmdline, sysexts, **kwargs):
+    extra = kwargs.pop("extra", None)
+    if extra == None:
+        extra = []
+    if sysexts:
+        bundle_sysexts(
+            name = name + "_sysexts",
+            sysexts = sysexts,
+        )
+        extra = extra + [":" + name + "_sysexts"]
+    partitions(name = name + "_base", extra = extra, **kwargs)
     uki(
         name = name + "_uki",
         visibility = visibility,
@@ -122,6 +132,7 @@ def _image_impl(name, visibility, initrds, cmdline, **kwargs):
         visibility = visibility,
         uki = name + "_uki",
         base = name + "_base",
+        extra = extra,
         **kwargs
     )
 
@@ -132,6 +143,7 @@ image = macro(
         "uki": None,
         "base": None,
         "initrds": attr.label_list(allow_files = [".img"]),
+        "sysexts": attr.label_list(allow_files = [".raw"]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
     },
 )
