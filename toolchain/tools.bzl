@@ -20,7 +20,7 @@ def _rpm_toolchain_impl(ctx):
         rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
 
         # Clean up dangling symlinks
-        rm -r "$root"/usr/tmp "$root"/usr/lib/environment.d "$root"/usr/lib/.build-id
+        rm -rf "$root"/usr/tmp "$root"/usr/lib/environment.d "$root"/usr/lib/.build-id
 
         # Round-trip via tar to avoid chown/chmod errors when unpacking into MacOS/Docker VFS
         tar -c --mode='u+rw' -C "$root" usr/ | tar -x --no-same-owner --no-same-permissions -C {out}
