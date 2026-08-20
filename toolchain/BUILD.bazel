@@ -1,4 +1,4 @@
-load("//internal:dnf.bzl", "locked_rpms")
+load("//:defs.bzl", "locked_rpms")
 load(":tools.bzl", "rpm_toolchain")
 
 toolchain_type(name = "mkosi")

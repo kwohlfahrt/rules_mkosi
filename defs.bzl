@@ -1,13 +1,17 @@
 """Rules for building disk images"""
 
+load("//internal:dnf.bzl", _locked_rpms = "locked_rpms")
 load("//internal:image.bzl", _image = "image")
 load("//internal:initrd.bzl", _initrd = "initrd")
 load("//internal:root.bzl", _root = "root")
 load("//internal:sysext.bzl", _sysext = "sysext")
 load("//internal:uki.bzl", _uki = "uki")
+load("//toolchain:tools.bzl", _rpm_toolchain = "rpm_toolchain")
 
 root = _root
 uki = _uki
 image = _image
 initrd = _initrd
 sysext = _sysext
+locked_rpms = _locked_rpms
+rpm_toolchain = _rpm_toolchain

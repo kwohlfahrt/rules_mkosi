@@ -689,11 +689,11 @@
           "size": 66804
         },
         {
-          "checksum": "sha256:04bd4a598a7c1c033a8753dec877f2b1ed97eb89525474f380afcd0f63d9eca2",
-          "evr": "3.14.6-1.fc44",
+          "checksum": "sha256:3e33ac111e861b2150519ddf9d7068bfed65ec480de8ff0c3b53952b15f5f163",
+          "evr": "3.14.7-1.fc44",
           "name": "python3",
           "repo_id": "updates",
-          "size": 29758
+          "size": 29971
         },
         {
           "checksum": "sha256:eee2e08d564c65d6608fcdd49b97e0ca4e48752c77ba58b51e2130ee4dd82481",
@@ -710,11 +710,11 @@
           "size": 1799088
         },
         {
-          "checksum": "sha256:92f06a286ceed014d70dbbbde5360919f32d3f6a3b994f9a6257ebf698826680",
-          "evr": "3.14.6-1.fc44",
+          "checksum": "sha256:8ecbc2ea7228637a55111bf4566ad1b9dd6f3b7747164d849196d00772f4fc37",
+          "evr": "3.14.7-1.fc44",
           "name": "python3-libs",
           "repo_id": "updates",
-          "size": 10349999
+          "size": 10372229
         },
         {
           "checksum": "sha256:df17a46147f948fa9b55a42986a332a8dc3a5d373d133436723a1e28616c95b0",
