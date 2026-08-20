@@ -23,7 +23,7 @@ def finish_root(ctx, out, *, release, extras, root):
         systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
 
         for extra in {extras}; do
-            cp -a --update=none-fail "$extra"/. "$root"
+            tar -xf "$extra" -C "$root"
         done
 
         tar -cf {out} -C "$root" .
@@ -67,7 +67,7 @@ dnf_root = rule(
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
-        "extra": attr.label_list(allow_files = True),
+        "extra": attr.label_list(allow_files = [".tar"]),
     },
     toolchains = ["//toolchain:mkosi"],
 )

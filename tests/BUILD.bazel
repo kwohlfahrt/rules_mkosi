@@ -2,6 +2,8 @@
 
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:defs.bzl", "bundle_sysexts", "image", "initrd", "root", "sysext")
 
 exports_files(["test-extra"])
@@ -43,7 +45,7 @@ image(
 
 root(
     name = "root",
-    extra = [":test-extra"],
+    extra = [":test_services"],
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -52,6 +54,15 @@ root(
         "dbus-broker",
     ],
     rpms = "@dnf_rpms//:rpms",
+)
+
+tar(
+    name = "test_services",
+    srcs = glob(["test-services/**"]),
+    mutate = mutate(
+        package_dir = "usr/local/lib/systemd/system",
+        strip_prefix = package_name() + "/test-services",
+    ),
 )
 
 initrd(

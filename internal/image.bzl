@@ -102,7 +102,7 @@ partitions = rule(
         "uki": attr.label(allow_single_file = [".efi"]),
         "base": attr.label(allow_single_file = [".raw"]),
         "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
-        "extra": attr.label_list(allow_files = True),
+        "extra": attr.label_list(allow_files = [".tar"]),
     },
     toolchains = ["//toolchain:mkosi"],
 )
