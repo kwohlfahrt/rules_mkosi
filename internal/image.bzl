@@ -5,7 +5,7 @@ load("//:providers.bzl", "ImageInfo")
 load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "uki")
 
-def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None, sector_size = None):
+def repart(ctx, out, hashes, *, root, repart_d, extras, uki = None, base = None, sector_size = None):
     """Assemble a root filesystem into a disk image"""
 
     inputs = [root] + repart_d
@@ -21,10 +21,10 @@ def repart(ctx, out, hashes, *, root, repart_d, extra, uki = None, base = None, 
     if sector_size != 0:
         repart_args.append("--sector-size={sector_size}".format(sector_size = sector_size))
 
-    inputs.extend(extra)
-    for e in extra:
+    inputs.extend(extras)
+    for extra in extras:
         cmds.append('tar -xf {extra} -C "$root"'.format(
-            extra = shell.quote(e.path),
+            extra = shell.quote(extra.path),
         ))
 
     if uki != None:
@@ -84,7 +84,7 @@ def _partitions_impl(ctx):
         uki = ctx.file.uki,
         root = ctx.file.root,
         repart_d = ctx.files.repart_d,
-        extra = ctx.files.extra,
+        extras = ctx.files.extras,
         base = ctx.file.base,
         sector_size = ctx.attr.sector_size,
     )
@@ -103,23 +103,23 @@ partitions = rule(
         "uki": attr.label(allow_single_file = [".efi"]),
         "base": attr.label(allow_single_file = [".raw"]),
         "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
-        "extra": attr.label_list(allow_files = [".tar"]),
+        "extras": attr.label_list(allow_files = [".tar"]),
         "sector_size": attr.int(default = 512),
     },
     toolchains = ["//toolchain:mkosi"],
 )
 
 def _image_impl(name, visibility, initrds, cmdline, sysexts, **kwargs):
-    extra = kwargs.pop("extra", None)
-    if extra == None:
-        extra = []
+    extras = kwargs.pop("extras", None)
+    if extras == None:
+        extras = []
     if sysexts:
         bundle_sysexts(
             name = name + "_sysexts",
             sysexts = sysexts,
         )
-        extra = extra + [":" + name + "_sysexts"]
-    partitions(name = name + "_base", extra = extra, **kwargs)
+        extras = extras + [":" + name + "_sysexts"]
+    partitions(name = name + "_base", extras = extras, **kwargs)
     uki(
         name = name + "_uki",
         visibility = visibility,
@@ -133,7 +133,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, **kwargs):
         visibility = visibility,
         uki = name + "_uki",
         base = name + "_base",
-        extra = extra,
+        extras = extras,
         **kwargs
     )
 

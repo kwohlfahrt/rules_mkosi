@@ -70,11 +70,11 @@ cpio_archive = rule(
 )
 
 def _initrd_impl(name, visibility, **kwargs):
-    extra = kwargs.pop("extra")
+    extras = kwargs.pop("extras")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
-        extra = extra,
+        extras = extras,
         **kwargs
     )
     cpio_archive(

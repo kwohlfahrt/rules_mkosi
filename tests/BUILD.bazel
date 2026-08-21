@@ -45,7 +45,7 @@ image(
 
 root(
     name = "root",
-    extra = [":test_services"],
+    extras = [":test_services"],
     pkgs = [
         "systemd",
         "systemd-boot",

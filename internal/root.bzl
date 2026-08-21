@@ -17,14 +17,14 @@ def _dnf_root_impl(ctx):
     args.add(root)
     args.add("--out", out)
     args.add("--release", release)
-    args.add_all("--extra", ctx.files.extra)
+    args.add_all("--extra", ctx.files.extras)
 
     ctx.actions.run(
         mnemonic = "MkosiFinishRoot",
         executable = tc.sandbox,
         arguments = [ctx.file._finish_script.path, args],
         outputs = [out, release],
-        inputs = [root, ctx.file._finish_script] + ctx.files.extra,
+        inputs = [root, ctx.file._finish_script] + ctx.files.extras,
         tools = tc.files,
     )
 
@@ -39,7 +39,7 @@ dnf_root = rule(
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
-        "extra": attr.label_list(allow_files = [".tar"]),
+        "extras": attr.label_list(allow_files = [".tar"]),
         "_finish_script": attr.label(
             default = ":finish_root.sh",
             allow_single_file = True,
@@ -49,12 +49,12 @@ dnf_root = rule(
 )
 
 def _root_impl(name, visibility, **kwargs):
-    extra = kwargs.pop("extra")
+    extras = kwargs.pop("extras")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
         visibility = visibility,
-        extra = extra,
+        extras = extras,
         **kwargs
     )
 
