@@ -15,14 +15,12 @@ def build_initrd(ctx, out, *, root, init = False):
     """
 
     tc = ctx.toolchains["//toolchain:mkosi"]
-    cmds = ["set -eu"]
-    if root.is_directory:
-        cmds.append("root={root}".format(root = shell.quote(root.path)))
-    else:
-        cmds.append("""
-            root=$(mktemp -d)
-            tar -xf {root} -C "$root" .
-        """.format(root = shell.quote(root.path)))
+    cmds = ["""
+        set -eu
+
+        root=$(mktemp -d)
+        tar -xf {root} -C "$root" .
+    """.format(root = shell.quote(root.path))]
 
     if init:
         cmds.append("""
