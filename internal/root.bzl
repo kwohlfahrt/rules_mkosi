@@ -17,9 +17,9 @@ def _dnf_root_impl(ctx):
     args.add(root)
     args.add("--out", out)
     args.add("--release", release)
-    args.add_all("--module", ctx.attr.modules)
-    args.add_all("--firmware", ctx.attr.firmwares)
-    args.add_all("--extra", ctx.files.extras)
+    args.add_all(ctx.attr.modules, before_each = "--module")
+    args.add_all(ctx.attr.firmwares, before_each = "--firmware")
+    args.add_all(ctx.files.extras, before_each = "--extra")
 
     ctx.actions.run(
         mnemonic = "MkosiFinishRoot",
