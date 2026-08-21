@@ -17,6 +17,8 @@ def _dnf_root_impl(ctx):
     args.add(root)
     args.add("--out", out)
     args.add("--release", release)
+    args.add_all("--module", ctx.attr.modules)
+    args.add_all("--firmware", ctx.attr.firmwares)
     args.add_all("--extra", ctx.files.extras)
 
     ctx.actions.run(
@@ -40,6 +42,8 @@ dnf_root = rule(
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "extras": attr.label_list(allow_files = [".tar"]),
+        "modules": attr.string_list(default = ["*"]),
+        "firmwares": attr.string_list(default = ["*"]),
         "_finish_script": attr.label(
             default = ":finish_root.sh",
             allow_single_file = True,
@@ -50,11 +54,15 @@ dnf_root = rule(
 
 def _root_impl(name, visibility, **kwargs):
     extras = kwargs.pop("extras")
+    modules = kwargs.pop("modules")
+    firmwares = kwargs.pop("firmwares")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
         visibility = visibility,
         extras = extras,
+        modules = modules,
+        firmwares = firmwares,
         **kwargs
     )
 

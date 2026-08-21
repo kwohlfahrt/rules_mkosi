@@ -71,10 +71,14 @@ cpio_archive = rule(
 
 def _initrd_impl(name, visibility, **kwargs):
     extras = kwargs.pop("extras")
+    modules = kwargs.pop("modules")
+    firmwares = kwargs.pop("firmwares")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
         extras = extras,
+        modules = modules,
+        firmwares = firmwares,
         **kwargs
     )
     cpio_archive(
