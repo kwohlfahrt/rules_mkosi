@@ -1,61 +1,33 @@
 """Rules for finalizing and building an image."""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
-def finish_root(ctx, out, *, release, extras, root):
-    tc = ctx.toolchains["//toolchain:mkosi"]
-    cmd = """
-        set -eu
-
-        root=$(mktemp -d)
-        tar -xf {root} -C "$root"
-
-        mkdir -p "$root"/usr/local/lib/tmpfiles.d
-        echo "f /etc/security/namespace.conf - - - -" > "$root"/usr/local/lib/tmpfiles.d/user.conf
-        echo "f /etc/authselect/authselect.conf - - - - local" >> "$root"/usr/local/lib/tmpfiles.d/user.conf
-
-        mkdir -p "$root"/usr/lib/credstore/
-        echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
-        echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
-
-        systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
-
-        for extra in {extras}; do
-            tar -xf "$extra" -C "$root"
-        done
-
-        tar -cf {out} -C "$root" .
-        cp "$root"/usr/lib/os-release {release}
-    """.format(
-        root = shell.quote(root.path),
-        out = shell.quote(out.path),
-        release = shell.quote(release.path),
-        extras = " ".join([shell.quote(extra.path) for extra in extras]),
-    )
-    ctx.actions.run(
-        mnemonic = "MkosiFinishRoot",
-        executable = tc.sandbox,
-        arguments = ["bash", "-c", cmd],
-        outputs = [out, release],
-        inputs = [root] + extras,
-        tools = tc.files,
-    )
-
 def _dnf_root_impl(ctx):
+    tc = ctx.toolchains["//toolchain:mkosi"]
+
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(ctx, root, rpms = ctx.files.rpms)
+
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
-    finish_root(
-        ctx,
-        out,
-        root = root,
-        extras = ctx.files.extra,
-        release = release,
+
+    args = ctx.actions.args()
+    args.add(root)
+    args.add("--out", out)
+    args.add("--release", release)
+    args.add_all("--extra", ctx.files.extra)
+
+    ctx.actions.run(
+        mnemonic = "MkosiFinishRoot",
+        executable = tc.sandbox,
+        arguments = [ctx.file._finish_script.path, args],
+        outputs = [out, release],
+        inputs = [root, ctx.file._finish_script] + ctx.files.extra,
+        tools = tc.files,
     )
+
     return [
         DefaultInfo(files = depset([out])),
         RootInfo(os_release = release),
@@ -68,6 +40,10 @@ dnf_root = rule(
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "extra": attr.label_list(allow_files = [".tar"]),
+        "_finish_script": attr.label(
+            default = ":finish_root.sh",
+            allow_single_file = True,
+        ),
     },
     toolchains = ["//toolchain:mkosi"],
 )

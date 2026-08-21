@@ -2,6 +2,7 @@
 exports_files([
     "dnf/dnf.conf",
     "link-sysext@.service",
+    "finish_root.sh",
 ])
 
 filegroup(
