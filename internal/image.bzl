@@ -5,7 +5,7 @@ load("//:providers.bzl", "ImageInfo")
 load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "uki")
 
-def repart(ctx, out, hashes, *, root, repart_d, extras, uki = None, base = None, sector_size = None):
+def repart(ctx, out, partitions, hashes, *, root, repart_d, extras, uki = None, base = None, sector_size = None):
     """Assemble a root filesystem into a disk image"""
 
     inputs = [root] + repart_d
@@ -57,9 +57,12 @@ def repart(ctx, out, hashes, *, root, repart_d, extras, uki = None, base = None,
         systemd-repart --empty={empty} --size=auto --dry-run=no \\
             --offline=yes --discard=yes --no-pager --json=pretty \\
             {args} --copy-source="$root" \\
-            {defer} {out} > {hashes}
+            {defer} --split=yes {out} > {hashes}
+
+        mv -t {partitions} "$(dirname {out})/$(basename {out} .raw)".*.raw
     """.format(
         out = shell.quote(out.path),
+        partitions = shell.quote(partitions.path),
         empty = empty,
         hashes = shell.quote(hashes.path),
         defer = defer,
@@ -69,7 +72,7 @@ def repart(ctx, out, hashes, *, root, repart_d, extras, uki = None, base = None,
         mnemonic = "MkosiRepart",
         executable = tc.sandbox,
         arguments = ["bash", "-c", "\n".join(cmds)],
-        outputs = [out, hashes],
+        outputs = [out, hashes, partitions],
         inputs = inputs,
         tools = tc.files,
     )
@@ -77,9 +80,11 @@ def repart(ctx, out, hashes, *, root, repart_d, extras, uki = None, base = None,
 def _partitions_impl(ctx):
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
+    partitions = ctx.actions.declare_directory(ctx.label.name)
     repart(
         ctx,
         img,
+        partitions,
         hashes,
         uki = ctx.file.uki,
         root = ctx.file.root,
@@ -90,7 +95,12 @@ def _partitions_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([img])),
-        ImageInfo(hashes = hashes, bootable = ctx.file.uki != None, sector_size = ctx.attr.sector_size),
+        ImageInfo(
+            hashes = hashes,
+            bootable = ctx.file.uki != None,
+            partitions = partitions,
+            sector_size = ctx.attr.sector_size,
+        ),
     ]
 
 partitions = rule(
