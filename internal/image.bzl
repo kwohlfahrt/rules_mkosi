@@ -37,7 +37,12 @@ def repart(ctx, out, partitions, hashes, *, root, repart_d, extras, uki = None, 
             # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
             SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \\
                 --install-source=image --variables=no --random-seed=no
-        """.format(uki = shell.quote(uki.path)))
+
+            cp -t {partitions} "$efi"
+        """.format(
+            uki = shell.quote(uki.path),
+            partitions = shell.quote(partitions.path),
+        ))
         defer = ""
     else:
         defer = "--defer-partitions=esp"
