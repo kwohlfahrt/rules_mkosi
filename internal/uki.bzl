@@ -4,61 +4,32 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo", "KernelInfo")
 load(":initrd.bzl", "cpio_archive")
 
-def extract_modules(ctx, image, *, stub, modules, version, root):
-    tc = ctx.toolchains["//toolchain:mkosi"]
-    cmd = """
-        set -eu
-
-        tar -tf {root} \\
-            | grep -x -E "./usr/lib/(modules|firmware|systemd/boot/efi)/" \\
-            | tar -xf {root} -T -
-
-        mapfile -t STUBS < <(find ./usr/lib/systemd/boot/efi -name "linux*.efi.stub")
-        if [[ ${{#STUBS[@]}} -ne 1 ]]; then
-            echo "Expected exactly one EFI stub, found ${{STUBS[@]}}" >&2
-            exit 1
-        fi
-
-        mv "${{STUBS[0]}}" {stub}
-        rm -r ./usr/lib/systemd
-
-        mapfile -t KERNELS < <(find ./usr/lib/modules/ -name "vmlinuz")
-        if [[ ${{#KERNELS[@]}} != 1 ]]; then
-            echo "Expected exactly one kernel, found ${{#KERNELS[@]}}" >&2
-            exit 1
-        fi
-        basename "$(dirname "${{KERNELS[0]}}")" > {version}
-
-        mv "${{KERNELS[0]}}" {image}
-        tar -cf {modules} ./usr
-    """.format(
-        root = shell.quote(root.path),
-        image = shell.quote(image.path),
-        stub = shell.quote(stub.path),
-        modules = shell.quote(modules.path),
-        version = shell.quote(version.path),
-    )
-    ctx.actions.run(
-        mnemonic = "MkosiExtractKernel",
-        executable = tc.sandbox,
-        arguments = ["bash", "-c", cmd],
-        outputs = [image, version, stub, modules],
-        inputs = [root],
-        tools = tc.files,
-    )
-
 def _kernel_impl(ctx):
+    tc = ctx.toolchains["//toolchain:mkosi"]
     image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
     version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
     stub = ctx.actions.declare_file("{name}.efi.stub".format(name = ctx.label.name))
     modules = ctx.actions.declare_file("{name}.modules.tar".format(name = ctx.label.name))
-    extract_modules(
-        ctx,
-        image,
-        modules = modules,
-        stub = stub,
-        version = version,
-        root = ctx.file.root,
+
+    args = ctx.actions.args()
+    args.add(ctx.file.root)
+    args.add("--image", image)
+    args.add("--version", version)
+    args.add("--stub", stub)
+    args.add("--modules", modules)
+    args.add_all(ctx.attr.modules, before_each = "--module")
+    args.add_all(ctx.attr.firmwares, before_each = "--firmware")
+
+    ctx.actions.run(
+        mnemonic = "MkosiExtractKernel",
+        executable = tc.sandbox,
+        arguments = [ctx.file._extract_script.path, args],
+        outputs = [image, version, stub, modules],
+        inputs = [ctx.file.root, ctx.file._extract_script, ctx.file._filter_script],
+        tools = tc.files,
+        env = {
+            "FILTER_SCRIPT": ctx.file._filter_script.path,
+        },
     )
     return [
         DefaultInfo(files = depset([modules])),
@@ -69,6 +40,16 @@ kernel = rule(
     implementation = _kernel_impl,
     attrs = {
         "root": attr.label(allow_single_file = [".tar"]),
+        "modules": attr.string_list(default = ["*"]),
+        "firmwares": attr.string_list(default = ["*"]),
+        "_extract_script": attr.label(
+            default = ":extract_modules.sh",
+            allow_single_file = [".sh"],
+        ),
+        "_filter_script": attr.label(
+            default = ":filter_modules.sh",
+            allow_single_file = [".sh"],
+        ),
     },
     toolchains = ["//toolchain:mkosi"],
 )
@@ -142,11 +123,13 @@ ukify = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _uki_impl(name, visibility, root, **kwargs):
+def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
     initrds = kwargs.pop("initrds", [])
     kernel(
         name = name + "_kernel",
         root = root,
+        modules = modules,
+        firmwares = firmwares,
     )
     cpio_archive(
         name = name + "_modules",
@@ -166,6 +149,8 @@ uki = macro(
     inherit_attrs = ukify,
     attrs = {
         "root": attr.label(allow_single_file = [".tar"]),
+        "modules": attr.string_list(default = ["*"]),
+        "firmwares": attr.string_list(default = ["*"]),
         "kernel": None,
     },
 )

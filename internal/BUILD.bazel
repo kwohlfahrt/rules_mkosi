@@ -4,6 +4,7 @@ exports_files([
     "link-sysext@.service",
     "finish_root.sh",
     "filter_modules.sh",
+    "extract_modules.sh",
 ])
 
 filegroup(

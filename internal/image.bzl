@@ -124,7 +124,7 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, sysexts, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
     if extras == None:
         extras = []
@@ -142,6 +142,8 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, **kwargs):
         initrds = initrds,
         image = name + "_base",
         cmdline = cmdline,
+        modules = uki_modules,
+        firmwares = uki_firmwares,
     )
     partitions(
         name = name,
@@ -161,5 +163,7 @@ image = macro(
         "initrds": attr.label_list(allow_files = [".img"]),
         "sysexts": attr.label_list(allow_files = [".raw"]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
+        "uki_modules": attr.string_list(default = ["*"]),
+        "uki_firmwares": attr.string_list(default = ["*"]),
     },
 )
