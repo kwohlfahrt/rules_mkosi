@@ -2,37 +2,35 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo", "KernelInfo")
-load(":initrd.bzl", "build_initrd")
+load(":initrd.bzl", "cpio_archive")
 
-def extract_kernel(ctx, image, *, stub, modules, version, root):
+def extract_modules(ctx, image, *, stub, modules, version, root):
     tc = ctx.toolchains["//toolchain:mkosi"]
     cmd = """
         set -eu
 
-        mapfile -t STUBS < <(tar -tf {root} |
-            grep '^\\./usr/lib/systemd/boot/efi/linux.*\\.efi\\.stub$')
+        tar -tf {root} \\
+            | grep -x -E "./usr/lib/(modules|firmware|systemd/boot/efi)/" \\
+            | tar -xf {root} -T -
+
+        mapfile -t STUBS < <(find ./usr/lib/systemd/boot/efi -name "linux*.efi.stub")
         if [[ ${{#STUBS[@]}} -ne 1 ]]; then
             echo "Expected exactly one EFI stub, found ${{STUBS[@]}}" >&2
             exit 1
         fi
 
-        tar -xf {root} -O "${{STUBS[0]}}" > {stub}
+        mv "${{STUBS[0]}}" {stub}
+        rm -r ./usr/lib/systemd
 
-        mapfile -t VERSIONS < <(tar -tf {root} |
-            sed -nE 's#^(\\./)?usr/lib/modules/([^/]+)/vmlinuz$#\\2#p')
-        if [[ ${{#VERSIONS[@]}} != 1 ]]; then
+        mapfile -t KERNELS < <(find ./usr/lib/modules/ -name "vmlinuz")
+        if [[ ${{#KERNELS[@]}} != 1 ]]; then
             echo "Expected exactly one kernel, found ${{#KERNELS[@]}}" >&2
             exit 1
         fi
+        basename "$(dirname "${{KERNELS[0]}}")" > {version}
 
-        echo "${{VERSIONS[0]}}" > {version}
-
-        MODULES=./usr/lib/modules/${{VERSIONS[0]}}/
-        tar -xf {root} "$MODULES"
-        find "$MODULES" -xtype l -delete
-
-        mv "$MODULES"/vmlinuz {image}
-        mv ./usr {modules}/usr
+        mv "${{KERNELS[0]}}" {image}
+        tar -cf {modules} ./usr
     """.format(
         root = shell.quote(root.path),
         image = shell.quote(image.path),
@@ -53,8 +51,8 @@ def _kernel_impl(ctx):
     image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
     version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
     stub = ctx.actions.declare_file("{name}.efi.stub".format(name = ctx.label.name))
-    modules = ctx.actions.declare_directory("{name}.modules".format(name = ctx.label.name))
-    extract_kernel(
+    modules = ctx.actions.declare_file("{name}.modules.tar".format(name = ctx.label.name))
+    extract_modules(
         ctx,
         image,
         modules = modules,
@@ -63,7 +61,7 @@ def _kernel_impl(ctx):
         root = ctx.file.root,
     )
     return [
-        DefaultInfo(files = depset([image, version])),
+        DefaultInfo(files = depset([modules])),
         KernelInfo(image = image, version = version, modules = modules, stub = stub),
     ]
 
@@ -121,20 +119,13 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
 
 def _ukify_impl(ctx):
     kernel = ctx.attr.kernel[KernelInfo]
-    modules = ctx.actions.declare_file("{name}-modules.img".format(name = ctx.label.name))
-    build_initrd(
-        ctx,
-        modules,
-        root = kernel.modules,
-        init = False,
-    )
     image = ctx.attr.image[ImageInfo]
     out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
     run_ukify(
         ctx,
         out,
         kernel = kernel,
-        initrds = ctx.files.initrds + [modules],
+        initrds = ctx.files.initrds,
         cmdline = ctx.attr.cmdline,
         hashes = image.hashes,
     )
@@ -152,14 +143,21 @@ ukify = rule(
 )
 
 def _uki_impl(name, visibility, root, **kwargs):
+    initrds = kwargs.pop("initrds", [])
     kernel(
         name = name + "_kernel",
         root = root,
+    )
+    cpio_archive(
+        name = name + "_modules",
+        root = name + "_kernel",
+        init = False,
     )
     ukify(
         name = name,
         visibility = visibility,
         kernel = ":" + name + "_kernel",
+        initrds = initrds + [":{name}_modules".format(name = name)],
         **kwargs
     )
 

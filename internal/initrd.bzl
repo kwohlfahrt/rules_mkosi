@@ -15,14 +15,12 @@ def build_initrd(ctx, out, *, root, init = False):
     """
 
     tc = ctx.toolchains["//toolchain:mkosi"]
-    cmds = ["set -eu"]
-    if root.is_directory:
-        cmds.append("root={root}".format(root = shell.quote(root.path)))
-    else:
-        cmds.append("""
-            root=$(mktemp -d)
-            tar -xf {root} -C "$root" .
-        """.format(root = shell.quote(root.path)))
+    cmds = ["""
+        set -eu
+
+        root=$(mktemp -d)
+        tar -xf {root} -C "$root" .
+    """.format(root = shell.quote(root.path))]
 
     if init:
         cmds.append("""
@@ -70,11 +68,15 @@ cpio_archive = rule(
 )
 
 def _initrd_impl(name, visibility, **kwargs):
-    extra = kwargs.pop("extra")
+    extras = kwargs.pop("extras")
+    modules = kwargs.pop("modules")
+    firmwares = kwargs.pop("firmwares")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
-        extra = extra,
+        extras = extras,
+        modules = modules,
+        firmwares = firmwares,
         **kwargs
     )
     cpio_archive(
