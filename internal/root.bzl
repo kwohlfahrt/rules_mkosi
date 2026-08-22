@@ -26,8 +26,11 @@ def _dnf_root_impl(ctx):
         executable = tc.sandbox,
         arguments = [ctx.file._finish_script.path, args],
         outputs = [out, release],
-        inputs = [root, ctx.file._finish_script] + ctx.files.extras,
+        inputs = [root, ctx.file._finish_script, ctx.file._filter_script] + ctx.files.extras,
         tools = tc.files,
+        env = {
+            "FILTER_SCRIPT": ctx.file._filter_script.path,
+        },
     )
 
     return [
@@ -46,7 +49,11 @@ dnf_root = rule(
         "firmwares": attr.string_list(default = ["*"]),
         "_finish_script": attr.label(
             default = ":finish_root.sh",
-            allow_single_file = True,
+            allow_single_file = [".sh"],
+        ),
+        "_filter_script": attr.label(
+            default = ":filter_modules.sh",
+            allow_single_file = [".sh"],
         ),
     },
     toolchains = ["//toolchain:mkosi"],
