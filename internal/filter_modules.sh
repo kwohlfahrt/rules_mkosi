@@ -3,6 +3,23 @@
 set -eu
 shopt -s nullglob
 
+module_strip() {
+    local path=$1
+    path=${path%.xz}
+    path=${path%.zst}
+    path=${path%.gz}
+    path=${path%.ko}
+    echo "$path"
+}
+
+firmware_strip() {
+    local path=$1
+    path=${path%.xz}
+    path=${path%.zst}
+    echo "$path"
+}
+
+ARGS=()
 MODULES=()
 FIRMWARES=()
 while [[ $# -gt 0 ]]; do
@@ -26,9 +43,10 @@ for modules_dir in "$ROOT"/usr/lib/modules/*; do
 
     declare -A keep=()
     while IFS=: read -r mod mod_deps; do
+        base=$(module_strip "$mod")
         for pattern in "${MODULES[@]}"; do
             # shellcheck disable=SC2053  # unquoted RHS: glob matching intended
-            if [[ $mod == $pattern ]]; then
+            if [[ "$base" == $pattern ]]; then
                 keep[$mod]=1
                 for dep in $mod_deps; do
                     keep[$dep]=1
@@ -40,10 +58,7 @@ for modules_dir in "$ROOT"/usr/lib/modules/*; do
 
     if [[ ${#keep[@]} -gt 0 ]]; then
         while IFS= read -r fw; do
-            # Declarations name the uncompressed file; on disk it may be compressed
             module_fw[$fw]=1
-            module_fw[$fw.xz]=1
-            module_fw[$fw.zst]=1
         done < <(printf '%s\0' "${!keep[@]}" |
             sed -z "s#^#$modules_dir/#" |
             xargs -0 modinfo -F firmware)
@@ -64,12 +79,16 @@ if [[ -d $fw_dir ]]; then
     declare -A fw_keep=()
     for rel in "${fw_files[@]}"; do
         kept=
-        if [[ -v module_fw[$rel] ]]; then
+        base="$(firmware_strip "$rel")"
+        if [[ -v module_fw[$base] ]]; then
             kept=1
         else
             for pattern in "${FIRMWARES[@]}"; do
                 # shellcheck disable=SC2053  # unquoted RHS: glob matching intended
-                if [[ $rel == $pattern ]]; then kept=1; break; fi
+                if [[ "$base" == $pattern ]]; then
+                    kept=1
+                    break
+                fi
             done
         fi
         [[ -n $kept ]] || continue
