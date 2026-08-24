@@ -1,5 +1,6 @@
 """Rules for assembling image files"""
 
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "ImageInfo")
@@ -60,7 +61,7 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, uki_name, **kwargs):
     extras = kwargs.pop("extras", None)
     if extras == None:
         extras = []
@@ -75,6 +76,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
     uki(
         name = name + "_uki",
         visibility = visibility,
+        uki_name = uki_name,
         root = kwargs["root"],
         initrds = initrds,
         image = ":" + name + "_base",
@@ -82,12 +84,11 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         modules = uki_modules,
         firmwares = uki_firmwares,
     )
-
     tar(
         name = name + "_ukis",
         srcs = [":" + name + "_uki"],
         mutate = mutate(
-            strip_prefix = native.package_name(),
+            strip_prefix = paths.join(native.package_name(), name + "_uki"),
             package_dir = "/efi/EFI/Linux",
         ),
     )
@@ -111,5 +112,6 @@ image = macro(
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "uki_modules": attr.string_list(default = ["*"]),
         "uki_firmwares": attr.string_list(default = ["*"]),
+        "uki_name": attr.string(default = "boot"),
     },
 )

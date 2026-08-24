@@ -101,7 +101,10 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
 def _ukify_impl(ctx):
     kernel = ctx.attr.kernel[KernelInfo]
     image = ctx.attr.image[ImageInfo]
-    out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
+    out = ctx.actions.declare_file("{name}/{uki_name}.efi".format(
+        name = ctx.label.name,
+        uki_name = ctx.attr.uki_name,
+    ))
     run_ukify(
         ctx,
         out,
@@ -119,6 +122,7 @@ ukify = rule(
         "kernel": attr.label(providers = [KernelInfo]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "image": attr.label(providers = [ImageInfo]),
+        "uki_name": attr.string(default = "boot"),
     },
     toolchains = ["//toolchain:mkosi"],
 )
