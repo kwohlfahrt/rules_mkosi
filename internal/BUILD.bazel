@@ -5,6 +5,7 @@ exports_files([
     "finish_root.sh",
     "filter_modules.sh",
     "extract_modules.sh",
+    "repart.sh",
 ])
 
 filegroup(

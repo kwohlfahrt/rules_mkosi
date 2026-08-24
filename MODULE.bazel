@@ -3,6 +3,7 @@ module(name = "rules_mkosi")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "tar.bzl", version = "0.10.8")
 
 register_toolchains("//toolchain:linux_aarch64")
 
@@ -15,7 +16,6 @@ use_repo(dnf_tools, "dnf_tools")
 
 # dev dependencies for ./tests directory
 
-bazel_dep(name = "tar.bzl", version = "0.10.8", dev_dependency = True)
 bazel_dep(name = "bazelrc-preset.bzl", version = "1.9.2", dev_dependency = True)
 
 register_execution_platforms(

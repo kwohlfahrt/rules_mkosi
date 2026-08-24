@@ -1,8 +1,6 @@
 #!/usr/bin/bash
 
 set -eu
-# An unmatched glob (e.g. usr/lib/modules/* on a kernel-less root) should
-# iterate zero times, not once with the literal pattern
 shopt -s nullglob
 
 ARGS=()

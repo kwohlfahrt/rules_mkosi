@@ -20,7 +20,6 @@ RootInfo = provider(
 ImageInfo = provider(
     doc = "Assembled image info",
     fields = {
-        "bootable": "Whether the image contains an EFI",
         "hashes": "File containing the partition hashes",
         "partitions": "Directory containing the split partitions",
         "sector_size": "Disk image sector size",
