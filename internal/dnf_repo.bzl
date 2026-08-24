@@ -36,7 +36,11 @@ def _resolve_metalink(module_ctx, metalink, architectures):
     baseurls["noarch"] = baseurls.values()[0]
     return baseurls
 
-def _locations(repo, package, version, architecture, mirrors):
+# Koji keeps every build indefinitely, unlike the mirrors, which drop packages
+# once they are superseded by an update.
+_KOJI_URL = "https://kojipkgs.fedoraproject.org/packages"
+
+def _locations(repo, package, version, architecture, mirrors, srpm, signing_key):
     # TODO: Resolve at lockfile creation time
     base = "Packages/{char}/{name}-{version}.{arch}.rpm".format(
         char = package[0].lower(),
@@ -45,7 +49,26 @@ def _locations(repo, package, version, architecture, mirrors):
         arch = architecture,
     )
     mirror_id = "{repo}_{arch}".format(repo = repo, arch = architecture)
-    return [mirror + base for mirror in mirrors[mirror_id]]
+    urls = [mirror + base for mirror in mirrors[mirror_id]]
+
+    if signing_key and srpm:
+        src_name, src_version, src_release = srpm.removesuffix(".src").rsplit("-", 2)
+        urls.append("/".join([
+            _KOJI_URL,
+            src_name,
+            src_version,
+            src_release,
+            "data",
+            "signed",
+            signing_key.lower()[-8:],
+            architecture,
+            "{name}-{version}.{arch}.rpm".format(
+                name = package,
+                version = version,
+                arch = architecture,
+            ),
+        ]))
+    return urls
 
 def _dnf_repo_impl(repository_ctx):
     mirrors = repository_ctx.attr.mirrors
@@ -58,6 +81,12 @@ def _dnf_repo_impl(repository_ctx):
     repository_ctx.file("lock.json", json.encode(manifest))
     lines.append('exports_files(["lock.json"])')
 
+    signing_keys = {
+        repo["id"]: repo["signing_key"]
+        for repo in manifest["data"]["repositories"]
+        if "signing_key" in repo
+    }
+
     fetches = []
     package_versions = {}
     for arch, pkgs in manifest["data"]["packages"].items():
@@ -65,7 +94,15 @@ def _dnf_repo_impl(repository_ctx):
             # Strip leading epoch
             version = pkg["evr"].split(":", maxsplit = 1)[-1]
             fetches.append(repository_ctx.download(
-                url = _locations(pkg["repo_id"], pkg["name"], version, arch, mirrors),
+                url = _locations(
+                    pkg["repo_id"],
+                    pkg["name"],
+                    version,
+                    arch,
+                    mirrors,
+                    pkg.get("srpm", None),
+                    signing_keys.get(pkg["repo_id"], None),
+                ),
                 output = "{arch}/{pkg}-{version}.{arch}.rpm".format(
                     arch = arch,
                     pkg = pkg["name"],

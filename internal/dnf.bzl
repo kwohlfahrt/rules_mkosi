@@ -45,7 +45,7 @@ def dnf_install(ctx, out, *, rpms):
         tools = tc.files,
     )
 
-def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
+def dnf_resolve(ctx, out, *, pkgs, release, config, repos, signing_keys = {}, baseroot = None):
     """Resolve DNF packages."""
     tc = ctx.toolchains["//toolchain:mkosi"]
     repo_dirs = set([paths.dirname(r.path) for r in repos])
@@ -77,6 +77,35 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, baseroot = None):
         conf = shell.quote(config.path),
         repos = ",".join([shell.quote(p) for p in repo_dirs]),
     ))
+
+    # The manifest format supports an srpm field, but `dnf manifest new` does
+    # not emit it; resolve it here so fetches can fall back to Koji, which
+    # keeps packages that have been garbage-collected from the mirrors.
+    cmds.append("""
+        readarray -t nevras < <(
+            yq '.data.packages | to_entries[] | .key as $arch | .value[] | .name + "-" + .evr + "." + $arch' < "$manifest"
+        )
+        srpms=$(mktemp)
+        dnf repoquery --installroot="$root" --config={conf} --setopt=reposdir={repos} \\
+            --queryformat '"%{{name}}": "%{{sourcerpm}}"\\n' "${{nevras[@]}}" > "$srpms"
+        srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
+            .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))
+        )' "$manifest"
+    """.format(
+        conf = shell.quote(config.path),
+        repos = ",".join([shell.quote(p) for p in repo_dirs]),
+    ))
+
+    # Record each repository's signing key, so fetches can locate the signed
+    # copies on Koji.
+    if signing_keys:
+        cmds.append("""
+            keys={keys} yq -i 'env(keys) as $keys | .data.repositories[] |= (
+                .id as $id | .signing_key = ($keys.[$id] // "")
+            )' "$manifest"
+        """.format(
+            keys = shell.quote(json.encode(signing_keys)),
+        ))
 
     if baseroot != None:
         cmds.append("""
@@ -134,6 +163,7 @@ def _dnf_lockfile_impl(ctx):
         release = ctx.attr.release,
         config = ctx.file._dnf_conf,
         repos = ctx.files._repos,
+        signing_keys = ctx.attr.signing_keys,
         baseroot = ctx.file.baseroot,
     )
     return [
@@ -145,6 +175,12 @@ dnf_lockfile = rule(
     attrs = {
         "pkgs": attr.string_list(),
         "release": attr.string(default = "44"),
+        # Repo id -> key fingerprint, used to generate Koji URLs. Must match the
+        # release; see https://fedoraproject.org/security for the current keys.
+        "signing_keys": attr.string_dict(default = {
+            "fedora": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+            "updates": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+        }),
         "baseroot": attr.label(allow_single_file = [".tar"]),
         "_dnf_conf": attr.label(
             default = "dnf/dnf.conf",
