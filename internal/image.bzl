@@ -38,6 +38,7 @@ def _partitions_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([img])),
+        OutputGroupInfo(partitions = depset([partitions])),
         ImageInfo(
             hashes = hashes,
             partitions = partitions,
