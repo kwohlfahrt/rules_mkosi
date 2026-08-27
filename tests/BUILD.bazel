@@ -46,6 +46,17 @@ image(
 root(
     name = "root",
     extras = [":test_services"],
+    firmwares = [],
+    modules = [
+        "kernel/drivers/net/virtio_net",
+        "kernel/drivers/misc/pvpanic/pvpanic-pci",
+        "kernel/fs/fat/vfat",
+        "kernel/drivers/md/dm-verity",
+        "kernel/fs/erofs/erofs",
+        "kernel/drivers/block/loop",
+        "kernel/fs/overlayfs/overlay",
+        "kernel/net/netfilter/nf_tables",  # TODO: move this to the k8s sysext
+    ],
     pkgs = [
         "systemd",
         "systemd-boot",
