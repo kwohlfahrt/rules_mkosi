@@ -5,10 +5,48 @@ load(":dnf.bzl", "dnf_install", "locked_rpms")
 
 def _dnf_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+    tar_tc = ctx.exec_groups["tar"].toolchains["@tar.bzl//tar/toolchain:type"]
 
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
     dnf_install(ctx, root, rpms = ctx.files.rpms)
+
+    modules = ctx.actions.declare_file("{name}_modules.tar".format(name = ctx.label.name))
+    ctx.actions.run(
+        mnemonic = "MkosiExtractModules",
+        executable = tar_tc.tarinfo.binary,
+        arguments = [
+            "-cf",
+            modules.path,
+            "--exclude=./usr/lib/modules/*/dtb",
+            "--include=./usr/lib/modules/*",
+            "--include=./usr/lib/firmware/*",
+            "@" + root.path,
+        ],
+        outputs = [modules],
+        inputs = [root],
+        tools = tar_tc.default.files,
+        exec_group = "tar",
+    )
+
+    efi = ctx.actions.declare_file("{name}.efi.stub".format(name = ctx.label.name))
+    ctx.actions.run(
+        mnemonic = "MkosiExtractEfi",
+        executable = tar_tc.tarinfo.binary,
+        arguments = [
+            "-xf",
+            root.path,
+            "-C",
+            efi.dirname,
+            "-s",
+            "|.*|{name}.efi.stub|".format(name = ctx.label.name),
+            "--include=./usr/lib/systemd/boot/efi/linux*.efi.stub",
+        ],
+        outputs = [efi],
+        inputs = [root],
+        tools = tar_tc.default.files,
+        exec_group = "tar",
+    )
 
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
@@ -35,7 +73,7 @@ def _dnf_root_impl(ctx):
 
     return [
         DefaultInfo(files = depset([out])),
-        RootInfo(os_release = release),
+        RootInfo(os_release = release, modules = modules, efi = efi),
     ]
 
 dnf_root = rule(
@@ -56,7 +94,10 @@ dnf_root = rule(
             allow_single_file = [".sh"],
         ),
     },
-    toolchains = ["//toolchain:mkosi"],
+    toolchains = ["//toolchain:mkosi", "@tar.bzl//tar/toolchain:type"],
+    exec_groups = {
+        "tar": exec_group(toolchains = ["@tar.bzl//tar/toolchain:type"]),
+    },
 )
 
 def _root_impl(name, visibility, **kwargs):

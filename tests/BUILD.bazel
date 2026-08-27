@@ -31,12 +31,25 @@ sh_binary(
     tags = ["local"],
 )
 
+modules = [
+    "kernel/drivers/net/virtio_net",
+    "kernel/drivers/misc/pvpanic/pvpanic-pci",
+    "kernel/fs/fat/vfat",
+    "kernel/drivers/md/dm-verity",
+    "kernel/fs/erofs/erofs",
+    "kernel/drivers/block/loop",
+    "kernel/fs/overlayfs/overlay",
+    "kernel/net/netfilter/nf_tables",  # TODO: move this to the k8s sysext
+]
+
 image(
     name = "image",
     cmdline = [
         "root=tmpfs",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
+    uki_modules = modules,
+    uki_firmwares = [],
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
@@ -47,16 +60,7 @@ root(
     name = "root",
     extras = [":test_services"],
     firmwares = [],
-    modules = [
-        "kernel/drivers/net/virtio_net",
-        "kernel/drivers/misc/pvpanic/pvpanic-pci",
-        "kernel/fs/fat/vfat",
-        "kernel/drivers/md/dm-verity",
-        "kernel/fs/erofs/erofs",
-        "kernel/drivers/block/loop",
-        "kernel/fs/overlayfs/overlay",
-        "kernel/net/netfilter/nf_tables",  # TODO: move this to the k8s sysext
-    ],
+    modules = modules,
     pkgs = [
         "systemd",
         "systemd-boot",
