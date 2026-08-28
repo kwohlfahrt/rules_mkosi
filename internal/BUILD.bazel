@@ -3,6 +3,7 @@ exports_files([
     "dnf/dnf.conf",
     "link-sysext@.service",
     "finish_root.sh",
+    "finish_sysext.sh",
     "filter_modules.sh",
     "extract_modules.sh",
     "repart.sh",

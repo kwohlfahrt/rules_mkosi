@@ -39,7 +39,6 @@ modules = [
     "kernel/fs/erofs/erofs",
     "kernel/drivers/block/loop",
     "kernel/fs/overlayfs/overlay",
-    "kernel/net/netfilter/nf_tables",  # TODO: move this to the k8s sysext
 ]
 
 image(
@@ -48,12 +47,12 @@ image(
         "root=tmpfs",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
-    uki_modules = modules,
-    uki_firmwares = [],
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
     sysexts = [":k8s"],
+    uki_firmwares = [],
+    uki_modules = modules,
 )
 
 root(
@@ -92,6 +91,7 @@ initrd(
 sysext(
     name = "k8s",
     baseroot = ":root",
+    modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = ["nftables"],
     rpms = "@dnf_rpms_k8s//:rpms",
 )
