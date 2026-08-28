@@ -51,7 +51,11 @@ def _sysext_root_impl(ctx):
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = {
-        "baseroot": attr.label(providers = [RootInfo]),
+        "baseroot": attr.label(
+            allow_single_file = [".tar"],
+            providers = [RootInfo],
+            mandatory = True,
+        ),
         "modules": attr.string_list(default = []),
         "firmwares": attr.string_list(default = []),
         "extras": attr.label_list(allow_files = [".tar"]),
@@ -91,9 +95,7 @@ def _sysext_impl(name, visibility, pkgs, **kwargs):
 sysext = macro(
     implementation = _sysext_impl,
     inherit_attrs = sysext_root,
-    attrs = {
-        "pkgs": attr.string_list(),
-    },
+    attrs = {"pkgs": attr.string_list()},
 )
 
 def _bundle_sysexts_impl(ctx):
