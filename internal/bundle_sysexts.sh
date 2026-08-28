@@ -6,9 +6,7 @@ SYSEXTS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT=$2; shift;;
-        --service) SERVICE=$2; shift;;
-        --depmod-service) DEPMOD_SERVICE=$2; shift;;
-        --conf) CONF=$2; shift;;
+        --extra) EXTRA=$2; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) SYSEXTS+=("$1");;
     esac
@@ -21,10 +19,7 @@ root=$(mktemp -d)
 
 mkdir -p "$root"/usr/share/extensions
 cp -t "$root"/usr/share/extensions "${SYSEXTS[@]}"
-
-mkdir -p "$root"/usr/lib/systemd/system/
-cp "$CONF" "$root"/usr/lib/systemd/sysext.conf
-cp -t "$root"/usr/lib/systemd/system/ "$SERVICE" "$DEPMOD_SERVICE"
+cp -r -t "$root" "$EXTRA"/.
 
 instances=()
 for sysext in "$root"/usr/share/extensions/*; do

@@ -101,9 +101,7 @@ def _bundle_sysexts_impl(ctx):
 
     args = ctx.actions.args()
     args.add_all(ctx.files.sysexts)
-    args.add("--service", ctx.file._service)
-    args.add("--depmod-service", ctx.file._depmod_service)
-    args.add("--conf", ctx.file._conf)
+    args.add("--extra", ctx.file._extra)
     args.add("--out", out)
 
     ctx.actions.run(
@@ -111,7 +109,7 @@ def _bundle_sysexts_impl(ctx):
         executable = ctx.file._sysext_script,
         arguments = [args],
         outputs = [out],
-        inputs = [ctx.file._service, ctx.file._conf, ctx.file._depmod_service] + ctx.files.sysexts,
+        inputs = [ctx.file._extra] + ctx.files.sysexts,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -119,18 +117,9 @@ bundle_sysexts = rule(
     implementation = _bundle_sysexts_impl,
     attrs = {
         "sysexts": attr.label_list(allow_files = [".raw"]),
-        "_service": attr.label(
-            allow_single_file = [".service"],
-            default = ":link-sysext@.service",
-        ),
-        "_depmod_service": attr.label(
-            allow_single_file = [".service"],
-            default = ":sysext-depmod.service",
-        ),
-        # NOTE: This config only works with systemd >= v259
-        "_conf": attr.label(
-            allow_single_file = [".conf"],
-            default = ":sysext.conf",
+        "_extra": attr.label(
+            allow_single_file = True,
+            default = ":sysext-extra",
         ),
         "_sysext_script": attr.label(
             default = ":bundle_sysexts.sh",

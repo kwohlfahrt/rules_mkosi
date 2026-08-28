@@ -7,9 +7,8 @@ exports_files([
     "filter_modules.sh",
     "extract_modules.sh",
     "repart.sh",
-    "sysext.conf",
-    "link-sysext@.service",
-    "sysext-depmod.service",
+    # NOTE: `sysext.conf` only works with systemd >= v259
+    "sysext-extra",
 ])
 
 filegroup(
