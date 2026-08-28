@@ -66,12 +66,12 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
     extras = kwargs.pop("extras", None)
     if extras == None:
         extras = []
-    if sysexts:
-        bundle_sysexts(
-            name = name + "_sysexts",
-            sysexts = sysexts,
-        )
-        extras = extras + [":" + name + "_sysexts"]
+
+    bundle_sysexts(
+        name = name + "_sysexts",
+        sysexts = sysexts,
+    )
+    extras = extras + [":" + name + "_sysexts"]
 
     partitions(name = name + "_base", extras = extras, **kwargs)
     uki(

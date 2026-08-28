@@ -13,7 +13,10 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-if [[ ${#SYSEXTS[@]} -lt 1 ]]; then echo "No sysexts specified" >&2; exit 1; fi
+if [[ ${#SYSEXTS[@]} -lt 1 ]]; then
+    tar -cf "$OUT" -T /dev/null
+    exit 0
+fi
 
 root=$(mktemp -d)
 
