@@ -102,6 +102,7 @@ def _bundle_sysexts_impl(ctx):
     args = ctx.actions.args()
     args.add_all(ctx.files.sysexts)
     args.add("--service", ctx.file._service)
+    args.add("--depmod-service", ctx.file._depmod_service)
     args.add("--conf", ctx.file._conf)
     args.add("--out", out)
 
@@ -110,7 +111,7 @@ def _bundle_sysexts_impl(ctx):
         executable = ctx.file._sysext_script,
         arguments = [args],
         outputs = [out],
-        inputs = [ctx.file._service, ctx.file._conf] + ctx.files.sysexts,
+        inputs = [ctx.file._service, ctx.file._conf, ctx.file._depmod_service] + ctx.files.sysexts,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -121,6 +122,10 @@ bundle_sysexts = rule(
         "_service": attr.label(
             allow_single_file = [".service"],
             default = ":link-sysext@.service",
+        ),
+        "_depmod_service": attr.label(
+            allow_single_file = [".service"],
+            default = ":sysext-depmod.service",
         ),
         # NOTE: This config only works with systemd >= v259
         "_conf": attr.label(

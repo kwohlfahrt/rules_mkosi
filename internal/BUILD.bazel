@@ -9,6 +9,7 @@ exports_files([
     "repart.sh",
     "sysext.conf",
     "link-sysext@.service",
+    "sysext-depmod.service",
 ])
 
 filegroup(
