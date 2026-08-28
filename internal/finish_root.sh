@@ -12,6 +12,8 @@ while [[ $# -gt 0 ]]; do
         --release) RELEASE=$2; shift;;
         --extra) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
+        --image-id) IMAGE_ID=$2; shift;;
+        --image-version) IMAGE_VERSION=$2; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -25,6 +27,9 @@ root=$(mktemp -d)
 for tar in "$ROOT" "${EXTRAS[@]}"; do
     tar -xf "$tar" -C "$root"
 done
+
+if [[ -v IMAGE_ID ]]; then echo "IMAGE_ID=$IMAGE_ID" >> "$root"/usr/lib/os-release; fi
+if [[ -v IMAGE_VERSION ]]; then echo "IMAGE_VERSION=$IMAGE_VERSION" >> "$root"/usr/lib/os-release; fi
 
 mkdir -p "$root"/usr/local/lib/tmpfiles.d
 cat <<EOF > "$root"/usr/local/lib/tmpfiles.d/user.conf

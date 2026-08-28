@@ -55,6 +55,10 @@ def _dnf_root_impl(ctx):
     args.add(root)
     args.add("--out", out)
     args.add("--release", release)
+    if ctx.attr.image_id:
+        args.add("--image-id", ctx.attr.image_id)
+    if ctx.attr.image_version:
+        args.add("--image-version", ctx.attr.image_version)
     args.add_all(ctx.attr.modules, before_each = "--module")
     args.add_all(ctx.attr.firmwares, before_each = "--firmware")
     args.add_all(ctx.files.extras, before_each = "--extra")
@@ -83,6 +87,8 @@ dnf_root = rule(
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "extras": attr.label_list(allow_files = [".tar"]),
+        "image_id": attr.string(),
+        "image_version": attr.string(),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
         "_install_script": attr.label(
@@ -108,6 +114,8 @@ def _root_impl(name, visibility, **kwargs):
     extras = kwargs.pop("extras")
     modules = kwargs.pop("modules")
     firmwares = kwargs.pop("firmwares")
+    image_id = kwargs.pop("image_id")
+    image_version = kwargs.pop("image_version")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
@@ -115,6 +123,8 @@ def _root_impl(name, visibility, **kwargs):
         extras = extras,
         modules = modules,
         firmwares = firmwares,
+        image_id = image_id,
+        image_version = image_version,
         **kwargs
     )
 

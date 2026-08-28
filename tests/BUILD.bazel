@@ -60,6 +60,8 @@ root(
     name = "root",
     extras = [":test_services"],
     firmwares = [],
+    image_id = "mkosi",
+    image_version = "0.1.0",
     modules = modules,
     pkgs = [
         "systemd",

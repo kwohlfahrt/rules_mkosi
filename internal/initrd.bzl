@@ -71,12 +71,16 @@ def _initrd_impl(name, visibility, **kwargs):
     extras = kwargs.pop("extras")
     modules = kwargs.pop("modules")
     firmwares = kwargs.pop("firmwares")
+    image_id = kwargs.pop("image_id")
+    image_version = kwargs.pop("image_version")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
         extras = extras,
         modules = modules,
         firmwares = firmwares,
+        image_id = image_id,
+        image_version = image_version,
         **kwargs
     )
     cpio_archive(

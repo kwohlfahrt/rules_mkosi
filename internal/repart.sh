@@ -48,7 +48,7 @@ fi
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
     --sector-size="$SECTOR_SIZE" "${DEFINITIONS[@]/#/--definitions=}" \
-    --copy-source="$root" ${defer+--defer-partitions=$defer} \
+    --root="$root" --copy-source="$root" ${defer+--defer-partitions=$defer} \
     --split=yes "$OUT" > "$HASHES"
 
 mv -t "$PARTITIONS" "$(dirname "$OUT")/$(basename "$OUT" .raw)".*.raw
