@@ -45,6 +45,7 @@ image(
     name = "image",
     cmdline = [
         "root=tmpfs",
+        "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
     initrds = [":initrd"],
