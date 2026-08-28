@@ -1,21 +1,20 @@
 """Rules for building UKIs"""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//:providers.bzl", "ImageInfo", "KernelInfo")
+load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
 
 def _kernel_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+    root = ctx.attr.root[RootInfo]
     image = ctx.actions.declare_file("{name}.vmlinuz".format(name = ctx.label.name))
     version = ctx.actions.declare_file("{name}.version".format(name = ctx.label.name))
-    stub = ctx.actions.declare_file("{name}.efi.stub".format(name = ctx.label.name))
     modules = ctx.actions.declare_file("{name}.modules.tar".format(name = ctx.label.name))
 
     args = ctx.actions.args()
-    args.add(ctx.file.root)
+    args.add(root.modules)
     args.add("--image", image)
     args.add("--version", version)
-    args.add("--stub", stub)
     args.add("--modules", modules)
     args.add_all(ctx.attr.modules, before_each = "--module")
     args.add_all(ctx.attr.firmwares, before_each = "--firmware")
@@ -24,8 +23,8 @@ def _kernel_impl(ctx):
         mnemonic = "MkosiExtractKernel",
         executable = tc.sandbox,
         arguments = [ctx.file._extract_script.path, args],
-        outputs = [image, version, stub, modules],
-        inputs = [ctx.file.root, ctx.file._extract_script, ctx.file._filter_script],
+        outputs = [image, version, modules],
+        inputs = [root.modules, ctx.file._extract_script, ctx.file._filter_script],
         tools = tc.files,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
@@ -33,13 +32,13 @@ def _kernel_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([modules])),
-        KernelInfo(image = image, version = version, modules = modules, stub = stub),
+        KernelInfo(image = image, version = version, modules = modules, stub = root.efi),
     ]
 
 kernel = rule(
     implementation = _kernel_impl,
     attrs = {
-        "root": attr.label(allow_single_file = [".tar"]),
+        "root": attr.label(providers = [RootInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
         "_extract_script": attr.label(

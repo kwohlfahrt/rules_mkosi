@@ -31,21 +31,36 @@ sh_binary(
     tags = ["local"],
 )
 
+modules = [
+    "kernel/drivers/net/virtio_net",
+    "kernel/drivers/misc/pvpanic/pvpanic-pci",
+    "kernel/fs/fat/vfat",
+    "kernel/drivers/md/dm-verity",
+    "kernel/fs/erofs/erofs",
+    "kernel/drivers/block/loop",
+    "kernel/fs/overlayfs/overlay",
+]
+
 image(
     name = "image",
     cmdline = [
         "root=tmpfs",
+        "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
     sysexts = [":k8s"],
+    uki_firmwares = [],
+    uki_modules = modules,
 )
 
 root(
     name = "root",
     extras = [":test_services"],
+    firmwares = [],
+    modules = modules,
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -77,6 +92,7 @@ initrd(
 sysext(
     name = "k8s",
     baseroot = ":root",
+    modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = ["nftables"],
     rpms = "@dnf_rpms_k8s//:rpms",
 )

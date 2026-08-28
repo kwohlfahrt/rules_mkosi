@@ -14,6 +14,8 @@ RootInfo = provider(
     doc = "Information about a filesystem root",
     fields = {
         "os_release": "The `/etc/os-release` file, for sysext compatibility",
+        "modules": "The original kernel and modules, before filtering",
+        "efi": "The EFI stub",
     },
 )
 

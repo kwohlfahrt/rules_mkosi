@@ -9,120 +9,107 @@ SYSTEMD_ARCH = select({
     "@platforms//cpu:aarch64": "arm64",
 })
 
-def finish_sysext(ctx, out, *, name, root, arch, baseinfo):
+def _sysext_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
-    cmd = """
-        set -eu
 
-        root=$(mktemp -d)
-        tar -xf {root} -C "$root" ./usr
+    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
+    dnf_install(ctx, root, rpms = ctx.files.rpms)
 
-        rm -rf "$root"/usr/lib/sysimage/rpm
-        rm -f "$root"/usr/lib/os-release
+    baseinfo = ctx.attr.baseroot[RootInfo]
+    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
 
-        ext_release="$root"/usr/lib/extension-release.d/extension-release.{name}
-        mkdir -p $(dirname "$ext_release")
-        echo ARCHITECTURE={arch} >> "$ext_release"
-        (
-            . {base_os_release}
-            echo ID=$ID
-            echo VERSION_ID=$VERSION_ID
-        ) >> "$ext_release"
+    args = ctx.actions.args()
+    args.add(root)
+    args.add("--out", out)
+    args.add("--os-release", baseinfo.os_release)
+    args.add("--arch", ctx.attr.arch)
+    args.add("--name", ctx.label.name)
+    args.add("--modules", baseinfo.modules)
+    args.add_all(ctx.files.extras, before_each = "--extra")
+    args.add_all(ctx.attr.modules, before_each = "--module")
+    args.add_all(ctx.attr.firmwares, before_each = "--firmware")
 
-        systemd-repart --offline=yes --no-pager \\
-            --make-ddi=sysext --exclude-partitions=root-verity-sig \\
-            --copy-source="$root" {out}
-    """.format(
-        root = shell.quote(root.path),
-        out = shell.quote(out.path),
-        base_os_release = shell.quote(baseinfo.os_release.path),
-        arch = arch,
-        name = name,
-    )
     ctx.actions.run(
         mnemonic = "MkosiFinishSysext",
         executable = tc.sandbox,
-        arguments = ["bash", "-c", cmd],
+        arguments = [ctx.file._sysext_script.path, args],
         outputs = [out],
-        inputs = [root, baseinfo.os_release],
+        inputs = [
+            ctx.file._sysext_script,
+            ctx.file._filter_script,
+            root,
+            baseinfo.os_release,
+            baseinfo.modules,
+        ] + ctx.files.extras,
         tools = tc.files,
+        env = {
+            "FILTER_SCRIPT": ctx.file._filter_script.path,
+        },
     )
-
-def _sysext_root_impl(ctx):
-    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, root, rpms = ctx.files.rpms)
-    baseinfo = ctx.attr.baseroot[RootInfo]
-    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    finish_sysext(
-        ctx,
-        out,
-        name = ctx.label.name,
-        root = root,
-        arch = ctx.attr.arch,
-        baseinfo = baseinfo,
-    )
-
     return [DefaultInfo(files = depset([out]))]
 
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = {
         "baseroot": attr.label(providers = [RootInfo]),
-        "pkgs": attr.string_list(),
+        "modules": attr.string_list(default = []),
+        "firmwares": attr.string_list(default = []),
+        "extras": attr.label_list(allow_files = [".tar"]),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "arch": attr.string(),
+        "_sysext_script": attr.label(
+            default = ":finish_sysext.sh",
+            allow_single_file = [".sh"],
+        ),
+        "_filter_script": attr.label(
+            default = ":filter_modules.sh",
+            allow_single_file = [".sh"],
+        ),
     },
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _sysext_impl(name, visibility, **kwargs):
+def _sysext_impl(name, visibility, pkgs, **kwargs):
     arch = kwargs.pop("arch", None) or SYSTEMD_ARCH
-    locked_rpms(name = name + ".lock", **kwargs)
+    modules = kwargs.pop("modules", [])
+    firmwares = kwargs.pop("firmwares", [])
+    extras = kwargs.pop("extras", [])
+
+    locked_rpms(name = name + ".lock", pkgs = pkgs, **kwargs)
 
     # TODO: Test compatibility between base + overlay RPMs
     sysext_root(
         name = name,
         visibility = visibility,
         arch = arch,
+        extras = extras,
+        modules = modules,
+        firmwares = firmwares,
         **kwargs
     )
 
 sysext = macro(
     implementation = _sysext_impl,
     inherit_attrs = sysext_root,
+    attrs = {
+        "pkgs": attr.string_list(),
+    },
 )
 
 def _bundle_sysexts_impl(ctx):
-    sysexts = ctx.files.sysexts
-    service = ctx.file._service
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
 
-    cmd = """
-        root=$(mktemp -d)
+    args = ctx.actions.args()
+    args.add_all(ctx.files.sysexts)
+    args.add("--extra", ctx.file._extra)
+    args.add("--out", out)
 
-        mkdir -p "$root"/usr/share/extensions
-        cp -t "$root"/usr/share/extensions {sysexts}
-
-        mkdir -p "$root"/usr/lib/systemd/system/
-        cp -t "$root"/usr/lib/systemd/system/ {service}
-
-        sysext_wants="$root"/usr/lib/systemd/system/systemd-sysext.service.wants/
-        mkdir -p "$sysext_wants"
-        for sysext in "$root"/usr/share/extensions/*; do
-            ln -s ../link-sysext@.service "$sysext_wants"/link-sysext@$(basename "$sysext" .raw).service
-        done
-
-        tar -cf {out} -C "$root" .
-    """.format(
-        sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
-        service = shell.quote(service.path),
-        out = shell.quote(out.path),
-    )
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "MkosiBundleSysexts",
-        command = cmd,
+        executable = ctx.file._sysext_script,
+        arguments = [args],
         outputs = [out],
-        inputs = sysexts + [service],
+        inputs = [ctx.file._extra] + ctx.files.sysexts,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -130,9 +117,13 @@ bundle_sysexts = rule(
     implementation = _bundle_sysexts_impl,
     attrs = {
         "sysexts": attr.label_list(allow_files = [".raw"]),
-        "_service": attr.label(
-            allow_single_file = [".service"],
-            default = ":link-sysext@.service",
+        "_extra": attr.label(
+            allow_single_file = True,
+            default = ":sysext-extra",
+        ),
+        "_sysext_script": attr.label(
+            default = ":bundle_sysexts.sh",
+            allow_single_file = [".sh"],
         ),
     },
     exec_compatible_with = ["@platforms//os:linux"],
