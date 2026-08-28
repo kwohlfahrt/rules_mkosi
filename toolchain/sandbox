@@ -2,7 +2,12 @@
 set -eu
 
 if [[ "${1:-}" != --unshared ]]; then
-    exec unshare --map-root-user --mount -- "$0" --unshared "$PWD" "$@"
+    if [[ $(id -u) -eq 0 ]]; then
+        USERMAP=("--map-users=0,0,65536" "--map-groups=0,0,65536")
+    else
+        USERMAP=("--map-root-user" "--map-auto")
+    fi
+    exec unshare "${USERMAP[@]}" --mount -- "$0" --unshared "$PWD" "$@"
 fi
 
 workdir=$2
