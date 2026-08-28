@@ -35,6 +35,7 @@ EOF
 mkdir -p "$root"/usr/lib/credstore/
 echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
 echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
+echo -n "!" > "$root"/usr/lib/credstore/passwd.hashed-password.root
 
 systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
 

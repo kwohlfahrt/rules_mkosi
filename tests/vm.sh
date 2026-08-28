@@ -15,7 +15,7 @@ EOF
 
 ARGS=(
 	-smbios
-	type=11,value=io.systemd.credential:passwd.plaintext-password.root=root
+	type=11,value=io.systemd.credential:passwd.hashed-password.root="$(openssl passwd -6 root)"
 )
 
 MODE=$1; shift
