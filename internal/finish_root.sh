@@ -22,7 +22,9 @@ if [[ ${#ARGS[@]} -gt 1 ]]; then echo "Unknown arguments:" "${ARGS[@]}" >&2; exi
 ROOT="${ARGS[0]}"
 
 root=$(mktemp -d)
-tar -xf "$ROOT" -C "$root"
+for tar in "$ROOT" "${EXTRAS[@]}"; do
+    tar -xf "$tar" -C "$root"
+done
 
 mkdir -p "$root"/usr/local/lib/tmpfiles.d
 echo "f /etc/security/namespace.conf - - - -" > "$root"/usr/local/lib/tmpfiles.d/user.conf
@@ -33,10 +35,6 @@ echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
 echo "UTC" > "$root"/usr/lib/credstore/firstboot.timezone
 
 systemd-firstboot --root="$root" --force --timezone=UTC --keymap=us
-
-for extra in "${EXTRAS[@]}"; do
-    tar -xf "$extra" -C "$root"
-done
 
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
 
