@@ -9,7 +9,7 @@ def _dnf_root_impl(ctx):
 
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, root, rpms = ctx.files.rpms)
+    dnf_install(ctx, ctx.file._install_script, root, rpms = ctx.files.rpms)
 
     modules = ctx.actions.declare_file("{name}_modules.tar".format(name = ctx.label.name))
     ctx.actions.run(
@@ -85,6 +85,10 @@ dnf_root = rule(
         "extras": attr.label_list(allow_files = [".tar"]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
+        "_install_script": attr.label(
+            default = ":dnf_install.sh",
+            allow_single_file = [".sh"],
+        ),
         "_finish_script": attr.label(
             default = ":finish_root.sh",
             allow_single_file = [".sh"],

@@ -1,6 +1,5 @@
 """Rules for building sysext images."""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
@@ -13,7 +12,7 @@ def _sysext_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
 
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, root, rpms = ctx.files.rpms)
+    dnf_install(ctx, ctx.file._install_script, root, rpms = ctx.files.rpms)
 
     baseinfo = ctx.attr.baseroot[RootInfo]
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
@@ -61,6 +60,10 @@ sysext_root = rule(
         "extras": attr.label_list(allow_files = [".tar"]),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "arch": attr.string(),
+        "_install_script": attr.label(
+            default = ":dnf_install.sh",
+            allow_single_file = [".sh"],
+        ),
         "_sysext_script": attr.label(
             default = ":finish_sysext.sh",
             allow_single_file = [".sh"],

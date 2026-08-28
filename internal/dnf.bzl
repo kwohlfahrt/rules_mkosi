@@ -5,7 +5,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RpmsInfo")
 
-def dnf_install(ctx, out, *, rpms):
+def dnf_install(ctx, script, out, *, rpms):
     """Install packages from DNF into an installroot.
 
     Install without running scripts or filetriggers. This gives us a clean
@@ -19,29 +19,16 @@ def dnf_install(ctx, out, *, rpms):
     # FWIW, mkosi just discards everything from the overlay that is also present
     # in the base.
     tc = ctx.toolchains["//toolchain:mkosi"]
-    cmd = """
-        set -eu
-        shopt -s nullglob
-
-        root=$(mktemp -d)
-        rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
-
-        [[ -e "$root"/usr/sbin ]] || ln -s bin "$root"/usr/sbin
-        for modules_dir in "$root"/usr/lib/modules/*; do
-            chroot "$root" depmod $(basename "$modules_dir")
-        done
-
-        tar -cf {out} -C "$root" .
-    """.format(out = shell.quote(out.path))
 
     args = ctx.actions.args()
+    args.add("--out", out)
     args.add_all(rpms)
     ctx.actions.run(
         mnemonic = "MkosiDnfInstall",
         executable = tc.sandbox,
-        arguments = ["bash", "-c", cmd, ctx.label.name, args],
+        arguments = [script.path, args],
         outputs = [out],
-        inputs = rpms,
+        inputs = [script] + rpms,
         tools = tc.files,
     )
 
