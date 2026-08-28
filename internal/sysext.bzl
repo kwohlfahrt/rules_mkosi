@@ -97,36 +97,20 @@ sysext = macro(
 )
 
 def _bundle_sysexts_impl(ctx):
-    sysexts = ctx.files.sysexts
-    service = ctx.file._service
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
 
-    cmd = """
-        root=$(mktemp -d)
+    args = ctx.actions.args()
+    args.add_all(ctx.files.sysexts)
+    args.add("--service", ctx.file._service)
+    args.add("--conf", ctx.file._conf)
+    args.add("--out", out)
 
-        mkdir -p "$root"/usr/share/extensions
-        cp -t "$root"/usr/share/extensions {sysexts}
-
-        mkdir -p "$root"/usr/lib/systemd/system/
-        cp -t "$root"/usr/lib/systemd/system/ {service}
-
-        sysext_wants="$root"/usr/lib/systemd/system/systemd-sysext.service.wants/
-        mkdir -p "$sysext_wants"
-        for sysext in "$root"/usr/share/extensions/*; do
-            ln -s ../link-sysext@.service "$sysext_wants"/link-sysext@$(basename "$sysext" .raw).service
-        done
-
-        tar -cf {out} -C "$root" .
-    """.format(
-        sysexts = " ".join([shell.quote(s.path) for s in sysexts]),
-        service = shell.quote(service.path),
-        out = shell.quote(out.path),
-    )
-    ctx.actions.run_shell(
+    ctx.actions.run(
         mnemonic = "MkosiBundleSysexts",
-        command = cmd,
+        executable = ctx.file._sysext_script,
+        arguments = [args],
         outputs = [out],
-        inputs = sysexts + [service],
+        inputs = [ctx.file._service, ctx.file._conf] + ctx.files.sysexts,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -137,6 +121,15 @@ bundle_sysexts = rule(
         "_service": attr.label(
             allow_single_file = [".service"],
             default = ":link-sysext@.service",
+        ),
+        # NOTE: This config only works with systemd >= v259
+        "_conf": attr.label(
+            allow_single_file = [".conf"],
+            default = ":sysext.conf",
+        ),
+        "_sysext_script": attr.label(
+            default = ":bundle_sysexts.sh",
+            allow_single_file = [".sh"],
         ),
     },
     exec_compatible_with = ["@platforms//os:linux"],

@@ -27,8 +27,10 @@ for tar in "$ROOT" "${EXTRAS[@]}"; do
 done
 
 mkdir -p "$root"/usr/local/lib/tmpfiles.d
-echo "f /etc/security/namespace.conf - - - -" > "$root"/usr/local/lib/tmpfiles.d/user.conf
-echo "f /etc/authselect/authselect.conf - - - - local" >> "$root"/usr/local/lib/tmpfiles.d/user.conf
+cat <<EOF > "$root"/usr/local/lib/tmpfiles.d/user.conf
+f /etc/security/namespace.conf - - - -
+f /etc/authselect/authselect.conf - - - - local
+EOF
 
 mkdir -p "$root"/usr/lib/credstore/
 echo "us" > "$root"/usr/lib/credstore/firstboot.keymap
