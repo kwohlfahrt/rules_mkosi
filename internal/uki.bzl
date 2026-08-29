@@ -156,16 +156,19 @@ ukify = rule(
 
 def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
     initrds = kwargs.pop("initrds", [])
+    tags = kwargs.get("tags") or []
     kernel(
         name = name + "_kernel",
         root = root,
         modules = modules,
         firmwares = firmwares,
+        tags = tags,
     )
     cpio_archive(
         name = name + "_modules",
         root = name + "_kernel",
         init = False,
+        tags = tags,
     )
     ukify(
         name = name,

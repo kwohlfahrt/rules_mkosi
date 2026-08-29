@@ -70,12 +70,14 @@ partitions = rule(
 def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
     image_name = kwargs.pop("image_name", None)
+    tags = kwargs.get("tags") or []
     if extras == None:
         extras = []
 
     bundle_sysexts(
         name = name + "_sysexts",
         sysexts = sysexts,
+        tags = tags,
     )
     extras = extras + [":" + name + "_sysexts"]
 
@@ -90,6 +92,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         cmdline = cmdline,
         modules = uki_modules,
         firmwares = uki_firmwares,
+        tags = tags,
     )
     tar(
         name = name + "_ukis",
@@ -98,6 +101,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
             strip_prefix = native.package_name(),
             package_dir = "/efi/EFI/Linux",
         ),
+        tags = tags,
     )
     extras = extras + [":" + name + "_ukis"]
 

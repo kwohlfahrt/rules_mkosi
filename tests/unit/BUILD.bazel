@@ -1,3 +1,45 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
+load("//:defs.bzl", "image")
+load("//internal:root.bzl", "dnf_root")
+load(":image_test.bzl", "image_names_test")
 load(":uki_test.bzl", "uki_test_suite")
 
+string_setting(
+    name = "image_version",
+    build_setting_default = "0.1.0",
+)
+
 uki_test_suite(name = "uki_tests")
+
+image_names_test(
+    name = "image_name_spec",
+    expected_name = "mkosi_0.1.0",
+    target_under_test = ":image",
+)
+
+image_names_test(
+    name = "image_name_nospec",
+    expected_name = "image_name",
+    target_under_test = ":image_name",
+)
+
+image(
+    name = "image_name",
+    repart_d = [],
+    root = ":root",
+)
+
+image(
+    name = "image",
+    image_name = "%M_%A",
+    repart_d = [],
+    root = ":root",
+)
+
+dnf_root(
+    name = "root",
+    os_release = {"IMAGE_ID": "mkosi"},
+    os_release_flags = {
+        "IMAGE_VERSION": ":image_version",
+    },
+)

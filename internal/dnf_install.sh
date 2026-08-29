@@ -14,9 +14,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 root=$(mktemp -d)
-rpm --install --root="$root" --nodeps --noorder --noscripts "${RPMS[@]}"
+if [[ "${#RPMS[@]}" -gt 0 ]]; then
+    rpm --install --root="$root" --nodeps --noorder --noscripts "${RPMS[@]}"
+fi
 
-[[ -e "$root"/usr/sbin ]] || ln -s bin "$root"/usr/sbin
+if [[ -e "$root"/usr/bin && ! -e "$root"/usr/sbin ]]; then
+    ln -s bin "$root"/usr/sbin
+fi
+
 for modules_dir in "$root"/usr/lib/modules/*; do
     chroot "$root" depmod $(basename "$modules_dir")
 done
