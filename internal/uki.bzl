@@ -4,6 +4,31 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
 
+_specifier_keys = {
+    "A": "IMAGE_VERSION",
+    "M": "IMAGE_ID",
+}
+
+def expand(s, attrs):
+    """Expand systemd-style specifiers."""
+
+    chunks = s.split("%")
+    out = chunks[:1]
+    was_literal = False
+    for chunk in chunks[1:]:
+        if chunk == "" and not was_literal:
+            out.append("%")
+            was_literal = True
+        elif was_literal:
+            out.append(chunk)
+            was_literal = False
+        else:
+            key = _specifier_keys[chunk[0]]
+            out.append(attrs[key])
+            out.append(chunk[1:])
+
+    return "".join(out)
+
 def _kernel_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     root = ctx.attr.root[RootInfo]
@@ -100,10 +125,12 @@ def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
 def _ukify_impl(ctx):
     kernel = ctx.attr.kernel[KernelInfo]
     image = ctx.attr.image[ImageInfo]
-    out = ctx.actions.declare_file("{name}/{uki_name}.efi".format(
-        name = ctx.label.name,
-        uki_name = ctx.attr.uki_name,
-    ))
+    if ctx.attr.uki_name != "":
+        name = expand(ctx.attr.uki_name, ctx.attr.root[RootInfo].os_release_flags)
+    else:
+        name = ctx.label.name
+
+    out = ctx.actions.declare_file("{name}.efi".format(name = name))
     run_ukify(
         ctx,
         out,
@@ -121,7 +148,8 @@ ukify = rule(
         "kernel": attr.label(providers = [KernelInfo]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "image": attr.label(providers = [ImageInfo]),
-        "uki_name": attr.string(default = "boot"),
+        "uki_name": attr.string(),
+        "root": attr.label(providers = [RootInfo]),
     },
     toolchains = ["//toolchain:mkosi"],
 )
@@ -144,6 +172,7 @@ def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
         visibility = visibility,
         kernel = ":" + name + "_kernel",
         initrds = initrds + [":{name}_modules".format(name = name)],
+        root = root,
         **kwargs
     )
 
@@ -151,7 +180,7 @@ uki = macro(
     implementation = _uki_impl,
     inherit_attrs = ukify,
     attrs = {
-        "root": attr.label(allow_single_file = [".tar"]),
+        "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
         "kernel": None,

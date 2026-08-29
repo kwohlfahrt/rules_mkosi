@@ -6,14 +6,14 @@ shopt -s nullglob
 ARGS=()
 EXTRAS=()
 FILTER_ARGS=()
+declare -A OS_RELEASE
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT=$2; shift;;
         --release) RELEASE=$2; shift;;
         --extra) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
-        --image-id) IMAGE_ID=$2; shift;;
-        --image-version) IMAGE_VERSION=$2; shift;;
+        --os-release) OS_RELEASE["$2"]=$3; shift 2;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -28,8 +28,9 @@ for tar in "$ROOT" "${EXTRAS[@]}"; do
     tar -xf "$tar" -C "$root"
 done
 
-if [[ -v IMAGE_ID ]]; then echo "IMAGE_ID=$IMAGE_ID" >> "$root"/usr/lib/os-release; fi
-if [[ -v IMAGE_VERSION ]]; then echo "IMAGE_VERSION=$IMAGE_VERSION" >> "$root"/usr/lib/os-release; fi
+for key in "${!OS_RELEASE[@]}"; do
+  echo "$key=${OS_RELEASE[$key]}" >> "$root"/usr/lib/os-release
+done
 
 mkdir -p "$root"/usr/local/lib/tmpfiles.d
 cat <<EOF > "$root"/usr/local/lib/tmpfiles.d/user.conf

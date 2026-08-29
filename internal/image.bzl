@@ -3,16 +3,20 @@
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:providers.bzl", "ImageInfo")
+load("//:providers.bzl", "ImageInfo", "RootInfo")
 load(":sysext.bzl", "bundle_sysexts")
-load(":uki.bzl", "uki")
+load(":uki.bzl", "expand", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+    if ctx.attr.image_name != "":
+        name = expand(ctx.attr.image_name, ctx.attr.root[RootInfo].os_release_flags)
+    else:
+        name = ctx.label.name
 
-    img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
-    partitions = ctx.actions.declare_directory(ctx.label.name)
+    img = ctx.actions.declare_file("{name}.raw".format(name = name))
+    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = name))
+    partitions = ctx.actions.declare_directory(name)
 
     inputs = [ctx.file.root] + ctx.files.repart_d + ctx.files.extras
     args = ctx.actions.args()
@@ -50,10 +54,11 @@ partitions = rule(
     implementation = _partitions_impl,
     attrs = {
         "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
-        "root": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo], mandatory = True),
         "base": attr.label(allow_single_file = [".raw"]),
         "extras": attr.label_list(allow_files = [".tar"]),
         "sector_size": attr.int(default = 512),
+        "image_name": attr.string(),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -62,8 +67,9 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, uki_name, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
+    image_name = kwargs.pop("image_name", None)
     if extras == None:
         extras = []
 
@@ -77,7 +83,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
     uki(
         name = name + "_uki",
         visibility = visibility,
-        uki_name = uki_name,
+        uki_name = image_name,
         root = kwargs["root"],
         initrds = initrds,
         image = ":" + name + "_base",
@@ -89,7 +95,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         name = name + "_ukis",
         srcs = [":" + name + "_uki"],
         mutate = mutate(
-            strip_prefix = paths.join(native.package_name(), name + "_uki"),
+            strip_prefix = native.package_name(),
             package_dir = "/efi/EFI/Linux",
         ),
     )
@@ -100,6 +106,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         visibility = visibility,
         base = name + "_base",
         extras = extras,
+        image_name = image_name,
         **kwargs
     )
 
@@ -113,6 +120,5 @@ image = macro(
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "uki_modules": attr.string_list(default = ["*"]),
         "uki_firmwares": attr.string_list(default = ["*"]),
-        "uki_name": attr.string(default = "boot"),
     },
 )

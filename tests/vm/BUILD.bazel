@@ -1,5 +1,4 @@
-"""Tests for mkosi rules"""
-
+load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
@@ -31,6 +30,11 @@ sh_binary(
     tags = ["local"],
 )
 
+string_setting(
+    name = "image_version",
+    build_setting_default = "0.1.0",
+)
+
 modules = [
     "kernel/drivers/net/virtio_net",
     "kernel/drivers/misc/pvpanic/pvpanic-pci",
@@ -48,6 +52,7 @@ image(
         "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
     ],
+    image_name = "%M_%A",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
@@ -60,9 +65,9 @@ root(
     name = "root",
     extras = [":test_services"],
     firmwares = [],
-    image_id = "mkosi",
-    image_version = "0.1.0",
     modules = modules,
+    os_release = {"IMAGE_ID": "mkosi"},
+    os_release_flags = {"IMAGE_VERSION": ":image_version"},
     pkgs = [
         "systemd",
         "systemd-boot",

@@ -27,14 +27,14 @@ register_execution_platforms(
 dnf = use_extension("//:extensions.bzl", "dnf", dev_dependency = True)
 dnf.lock(
     name = "dnf_rpms",
-    lockfile = "//tests:root.lock.json",
+    lockfile = "//tests/vm:root.lock.json",
 )
 dnf.lock(
     name = "dnf_rpms_initrd",
-    lockfile = "//tests:initrd.lock.json",
+    lockfile = "//tests/vm:initrd.lock.json",
 )
 dnf.lock(
     name = "dnf_rpms_k8s",
-    lockfile = "//tests:k8s.lock.json",
+    lockfile = "//tests/vm:k8s.lock.json",
 )
 use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd", "dnf_rpms_k8s")

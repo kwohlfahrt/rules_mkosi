@@ -1,5 +1,6 @@
 """Rules for finalizing and building an image."""
 
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "RootInfo", "RpmsInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
@@ -55,10 +56,12 @@ def _dnf_root_impl(ctx):
     args.add(root)
     args.add("--out", out)
     args.add("--release", release)
-    if ctx.attr.image_id:
-        args.add("--image-id", ctx.attr.image_id)
-    if ctx.attr.image_version:
-        args.add("--image-version", ctx.attr.image_version)
+    os_release_flags = ctx.attr.os_release | {
+        k: v[BuildSettingInfo].value
+        for k, v in ctx.attr.os_release_flags.items()
+    }
+    for k, v in os_release_flags.items():
+        args.add_all("--os-release", [k, v])
     args.add_all(ctx.attr.modules, before_each = "--module")
     args.add_all(ctx.attr.firmwares, before_each = "--firmware")
     args.add_all(ctx.files.extras, before_each = "--extra")
@@ -77,7 +80,12 @@ def _dnf_root_impl(ctx):
 
     return [
         DefaultInfo(files = depset([out])),
-        RootInfo(os_release = release, modules = modules, efi = efi),
+        RootInfo(
+            os_release_flags = os_release_flags,
+            os_release = release,
+            modules = modules,
+            efi = efi,
+        ),
     ]
 
 dnf_root = rule(
@@ -87,8 +95,8 @@ dnf_root = rule(
         "release": attr.string(default = "44"),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "extras": attr.label_list(allow_files = [".tar"]),
-        "image_id": attr.string(),
-        "image_version": attr.string(),
+        "os_release": attr.string_dict(),
+        "os_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
         "_install_script": attr.label(
@@ -114,8 +122,8 @@ def _root_impl(name, visibility, **kwargs):
     extras = kwargs.pop("extras")
     modules = kwargs.pop("modules")
     firmwares = kwargs.pop("firmwares")
-    image_id = kwargs.pop("image_id")
-    image_version = kwargs.pop("image_version")
+    os_release = kwargs.pop("os_release")
+    os_release_flags = kwargs.pop("os_release_flags")
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
@@ -123,8 +131,8 @@ def _root_impl(name, visibility, **kwargs):
         extras = extras,
         modules = modules,
         firmwares = firmwares,
-        image_id = image_id,
-        image_version = image_version,
+        os_release = os_release,
+        os_release_flags = os_release_flags,
         **kwargs
     )
 

@@ -1,0 +1,3 @@
+load(":uki_test.bzl", "uki_test_suite")
+
+uki_test_suite(name = "uki_tests")
