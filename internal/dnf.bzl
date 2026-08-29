@@ -212,6 +212,7 @@ def _rpms_lockfile_impl(ctx):
     rpms = ctx.attr.rpms[RpmsInfo]
 
     ctx.actions.run(
+        mnemonic = "MkosiDnfLockfile",
         executable = tc.sandbox,
         arguments = [
             "bash",

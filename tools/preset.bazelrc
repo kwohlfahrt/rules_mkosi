@@ -232,6 +232,10 @@ build:macos --strategy="MkosiDnfResolve=docker"
 # Docs: https://registry.build/flag/bazel@9.2.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container on macOS.
+build:macos --strategy="MkosiDnfLockfile=docker"
+# Docs: https://registry.build/flag/bazel@9.2.0?filter=strategy
+
+# Run this rules_mkosi action in the Fedora container on macOS.
 build:macos --strategy="MkosiExtractKernel=docker"
 # Docs: https://registry.build/flag/bazel@9.2.0?filter=strategy
 

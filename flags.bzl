@@ -6,6 +6,7 @@ MKOSI_MNEMONICS = [
     "MkosiDnfDirInstall",
     "MkosiDnfInstall",
     "MkosiDnfResolve",
+    "MkosiDnfLockfile",
     "MkosiExtractKernel",
     "MkosiFinishRoot",
     "MkosiFinishSysext",
