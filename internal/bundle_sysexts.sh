@@ -31,6 +31,7 @@ done
 mkdir -p "$root"/usr/lib/systemd/system-preset
 cat <<EOF > "$root"/usr/lib/systemd/system-preset/50-mkosi-sysext.preset
 enable sysext-depmod.service
+enable sysext-sysusers.service
 enable link-sysext@.service ${instances[@]}
 EOF
 
