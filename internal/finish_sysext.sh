@@ -37,7 +37,9 @@ mkdir -p $(dirname "$ext_release")
     . "$OS_RELEASE"
     echo ID=$ID
     echo VERSION_ID=$VERSION_ID
-    echo ARCHITECTURE="$ARCH" 
+    echo ARCHITECTURE="$ARCH"
+    # TODO: Use EXTENSION_RESTART_UNITS= in systemd >= v262
+    echo EXTENSION_RELOAD_MANAGER=1
 ) >> "$ext_release"
 
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
