@@ -28,11 +28,7 @@ instances=()
 for sysext in "$root"/usr/share/extensions/*; do
     instances+=($(basename "$sysext" .raw))
 done
-mkdir -p "$root"/usr/lib/systemd/system-preset
-cat <<EOF > "$root"/usr/lib/systemd/system-preset/50-mkosi-sysext.preset
-enable sysext-depmod.service
-enable sysext-sysusers.service
-enable link-sysext@.service ${instances[@]}
-EOF
+echo "enable link-sysext@.service ${instances[@]}" \
+    > "$root"/usr/lib/systemd/system-preset/51-link-sysexts.preset
 
 tar -cf "$OUT" -C "$root" .
