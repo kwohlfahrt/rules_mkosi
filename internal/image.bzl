@@ -24,7 +24,6 @@ def _partitions_impl(ctx):
     args.add(ctx.file.root)
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
-    args.add("--name", name)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
@@ -48,6 +47,7 @@ def _partitions_impl(ctx):
             hashes = hashes,
             partitions = partitions,
             sector_size = ctx.attr.sector_size,
+            name = name,
         ),
     ]
 

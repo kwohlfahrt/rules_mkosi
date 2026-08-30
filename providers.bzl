@@ -23,6 +23,7 @@ RootInfo = provider(
 ImageInfo = provider(
     doc = "Assembled image info",
     fields = {
+        "name": "The name the partitions should be served at",
         "hashes": "File containing the partition hashes",
         "partitions": "Directory containing the split partitions",
         "sector_size": "Disk image sector size",

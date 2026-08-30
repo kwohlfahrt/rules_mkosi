@@ -9,7 +9,6 @@ DEFINITIONS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
-        --name) NAME="$2"; shift;;
         --hashes) HASHES="$2"; shift;;
         --extra) EXTRAS+=("$2"); shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
@@ -30,7 +29,7 @@ for tar in "$ROOT" "${EXTRAS[@]}"; do
 done
 
 if [[ -v BASE ]]; then
-    install "$BASE" "$NAME".raw
+    install "$BASE" "$OUT".raw
     empty=refuse
 else
     empty=create
@@ -48,9 +47,6 @@ systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
     --sector-size="$SECTOR_SIZE" "${DEFINITIONS[@]/#/--definitions=}" \
     --root="$root" --copy-source="$root" ${defer+--defer-partitions=$defer} \
-    --split=yes "$NAME".raw > "$HASHES"
+    --split=yes "$OUT".raw > "$HASHES"
 
-if [[ "$OUT" != "$NAME" ]]; then
-    mv "$NAME".raw "$OUT".raw
-    mv -t "$OUT" "$NAME".*.raw
-fi
+mv -t "$OUT" "$OUT".*.raw

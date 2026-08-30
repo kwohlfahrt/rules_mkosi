@@ -1,13 +1,13 @@
 """Analysis tests for the image macro."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("//:providers.bzl", "ImageInfo")
 
 def _image_names_test_impl(ctx):
     env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
 
-    [action] = [a for a in analysistest.target_actions(env) if a.mnemonic == "MkosiRepart"]
-    idx = action.argv.index("--name")
-    asserts.equals(env, ctx.attr.expected_name, action.argv[idx + 1])
+    asserts.equals(env, ctx.attr.expected_name, target[ImageInfo].name)
 
     return analysistest.end(env)
 
