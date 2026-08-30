@@ -1,0 +1,23 @@
+#!/usr/bin/bash
+# Workaround for systemd/systemd#43565
+
+set -eu
+
+usr_majmin="$(findmnt -nro MAJ:MIN --target /usr)"
+
+if [[ -d /sys/dev/block/"$usr_majmin"/dm ]]; then
+    read -r dm_name < "/sys/dev/block/$usr_majmin/dm/name"
+    read -r _ _ target _ data_device _ _ < <(dmsetup table "$dm_name")
+    usr_majmin="$data_device"
+fi
+
+if [[ "$usr_majmin" = /dev/* ]]; then
+    usr_majmin="$(lsblk -dnro MAJ:MIN "$usr_majmin")"
+fi
+
+if [[ ! -e "/sys/dev/block/$usr_majmin/partition" ]]; then
+    echo "/usr backing device $usr_majmin is not a physical partition" >&2
+    exit 1
+fi
+
+ln -sfn /dev/block/"$usr_majmin" /run/systemd/volatile-root

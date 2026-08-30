@@ -1,0 +1,12 @@
+[Unit]
+# Workaround for systemd/systemd#43565
+Description=Record the physical partition backing /usr
+DefaultDependencies=no
+ConditionPathExists=!/run/systemd/volatile-root
+Before=systemd-sysext.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/rules_mkosi/setup-volatile-root
