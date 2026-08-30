@@ -9,7 +9,7 @@ DEFINITIONS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
-        --partitions) PARTITIONS="$2"; shift;;
+        --name) NAME="$2"; shift;;
         --hashes) HASHES="$2"; shift;;
         --extra) EXTRAS+=("$2"); shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
@@ -29,26 +29,28 @@ for tar in "$ROOT" "${EXTRAS[@]}"; do
     tar -C "$root" -xf "$tar"
 done
 
-if [[ -v BASE ]]; then install "$BASE" "$OUT"; fi
+if [[ -v BASE ]]; then
+    install "$BASE" "$NAME".raw
+    empty=refuse
+else
+    empty=create
+fi
 
 if [[ -d "$root"/efi/EFI/Linux ]]; then
     # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
     SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \
         --install-source=image --variables=no --random-seed=no
-    cp -r -t "$PARTITIONS" "$root"/efi/EFI/Linux/.
 else
     defer=esp
-fi
-
-if [[ -e "$OUT" ]]
-then empty=refuse
-else empty=create
 fi
 
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
     --sector-size="$SECTOR_SIZE" "${DEFINITIONS[@]/#/--definitions=}" \
     --root="$root" --copy-source="$root" ${defer+--defer-partitions=$defer} \
-    --split=yes "$OUT" > "$HASHES"
+    --split=yes "$NAME".raw > "$HASHES"
 
-mv -t "$PARTITIONS" "$(dirname "$OUT")/$(basename "$OUT" .raw)".*.raw
+if [[ "$OUT" != "$NAME" ]]; then
+    mv "$NAME".raw "$OUT".raw
+    mv -t "$OUT" "$NAME".*.raw
+fi

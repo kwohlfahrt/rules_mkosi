@@ -9,21 +9,22 @@ load(":uki.bzl", "expand", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+
+    partitions = ctx.actions.declare_directory(ctx.label.name)
+    img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
+    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
+
     if ctx.attr.image_name != "":
         name = expand(ctx.attr.image_name, ctx.attr.root[RootInfo].os_release_flags)
     else:
         name = ctx.label.name
 
-    img = ctx.actions.declare_file("{name}.raw".format(name = name))
-    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = name))
-    partitions = ctx.actions.declare_directory(name)
-
     inputs = [ctx.file.root] + ctx.files.repart_d + ctx.files.extras
     args = ctx.actions.args()
     args.add(ctx.file.root)
-    args.add("--out", img)
+    args.add("--out", partitions.path)
     args.add("--hashes", hashes)
-    args.add("--partitions", partitions.path)
+    args.add("--name", name)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
