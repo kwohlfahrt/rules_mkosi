@@ -10,6 +10,7 @@ exports_files([
     "repart.sh",
     # NOTE: `sysext.conf` only works with systemd >= v259
     "sysext-extra",
+    "sysupdate.py",
 ])
 
 filegroup(
