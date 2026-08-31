@@ -78,66 +78,37 @@ kernel = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def run_ukify(ctx, out, *, kernel, initrds, cmdline, hashes):
-    """Assemble a UKI"""
-
+def _ukify_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
-    inputs = [kernel.version]
-    cmds = ["""
-        set -eu
-        cmdline=({cmdline})
+    kernel = ctx.attr.kernel[KernelInfo]
+    image = ctx.attr.image[ImageInfo]
+    root = ctx.attr.root[RootInfo]
+    if ctx.attr.uki_name != "":
+        name = expand(ctx.attr.uki_name, root.os_release_flags)
+    else:
+        name = ctx.label.name
+    out = ctx.actions.declare_file("{name}.efi".format(name = name))
 
-        version=$(cat {version})
-    """.format(
-        cmdline = " ".join([shell.quote(c) for c in cmdline]),
-        version = shell.quote(kernel.version.path),
-    )]
-    if hashes != None:
-        inputs.append(hashes)
-        cmds.append("""
-            usrhash=$(yq '.[] | select(.type == "usr-arm64").roothash' < {hashes})
-            cmdline+=("usrhash=$usrhash")
-        """.format(hashes = shell.quote(hashes.path)))
+    inputs = [ctx.file._ukify_script, kernel.version, kernel.image, kernel.stub, root.os_release] + ctx.files.initrds
+    args = ctx.actions.args()
+    args.add("--out", out)
+    args.add("--version", kernel.version)
+    args.add("--linux", kernel.image)
+    args.add("--stub", kernel.stub)
+    args.add_all(ctx.files.initrds, before_each = "--initrd")
+    args.add("--os-release", root.os_release)
+    args.add_all(ctx.attr.cmdline)
+    if image.hashes != None:
+        inputs.append(image.hashes)
+        args.add("--hashes", image.hashes)
 
-    inputs.extend([kernel.image, kernel.stub])
-    inputs.extend(initrds)
-    cmds.append("""
-        ukify build --output={out} --stub={stub} --linux={linux} {initrds} \
-            --uname="$version" --cmdline="${{cmdline[*]}}"
-    """.format(
-        linux = shell.quote(kernel.image.path),
-        stub = shell.quote(kernel.stub.path),
-        initrds = " ".join([
-            "--initrd={initrd}".format(initrd = shell.quote(initrd.path))
-            for initrd in initrds
-        ]),
-        out = shell.quote(out.path),
-    ))
     ctx.actions.run(
         mnemonic = "MkosiUkify",
         executable = tc.sandbox,
-        arguments = ["bash", "-c", "\n".join(cmds)],
+        arguments = [ctx.file._ukify_script.path, args],
         outputs = [out],
         inputs = inputs,
         tools = tc.files,
-    )
-
-def _ukify_impl(ctx):
-    kernel = ctx.attr.kernel[KernelInfo]
-    image = ctx.attr.image[ImageInfo]
-    if ctx.attr.uki_name != "":
-        name = expand(ctx.attr.uki_name, ctx.attr.root[RootInfo].os_release_flags)
-    else:
-        name = ctx.label.name
-
-    out = ctx.actions.declare_file("{name}.efi".format(name = name))
-    run_ukify(
-        ctx,
-        out,
-        kernel = kernel,
-        initrds = ctx.files.initrds,
-        cmdline = ctx.attr.cmdline,
-        hashes = image.hashes,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -150,6 +121,10 @@ ukify = rule(
         "image": attr.label(providers = [ImageInfo]),
         "uki_name": attr.string(),
         "root": attr.label(providers = [RootInfo]),
+        "_ukify_script": attr.label(
+            default = ":ukify.sh",
+            allow_single_file = [".sh"],
+        ),
     },
     toolchains = ["//toolchain:mkosi"],
 )
