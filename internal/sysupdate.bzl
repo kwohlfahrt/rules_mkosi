@@ -19,11 +19,19 @@ def _sysupdate_server_impl(name, images, visibility):
         srcs = images,
         output_group = "ukis",
     )
+
+    # Use manual paths instead of ["**"] due to bazel-contrib/bazel-lib#1293
+    root_paths = []
+    for image in images:
+        if image.package:
+            root_paths.extend([image.package, "{}/{}".format(image.package, image.name)])
+        else:
+            root_paths.append(image.name)
     staging = name + "_staging"
     copy_to_directory(
         name = staging,
         srcs = [":" + partitions, ":" + ukis],
-        root_paths = ["**"],
+        root_paths = root_paths,
     )
 
     shasums = name + "_sha256sums"
@@ -48,5 +56,7 @@ sysupdate_server = macro(
     implementation = _sysupdate_server_impl,
     attrs = {"images": attr.label_list(
         providers = [ImageInfo],
+        # necessary for the root_paths workaround above
+        configurable = False,
     )},
 )
