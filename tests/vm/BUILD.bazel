@@ -3,7 +3,7 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "image", "initrd", "root", "sysext")
+load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysupdate_server")
 
 exports_files(["test-extra"])
 
@@ -28,6 +28,11 @@ sh_binary(
     ],
     data = [":image"],
     tags = ["local"],
+)
+
+sysupdate_server(
+    name = "sysupdate",
+    images = [":image"],
 )
 
 string_setting(

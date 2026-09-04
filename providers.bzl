@@ -24,7 +24,6 @@ ImageInfo = provider(
     doc = "Assembled image info",
     fields = {
         "hashes": "File containing the partition hashes",
-        "partitions": "Directory containing the split partitions",
         "sector_size": "Disk image sector size",
     },
 )

@@ -5,13 +5,15 @@ shopt -s nullglob
 
 ARGS=()
 EXTRAS=()
+UKIS=()
 DEFINITIONS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
-        --partitions) PARTITIONS="$2"; shift;;
         --hashes) HASHES="$2"; shift;;
+        --name) NAME="$2"; shift;;
         --extra) EXTRAS+=("$2"); shift;;
+        --uki) UKIS+=("$2"); shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
         --sector-size) SECTOR_SIZE="$2"; shift;;
         --base) BASE="$2"; shift;;
@@ -29,26 +31,29 @@ for tar in "$ROOT" "${EXTRAS[@]}"; do
     tar -C "$root" -xf "$tar"
 done
 
-if [[ -v BASE ]]; then install "$BASE" "$OUT"; fi
+if [[ -v BASE ]]; then
+    install "$BASE" "$OUT".raw
+    empty=refuse
+else
+    empty=create
+fi
 
-if [[ -d "$root"/efi/EFI/Linux ]]; then
+if [[ "${#UKIS[@]}" -gt 0 ]]; then
+    mkdir -p "$root"/efi/EFI/Linux
+    cp -t "$root"/efi/EFI/Linux "${UKIS[@]}"
     # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
     SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \
         --install-source=image --variables=no --random-seed=no
-    cp -r -t "$PARTITIONS" "$root"/efi/EFI/Linux/.
 else
     defer=esp
-fi
-
-if [[ -e "$OUT" ]]
-then empty=refuse
-else empty=create
 fi
 
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
     --sector-size="$SECTOR_SIZE" "${DEFINITIONS[@]/#/--definitions=}" \
     --root="$root" --copy-source="$root" ${defer+--defer-partitions=$defer} \
-    --split=yes "$OUT" > "$HASHES"
+    --split=yes "$OUT".raw > "$HASHES"
 
-mv -t "$PARTITIONS" "$(dirname "$OUT")/$(basename "$OUT" .raw)".*.raw
+for f in "$OUT".*.raw; do
+    mv "$f" "$OUT/${NAME}.${f#"$OUT".}"
+done

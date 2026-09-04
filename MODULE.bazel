@@ -1,9 +1,11 @@
 module(name = "rules_mkosi")
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "bazel_lib", version = "3.7.1")
 bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "tar.bzl", version = "0.10.8")
+bazel_dep(name = "rules_python", version = "2.3.2")
 
 register_toolchains("//toolchain:linux_aarch64")
 
@@ -13,6 +15,9 @@ dnf_tools.lock(
     lockfile = "//toolchain:tools.lock.json",
 )
 use_repo(dnf_tools, "dnf_tools")
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.14", is_default = True)
 
 # dev dependencies for ./tests directory
 

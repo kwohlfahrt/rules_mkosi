@@ -6,6 +6,7 @@ load("//internal:initrd.bzl", _initrd = "initrd")
 load("//internal:root.bzl", _root = "root")
 load("//internal:sysext.bzl", _sysext = "sysext")
 load("//internal:uki.bzl", _uki = "uki")
+load("//internal:sysupdate.bzl", _sysupdate_server = "sysupdate_server")
 load("//toolchain:tools.bzl", _rpm_toolchain = "rpm_toolchain")
 
 root = _root
@@ -15,3 +16,4 @@ initrd = _initrd
 sysext = _sysext
 locked_rpms = _locked_rpms
 rpm_toolchain = _rpm_toolchain
+sysupdate_server = _sysupdate_server

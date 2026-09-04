@@ -1,33 +1,32 @@
 """Rules for assembling image files"""
 
-load("@bazel_skylib//lib:paths.bzl", "paths")
-load("@tar.bzl//tar:mtree.bzl", "mutate")
-load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "ImageInfo", "RootInfo")
 load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "expand", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+
+    partitions = ctx.actions.declare_directory(ctx.label.name)
+    img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
+    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
+
     if ctx.attr.image_name != "":
         name = expand(ctx.attr.image_name, ctx.attr.root[RootInfo].os_release_flags)
     else:
         name = ctx.label.name
 
-    img = ctx.actions.declare_file("{name}.raw".format(name = name))
-    hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = name))
-    partitions = ctx.actions.declare_directory(name)
-
-    inputs = [ctx.file.root] + ctx.files.repart_d + ctx.files.extras
+    inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras + ctx.files.ukis
     args = ctx.actions.args()
     args.add(ctx.file.root)
-    args.add("--out", img)
+    args.add("--out", partitions.path)
     args.add("--hashes", hashes)
-    args.add("--partitions", partitions.path)
+    args.add("--name", name)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
         inputs.append(ctx.file.base)
+    args.add_all(ctx.files.ukis, before_each = "--uki")
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all([d.path for d in ctx.files.repart_d], before_each = "--definitions")
     args.add("--sector-size", ctx.attr.sector_size)
@@ -37,15 +36,17 @@ def _partitions_impl(ctx):
         executable = tc.sandbox,
         arguments = [ctx.file._repart_script.path, args],
         outputs = [img, hashes, partitions],
-        inputs = [ctx.file._repart_script] + inputs,
+        inputs = inputs,
         tools = tc.files,
     )
     return [
         DefaultInfo(files = depset([img])),
-        OutputGroupInfo(partitions = depset([partitions])),
+        OutputGroupInfo(
+            partitions = depset([partitions]),
+            ukis = depset(ctx.files.ukis),
+        ),
         ImageInfo(
             hashes = hashes,
-            partitions = partitions,
             sector_size = ctx.attr.sector_size,
         ),
     ]
@@ -56,6 +57,7 @@ partitions = rule(
         "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo], mandatory = True),
         "base": attr.label(allow_single_file = [".raw"]),
+        "ukis": attr.label_list(allow_files = [".efi"]),
         "extras": attr.label_list(allow_files = [".tar"]),
         "sector_size": attr.int(default = 512),
         "image_name": attr.string(),
@@ -94,22 +96,12 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         firmwares = uki_firmwares,
         tags = tags,
     )
-    tar(
-        name = name + "_ukis",
-        srcs = [":" + name + "_uki"],
-        mutate = mutate(
-            strip_prefix = native.package_name(),
-            package_dir = "/efi/EFI/Linux",
-        ),
-        tags = tags,
-    )
-    extras = extras + [":" + name + "_ukis"]
-
     partitions(
         name = name,
         visibility = visibility,
         base = name + "_base",
         extras = extras,
+        ukis = [":" + name + "_uki"],
         image_name = image_name,
         **kwargs
     )
@@ -119,6 +111,7 @@ image = macro(
     inherit_attrs = partitions,
     attrs = {
         "base": None,
+        "ukis": None,
         "initrds": attr.label_list(allow_files = [".img"]),
         "sysexts": attr.label_list(allow_files = [".raw"]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
