@@ -47,19 +47,22 @@ def _sysext_root_impl(ctx):
     )
     return [DefaultInfo(files = depset([out]))]
 
+_sysext_root_attrs = {
+    "baseroot": attr.label(
+        allow_single_file = [".tar"],
+        providers = [RootInfo],
+        mandatory = True,
+    ),
+    "modules": attr.string_list(default = []),
+    "firmwares": attr.string_list(default = []),
+    "extras": attr.label_list(allow_files = [".tar"]),
+}
+
 sysext_root = rule(
     implementation = _sysext_root_impl,
-    attrs = {
-        "baseroot": attr.label(
-            allow_single_file = [".tar"],
-            providers = [RootInfo],
-            mandatory = True,
-        ),
-        "modules": attr.string_list(default = []),
-        "firmwares": attr.string_list(default = []),
-        "extras": attr.label_list(allow_files = [".tar"]),
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+    attrs = _sysext_root_attrs | {
         "arch": attr.string(),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "_install_script": attr.label(
             default = ":dnf_install.sh",
             allow_single_file = [".sh"],
@@ -76,29 +79,25 @@ sysext_root = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _sysext_impl(name, visibility, pkgs, **kwargs):
-    arch = kwargs.pop("arch", None) or SYSTEMD_ARCH
-    modules = kwargs.pop("modules", [])
-    firmwares = kwargs.pop("firmwares", [])
-    extras = kwargs.pop("extras", [])
-
-    locked_rpms(name = name + ".lock", pkgs = pkgs, **kwargs)
+def _sysext_impl(name, visibility, baseroot, modules, firmwares, extras, **kwargs):
+    locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
 
     # TODO: Test compatibility between base + overlay RPMs
     sysext_root(
         name = name,
         visibility = visibility,
-        arch = arch,
+        arch = SYSTEMD_ARCH,
         extras = extras,
         modules = modules,
         firmwares = firmwares,
-        **kwargs
+        baseroot = baseroot,
+        rpms = kwargs["rpms"],
     )
 
 sysext = macro(
     implementation = _sysext_impl,
-    inherit_attrs = sysext_root,
-    attrs = {"pkgs": attr.string_list()},
+    inherit_attrs = locked_rpms,
+    attrs = _sysext_root_attrs,
 )
 
 def _bundle_sysexts_impl(ctx):

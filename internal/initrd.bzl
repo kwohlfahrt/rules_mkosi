@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load(":dnf.bzl", "locked_rpms")
-load(":root.bzl", "dnf_root")
+load(":root.bzl", "dnf_root", "dnf_root_attrs")
 
 def build_initrd(ctx, out, *, root, init = False):
     """Make an initrd-compatible CPIO archive.
@@ -67,12 +67,7 @@ cpio_archive = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _initrd_impl(name, visibility, **kwargs):
-    extras = kwargs.pop("extras")
-    modules = kwargs.pop("modules")
-    firmwares = kwargs.pop("firmwares")
-    os_release = kwargs.pop("os_release")
-    os_release_flags = kwargs.pop("os_release_flags")
+def _initrd_impl(name, visibility, extras, modules, firmwares, os_release, os_release_flags, **kwargs):
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name + "_root",
@@ -81,7 +76,7 @@ def _initrd_impl(name, visibility, **kwargs):
         firmwares = firmwares,
         os_release = os_release,
         os_release_flags = os_release_flags,
-        **kwargs
+        rpms = kwargs["rpms"],
     )
     cpio_archive(
         name = name,
@@ -91,5 +86,6 @@ def _initrd_impl(name, visibility, **kwargs):
 
 initrd = macro(
     implementation = _initrd_impl,
-    inherit_attrs = dnf_root,
+    inherit_attrs = locked_rpms,
+    attrs = {"baseroot": None} | dnf_root_attrs,
 )

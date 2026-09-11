@@ -1,6 +1,5 @@
 """Rules for building UKIs"""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
 

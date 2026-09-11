@@ -148,14 +148,12 @@ def _dnf_lockfile_impl(ctx):
         out,
         pkgs = ctx.attr.pkgs,
         release = ctx.attr.release,
-        config = ctx.file._dnf_conf,
-        repos = ctx.files._repos,
+        config = ctx.file.dnf_conf,
+        repos = ctx.files.repos,
         signing_keys = ctx.attr.signing_keys,
         baseroot = ctx.file.baseroot,
     )
-    return [
-        DefaultInfo(files = depset([out])),
-    ]
+    return [DefaultInfo(files = depset([out]))]
 
 dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
@@ -169,11 +167,11 @@ dnf_lockfile = rule(
             "updates": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
         }),
         "baseroot": attr.label(allow_single_file = [".tar"]),
-        "_dnf_conf": attr.label(
+        "dnf_conf": attr.label(
             default = "dnf/dnf.conf",
             allow_single_file = True,
         ),
-        "_repos": attr.label(
+        "repos": attr.label(
             default = ":repos",
             allow_files = [".repo"],
         ),
