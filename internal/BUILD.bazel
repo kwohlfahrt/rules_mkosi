@@ -1,6 +1,5 @@
 # Bazel 9+ correctly hashes directories
 exports_files([
-    "dnf/dnf.conf",
     "dnf_install.sh",
     "finish_root.sh",
     "finish_sysext.sh",
@@ -13,11 +12,3 @@ exports_files([
     "sysext-extra",
     "sysupdate.py",
 ])
-
-filegroup(
-    name = "repos",
-    srcs = glob(
-        ["dnf/*.repo"],
-        allow_empty = False,
-    ),
-)

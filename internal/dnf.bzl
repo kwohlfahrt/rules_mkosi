@@ -168,11 +168,11 @@ dnf_lockfile = rule(
         }),
         "baseroot": attr.label(allow_single_file = [".tar"]),
         "dnf_conf": attr.label(
-            default = "dnf/dnf.conf",
+            default = "//:dnf/dnf.conf",
             allow_single_file = True,
         ),
         "repos": attr.label_list(
-            default = [":repos"],
+            default = ["//:repos"],
             allow_files = [".repo"],
         ),
     },
