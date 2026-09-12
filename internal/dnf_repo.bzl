@@ -68,6 +68,7 @@ def _locations(repo, package, version, architecture, mirrors, srpm, signing_key)
                 arch = architecture,
             ),
         ]))
+    urls = [url.replace("^", "%5E") for url in urls]
     return urls
 
 def _dnf_repo_impl(repository_ctx):
