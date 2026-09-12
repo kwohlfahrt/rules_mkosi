@@ -87,8 +87,8 @@ def dnf_resolve(ctx, out, *, pkgs, release, config, repos, signing_keys = {}, ba
     # copies on Koji.
     if signing_keys:
         cmds.append("""
-            keys={keys} yq -i 'env(keys) as $keys | .data.repositories[] |= (
-                .id as $id | .signing_key = ($keys.[$id] // "")
+            keys={keys} yq -i 'env(keys) as $keys | .data.repositories |= map(
+                .id as $id | with(select($keys | has($id)); .signing_key = $keys[$id])
             )' "$manifest"
         """.format(
             keys = shell.quote(json.encode(signing_keys)),
