@@ -171,8 +171,8 @@ dnf_lockfile = rule(
             default = "dnf/dnf.conf",
             allow_single_file = True,
         ),
-        "repos": attr.label(
-            default = ":repos",
+        "repos": attr.label_list(
+            default = [":repos"],
             allow_files = [".repo"],
         ),
     },
