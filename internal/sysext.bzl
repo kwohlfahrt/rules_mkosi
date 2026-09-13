@@ -24,6 +24,7 @@ def _sysext_root_impl(ctx):
     args.add("--arch", ctx.attr.arch)
     args.add("--name", ctx.label.name)
     args.add("--modules", baseinfo.modules)
+    args.add_all(ctx.files.repart_d, before_each = "--definitions")
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all(ctx.attr.modules, before_each = "--module")
     args.add_all(ctx.attr.firmwares, before_each = "--firmware")
@@ -56,6 +57,7 @@ _sysext_root_attrs = {
     "modules": attr.string_list(default = []),
     "firmwares": attr.string_list(default = []),
     "extras": attr.label_list(allow_files = [".tar"]),
+    "repart_d": attr.label_list(allow_files = [".d"]),
 }
 
 sysext_root = rule(
@@ -79,7 +81,7 @@ sysext_root = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _sysext_impl(name, visibility, baseroot, modules, firmwares, extras, **kwargs):
+def _sysext_impl(name, visibility, baseroot, modules, firmwares, extras, repart_d, **kwargs):
     locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
 
     # TODO: Test compatibility between base + overlay RPMs
@@ -91,6 +93,7 @@ def _sysext_impl(name, visibility, baseroot, modules, firmwares, extras, **kwarg
         modules = modules,
         firmwares = firmwares,
         baseroot = baseroot,
+        repart_d = repart_d,
         rpms = kwargs["rpms"],
     )
 
