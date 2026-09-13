@@ -1,6 +1,7 @@
 # Bazel 9+ correctly hashes directories
 exports_files([
     "dnf_install.sh",
+    "dnf_resolve.sh",
     "finish_root.sh",
     "finish_sysext.sh",
     "bundle_sysexts.sh",

@@ -32,127 +32,52 @@ def dnf_install(ctx, script, out, *, rpms):
         tools = tc.files,
     )
 
-def dnf_resolve(ctx, out, *, pkgs, release, config, repos, signing_keys = {}, baseroot = None):
-    """Resolve DNF packages."""
+def _dnf_lockfile_impl(ctx):
+    out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
+
     tc = ctx.toolchains["//toolchain:mkosi"]
-    repo_dirs = set([paths.dirname(r.path) for r in repos])
-    inputs = []
-    cmds = ["""
-        set -eu
+    repo_dirs = set([paths.dirname(r.path) for r in ctx.files.repos])
 
-        manifest=$(mktemp)
-        root=$(mktemp -d)
-    """]
+    args = ctx.actions.args()
+    args.add_all(ctx.attr.pkgs)
+    args.add("--out", out)
 
-    if baseroot != None:
-        inputs.append(baseroot)
+    inputs = [ctx.file._resolve_script, ctx.file.dnf_conf] + ctx.files.repos
+    args.add("--config", ctx.file.dnf_conf)
+    args.add_all(list(repo_dirs), before_each = "--repos")
 
+    if ctx.file.baseroot != None:
         # TODO: Build only the rpmdb from the root for overlays
         # rpm --justdb --install --root="$db" --nodeps --noscripts <rpms>
-        cmds.append('tar -xf {baseroot} -C "$root"'.format(
-            baseroot = shell.quote(baseroot.path),
-        ))
+        inputs.append(ctx.file.baseroot)
+        args.add("--baseroot", ctx.file.baseroot)
 
-    inputs.extend(repos)
-    inputs.append(config)
-    cmds.append("""
-        dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \\
-            --config={conf} --setopt=reposdir={repos} {pkgs}
-    """.format(
-        release = release,
-        pkgs = " ".join([shell.quote(p) for p in pkgs]),
-        conf = shell.quote(config.path),
-        repos = ",".join([shell.quote(p) for p in repo_dirs]),
-    ))
+    if ctx.attr.signing_keys:
+        signing_keys = ctx.actions.declare_file("{name}-keys.json")
+        ctx.actions.write(signing_keys, json.encode(ctx.attr.signing_keys))
+        inputs.append(signing_keys)
+        args.add("--signing-keys", signing_keys)
 
-    # The manifest format supports an srpm field, but `dnf manifest new` does
-    # not emit it; resolve it here so fetches can fall back to Koji, which
-    # keeps packages that have been garbage-collected from the mirrors.
-    cmds.append("""
-        readarray -t nevras < <(
-            yq '.data.packages | to_entries[] | .key as $arch | .value[] | .name + "-" + .evr + "." + $arch' < "$manifest"
-        )
-        srpms=$(mktemp)
-        dnf repoquery --installroot="$root" --config={conf} --setopt=reposdir={repos} \\
-            --queryformat '"%{{name}}": "%{{sourcerpm}}"\\n' "${{nevras[@]}}" > "$srpms"
-        srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
-            .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))
-        )' "$manifest"
-    """.format(
-        conf = shell.quote(config.path),
-        repos = ",".join([shell.quote(p) for p in repo_dirs]),
-    ))
-
-    # Record each repository's signing key, so fetches can locate the signed
-    # copies on Koji.
-    if signing_keys:
-        cmds.append("""
-            keys={keys} yq -i 'env(keys) as $keys | .data.repositories |= map(
-                .id as $id | with(select($keys | has($id)); .signing_key = $keys[$id])
-            )' "$manifest"
-        """.format(
-            keys = shell.quote(json.encode(signing_keys)),
-        ))
-
-    if baseroot != None:
-        cmds.append("""
-            readarray -t overlap < <(
-                comm -12 \\
-                    <(rpm -qa --root "$root" --qf '%{NAME}\n' | sort -u) \\
-                    <(yq '.data.packages[][].name' < "$manifest" | sort -u)
-            )
-
-            if [[ "${#overlap[@]}" -gt 0 ]]; then
-                echo "ERROR: would overwrite packages in baseroot:" "${overlap[@]}" >&2
-                exit 1
-            fi
-        """)
-
-    cmds.append("""
-        meta=$(mktemp)
-        confhash=$(sha256sum -b {conf} | cut -d' ' -f1)
-        repohashes=$(mktemp)
-        find {repos} -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
-        echo {metadata} \\
-            | confhash=$confhash repohashes=$repohashes yq '. + {{
-                "conf": strenv(confhash),
-                "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != ""))
-              }}' > "$meta"
-        meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta)) | sort_keys(..)' < "$manifest" > {out}
-    """.format(
-        conf = shell.quote(config.path),
-        metadata = shell.quote(json.encode({"pkgs": pkgs, "release": release})),
-        repos = " ".join([shell.quote(p) for p in repo_dirs]),
-        out = shell.quote(out.path),
-    ))
+    metadata = ctx.actions.declare_file("{name}-meta.json")
+    ctx.actions.write(metadata, json.encode({"pkgs": ctx.attr.pkgs, "release": ctx.attr.release}))
+    inputs.append(metadata)
+    args.add("--metadata", metadata)
 
     ctx.actions.run(
         mnemonic = "MkosiDnfResolve",
         executable = tc.sandbox,
-        arguments = ["bash", "-c", "\n".join(cmds)],
+        arguments = [ctx.file._resolve_script.path, args],
         outputs = [out],
         inputs = inputs,
         tools = tc.files,
         # See rpm-software-management/dnf5#2846
-        env = {"DNF_VAR_releasever": release},
+        env = {"DNF_VAR_releasever": ctx.attr.release},
         execution_requirements = {
             "no-cache": "",
             "requires-network": "",
         },
     )
 
-def _dnf_lockfile_impl(ctx):
-    out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
-    dnf_resolve(
-        ctx,
-        out,
-        pkgs = ctx.attr.pkgs,
-        release = ctx.attr.release,
-        config = ctx.file.dnf_conf,
-        repos = ctx.files.repos,
-        signing_keys = ctx.attr.signing_keys,
-        baseroot = ctx.file.baseroot,
-    )
     return [DefaultInfo(files = depset([out]))]
 
 dnf_lockfile = rule(
@@ -174,6 +99,10 @@ dnf_lockfile = rule(
         "repos": attr.label_list(
             default = ["//:repos"],
             allow_files = [".repo"],
+        ),
+        "_resolve_script": attr.label(
+            default = ":dnf_resolve.sh",
+            allow_single_file = [".sh"],
         ),
     },
     toolchains = ["//toolchain:mkosi"],
