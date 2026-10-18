@@ -28,7 +28,7 @@ def _partitions_impl(ctx):
         inputs.append(ctx.file.base)
     args.add_all(ctx.files.ukis, before_each = "--uki")
     args.add_all(ctx.files.extras, before_each = "--extra")
-    args.add_all(ctx.files.repart_d, before_each = "--definitions")
+    args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
     args.add("--sector-size", ctx.attr.sector_size)
 
     ctx.actions.run(
