@@ -41,15 +41,15 @@ readarray -t nevras < <(
 )
 srpms=$(mktemp)
 dnf repoquery --installroot="$root" --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
-    --queryformat '"%{name}": "%{sourcerpm}"\\n' "${nevras[@]}" > "$srpms"
+    --queryformat '"%{name}": "%{sourcerpm}"\n' "${nevras[@]}" > "$srpms"
 srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
     .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))
 )' "$manifest"
 
 if [[ -v BASEROOT ]]; then
     readarray -t overlap < <(
-        comm -12 \\
-            <(rpm -qa --root "$root" --qf '%{NAME}\n' | sort -u) \\
+        comm -12 \
+            <(rpm -qa --root "$root" --qf '%{NAME}\n' | sort -u) \
             <(yq '.data.packages[][].name' < "$manifest" | sort -u)
     )
 
@@ -70,9 +70,9 @@ fi
 meta=$(mktemp)
 confhash=$(sha256sum -b "$CONFIG" | cut -d' ' -f1)
 repohashes=$(mktemp)
-find "${REPOS@}" -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
+find "${REPOS[@]}" -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
 confhash=$confhash repohashes=$repohashes yq '. + {
     "conf": strenv(confhash),
-    "repos": (load_str(strenv(repohashes)) | split("\\n") | filter(. != ""))
+    "repos": (load_str(strenv(repohashes)) | split("\n") | filter(. != ""))
 }' < "$METADATA" > "$meta"
 meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta)) | sort_keys(..)' < "$manifest" > "$OUT"

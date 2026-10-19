@@ -53,12 +53,12 @@ def _dnf_lockfile_impl(ctx):
         args.add("--baseroot", ctx.file.baseroot)
 
     if ctx.attr.signing_keys:
-        signing_keys = ctx.actions.declare_file("{name}-keys.json")
+        signing_keys = ctx.actions.declare_file("{name}-keys.json".format(name = ctx.label.name))
         ctx.actions.write(signing_keys, json.encode(ctx.attr.signing_keys))
         inputs.append(signing_keys)
         args.add("--signing-keys", signing_keys)
 
-    metadata = ctx.actions.declare_file("{name}-meta.json")
+    metadata = ctx.actions.declare_file("{name}-meta.json".format(name = ctx.label.name))
     ctx.actions.write(metadata, json.encode({"pkgs": ctx.attr.pkgs, "release": ctx.attr.release}))
     inputs.append(metadata)
     args.add("--metadata", metadata)
