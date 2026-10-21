@@ -1,33 +1,25 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("@tar.bzl//tar:mtree.bzl", "mutate")
-load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysupdate_server")
+load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysupdate_server", "vm", "vm_test")
 
 exports_files(["test-extra"])
 
-sh_test(
+vm_test(
     name = "vm_test",
     timeout = "short",
-    srcs = ["vm.sh"],
-    args = [
-        "test",
-        "$(rootpath :image)",
-    ],
-    data = [":image"],
-    tags = ["local"],
+    # Pull the test units into the boot, without touching the image
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+    },
+    expect = "running",
+    image = ":image",
+    root_password = "root",
+    units = glob(["test-services/*.service"]),
 )
 
-sh_binary(
+vm(
     name = "vm",
-    srcs = ["vm.sh"],
-    args = [
-        "interactive",
-        "$(rootpath :image)",
-    ],
-    data = [":image"],
-    tags = ["local"],
+    image = ":image",
+    root_password = "root",
 )
 
 sysupdate_server(
@@ -68,7 +60,6 @@ image(
 
 root(
     name = "root",
-    extras = [":test_services"],
     firmwares = [],
     modules = modules,
     os_release = {"IMAGE_ID": "mkosi"},
@@ -81,15 +72,6 @@ root(
         "dbus-broker",
     ],
     rpms = "@dnf_rpms//:rpms",
-)
-
-tar(
-    name = "test_services",
-    srcs = glob(["test-services/**"]),
-    mutate = mutate(
-        package_dir = "usr/local/lib/systemd/system",
-        strip_prefix = package_name() + "/test-services",
-    ),
 )
 
 initrd(
