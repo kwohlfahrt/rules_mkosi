@@ -40,7 +40,7 @@ def _sysext_root_impl(ctx):
             root,
             baseinfo.os_release,
             baseinfo.modules,
-        ] + ctx.files.extras,
+        ] + ctx.files.extras + ctx.files.repart_d,
         tools = tc.files,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,

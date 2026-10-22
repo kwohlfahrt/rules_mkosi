@@ -12,7 +12,7 @@ while [[ $# -gt 0 ]]; do
         --os-release) OS_RELEASE=$2; shift;;
         --arch) ARCH=$2; shift;;
         --name) NAME=$2; shift;;
-        --definitions) DEFINITIONS+="$2"; shift;;
+        --definitions) DEFINITIONS+=("$2"); shift;;
         --extra|--modules) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
