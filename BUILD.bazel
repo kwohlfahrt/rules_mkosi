@@ -1,0 +1,13 @@
+exports_files(
+    ["dnf/dnf.conf"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "repos",
+    srcs = glob(
+        ["dnf/*.repo"],
+        allow_empty = False,
+    ),
+    visibility = ["//visibility:public"],
+)

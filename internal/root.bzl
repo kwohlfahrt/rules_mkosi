@@ -88,17 +88,18 @@ def _dnf_root_impl(ctx):
         ),
     ]
 
+dnf_root_attrs = {
+    "extras": attr.label_list(allow_files = [".tar"]),
+    "os_release": attr.string_dict(),
+    "os_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
+    "modules": attr.string_list(default = ["*"]),
+    "firmwares": attr.string_list(default = ["*"]),
+}
+
 dnf_root = rule(
     implementation = _dnf_root_impl,
-    attrs = {
-        "pkgs": attr.string_list(),
-        "release": attr.string(default = "44"),
+    attrs = dnf_root_attrs | {
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
-        "extras": attr.label_list(allow_files = [".tar"]),
-        "os_release": attr.string_dict(),
-        "os_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
-        "modules": attr.string_list(default = ["*"]),
-        "firmwares": attr.string_list(default = ["*"]),
         "_install_script": attr.label(
             default = ":dnf_install.sh",
             allow_single_file = [".sh"],
@@ -118,12 +119,7 @@ dnf_root = rule(
     },
 )
 
-def _root_impl(name, visibility, **kwargs):
-    extras = kwargs.pop("extras")
-    modules = kwargs.pop("modules")
-    firmwares = kwargs.pop("firmwares")
-    os_release = kwargs.pop("os_release")
-    os_release_flags = kwargs.pop("os_release_flags")
+def _root_impl(name, visibility, extras, modules, firmwares, os_release, os_release_flags, **kwargs):
     locked_rpms(name = name + ".lock", **kwargs)
     dnf_root(
         name = name,
@@ -133,10 +129,11 @@ def _root_impl(name, visibility, **kwargs):
         firmwares = firmwares,
         os_release = os_release,
         os_release_flags = os_release_flags,
-        **kwargs
+        rpms = kwargs["rpms"],
     )
 
 root = macro(
     implementation = _root_impl,
-    inherit_attrs = dnf_root,
+    inherit_attrs = locked_rpms,
+    attrs = {"baseroot": None} | dnf_root_attrs,
 )

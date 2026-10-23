@@ -16,22 +16,28 @@ dnf_rpms = rule(
     },
 )
 
-def _resolve_metalink(module_ctx, metalink, architectures):
+def _resolve_mirrors(module_ctx, metalink, baseurl, architectures):
     yq = module_ctx.which("yq")
     baseurls = {}
     for arch in architectures:
         if arch == "noarch":
             continue
 
-        metaurl = metalink.replace("$arch", arch)
-        module_ctx.download(metaurl, arch + "_metalink.xml")
-        cmd = """
-            .metalink.files.file.resources.url[]
-            | select(.+@protocol == \"https\")
-            | .+content | sub("repodata/repomd\\.xml$", "")
-        """
-        links = module_ctx.execute([yq, "-p", "xml", cmd, arch + "_metalink.xml"])
-        baseurls[arch] = [link for link in links.stdout.split("\n") if link.strip()]
+        if metalink != None:
+            metaurl = metalink.replace("$arch", arch)
+            module_ctx.download(metaurl, arch + "_metalink.xml")
+            cmd = """
+                .metalink.files.file.resources.url[]
+                | select(.+@protocol == \"https\")
+                | .+content | sub("repodata/repomd\\.xml$", "")
+            """
+            links = module_ctx.execute([yq, "-p", "xml", cmd, arch + "_metalink.xml"])
+            baseurls.setdefault(arch, []).extend(
+                [link for link in links.stdout.split("\n") if link.strip()],
+            )
+
+        if baseurl != None:
+            baseurls.setdefault(arch, []).append(baseurl.replace("$arch", arch).rstrip("/") + "/")
 
     baseurls["noarch"] = baseurls.values()[0]
     return baseurls
@@ -40,14 +46,22 @@ def _resolve_metalink(module_ctx, metalink, architectures):
 # once they are superseded by an update.
 _KOJI_URL = "https://kojipkgs.fedoraproject.org/packages"
 
-def _locations(repo, package, version, architecture, mirrors, srpm, signing_key):
-    # TODO: Resolve at lockfile creation time
-    base = "Packages/{char}/{name}-{version}.{arch}.rpm".format(
-        char = package[0].lower(),
-        name = package,
-        version = version,
-        arch = architecture,
-    )
+def _locations(pkg, version, architecture, mirrors, signing_keys):
+    repo = pkg["repo_id"]
+    package = pkg["name"]
+    location = pkg.get("location", None)
+    srpm = pkg.get("srpm", None)
+    signing_key = signing_keys.get(repo, None)
+
+    if location != None:
+        base = location
+    else:
+        base = "Packages/{char}/{name}-{version}.{arch}.rpm".format(
+            char = package[0].lower(),
+            name = package,
+            version = version,
+            arch = architecture,
+        )
     mirror_id = "{repo}_{arch}".format(repo = repo, arch = architecture)
     urls = [mirror + base for mirror in mirrors[mirror_id]]
 
@@ -68,6 +82,7 @@ def _locations(repo, package, version, architecture, mirrors, srpm, signing_key)
                 arch = architecture,
             ),
         ]))
+    urls = [url.replace("^", "%5E") for url in urls]
     return urls
 
 def _dnf_repo_impl(repository_ctx):
@@ -95,13 +110,11 @@ def _dnf_repo_impl(repository_ctx):
             version = pkg["evr"].split(":", maxsplit = 1)[-1]
             fetches.append(repository_ctx.download(
                 url = _locations(
-                    pkg["repo_id"],
-                    pkg["name"],
+                    pkg,
                     version,
                     arch,
                     mirrors,
-                    pkg.get("srpm", None),
-                    signing_keys.get(pkg["repo_id"], None),
+                    signing_keys,
                 ),
                 output = "{arch}/{pkg}-{version}.{arch}.rpm".format(
                     arch = arch,
@@ -162,10 +175,11 @@ def _dnf_impl(module_ctx):
 
             mirrors = {}
             for repo in manifest["data"]["repositories"]:
-                arch_mirrors = _resolve_metalink(
+                arch_mirrors = _resolve_mirrors(
                     module_ctx,
-                    repo["metalink"],
-                    architectures,
+                    metalink = repo.get("metalink", None),
+                    baseurl = repo.get("baseurl", None),
+                    architectures = architectures,
                 )
                 for arch, arch_mirrors in arch_mirrors.items():
                     mirrors["{repo}_{arch}".format(repo = repo["id"], arch = arch)] = arch_mirrors

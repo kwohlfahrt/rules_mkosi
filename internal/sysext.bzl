@@ -24,6 +24,7 @@ def _sysext_root_impl(ctx):
     args.add("--arch", ctx.attr.arch)
     args.add("--name", ctx.label.name)
     args.add("--modules", baseinfo.modules)
+    args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all(ctx.attr.modules, before_each = "--module")
     args.add_all(ctx.attr.firmwares, before_each = "--firmware")
@@ -39,7 +40,7 @@ def _sysext_root_impl(ctx):
             root,
             baseinfo.os_release,
             baseinfo.modules,
-        ] + ctx.files.extras,
+        ] + ctx.files.extras + ctx.files.repart_d,
         tools = tc.files,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
@@ -47,19 +48,23 @@ def _sysext_root_impl(ctx):
     )
     return [DefaultInfo(files = depset([out]))]
 
+_sysext_root_attrs = {
+    "baseroot": attr.label(
+        allow_single_file = [".tar"],
+        providers = [RootInfo],
+        mandatory = True,
+    ),
+    "modules": attr.string_list(default = []),
+    "firmwares": attr.string_list(default = []),
+    "extras": attr.label_list(allow_files = [".tar"]),
+    "repart_d": attr.label_list(allow_files = [".d"]),
+}
+
 sysext_root = rule(
     implementation = _sysext_root_impl,
-    attrs = {
-        "baseroot": attr.label(
-            allow_single_file = [".tar"],
-            providers = [RootInfo],
-            mandatory = True,
-        ),
-        "modules": attr.string_list(default = []),
-        "firmwares": attr.string_list(default = []),
-        "extras": attr.label_list(allow_files = [".tar"]),
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+    attrs = _sysext_root_attrs | {
         "arch": attr.string(),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "_install_script": attr.label(
             default = ":dnf_install.sh",
             allow_single_file = [".sh"],
@@ -76,29 +81,26 @@ sysext_root = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _sysext_impl(name, visibility, pkgs, **kwargs):
-    arch = kwargs.pop("arch", None) or SYSTEMD_ARCH
-    modules = kwargs.pop("modules", [])
-    firmwares = kwargs.pop("firmwares", [])
-    extras = kwargs.pop("extras", [])
-
-    locked_rpms(name = name + ".lock", pkgs = pkgs, **kwargs)
+def _sysext_impl(name, visibility, baseroot, modules, firmwares, extras, repart_d, **kwargs):
+    locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
 
     # TODO: Test compatibility between base + overlay RPMs
     sysext_root(
         name = name,
         visibility = visibility,
-        arch = arch,
+        arch = SYSTEMD_ARCH,
         extras = extras,
         modules = modules,
         firmwares = firmwares,
-        **kwargs
+        baseroot = baseroot,
+        repart_d = repart_d,
+        rpms = kwargs["rpms"],
     )
 
 sysext = macro(
     implementation = _sysext_impl,
-    inherit_attrs = sysext_root,
-    attrs = {"pkgs": attr.string_list()},
+    inherit_attrs = locked_rpms,
+    attrs = _sysext_root_attrs,
 )
 
 def _bundle_sysexts_impl(ctx):
