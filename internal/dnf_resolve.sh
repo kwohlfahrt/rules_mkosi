@@ -62,9 +62,9 @@ fi
 if [[ -v SIGNING_KEYS ]]; then
     # Record each repository's signing key, so fetches can locate the signed
     # copies on Koji.
-    yq -i '. as $keys | .data.repositories |= map(
+    keys=$SIGNING_KEYS yq -i 'load(strenv(keys)) as $keys | .data.repositories |= map(
         .id as $id | with(select($keys | has($id)); .signing_key = $keys[$id])
-    )' "$manifest" < "$SIGNING_KEYS"
+    )' "$manifest"
 fi
 
 meta=$(mktemp)
