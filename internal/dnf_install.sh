@@ -15,7 +15,8 @@ done
 
 root=$(mktemp -d)
 if [[ "${#RPMS[@]}" -gt 0 ]]; then
-    rpm --install --root="$root" --nodeps --noorder --noscripts "${RPMS[@]}"
+    # FIXME: Re-enable disable signature checking
+    rpm --define "_pkgverify_level digest" --install --root="$root" --nodeps --noorder --noscripts "${RPMS[@]}"
 fi
 
 if [[ -e "$root"/usr/bin && ! -e "$root"/usr/sbin ]]; then

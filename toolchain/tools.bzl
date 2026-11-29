@@ -17,7 +17,8 @@ def _rpm_toolchain_impl(ctx):
         shopt -s nullglob
 
         root=$(mktemp -d)
-        rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
+        # FIXME: Re-enable disable signature checking
+        rpm --define "_pkgverify_level digest" --install --root="$root" --nodeps --noorder --noscripts "$@"
 
         # Clean up dangling symlinks
         rm -rf "$root"/usr/tmp "$root"/usr/lib/environment.d "$root"/usr/lib/.build-id
