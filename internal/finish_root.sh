@@ -38,6 +38,8 @@ f /etc/security/namespace.conf - - - -
 f /etc/authselect/authselect.conf - - - - local
 EOF
 
+systemd-sysusers --root="$root"
+
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
 
 tar -cf "$OUT" -C "$root" .
