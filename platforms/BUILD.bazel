@@ -15,6 +15,6 @@ platform(
         ":dnf",
         "@platforms//os:linux",
     ],
-    exec_properties = {"container-image": "docker://fedora:44"},
+    exec_properties = {"container-image": "docker://fedora:45"},
     parents = ["@platforms//host:host"],
 )

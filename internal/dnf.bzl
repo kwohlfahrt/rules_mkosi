@@ -84,12 +84,12 @@ dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
     attrs = {
         "pkgs": attr.string_list(),
-        "release": attr.string(default = "44"),
+        "release": attr.string(default = "45"),
         # Repo id -> key fingerprint, used to generate Koji URLs. Must match the
         # release; see https://fedoraproject.org/security for the current keys.
         "signing_keys": attr.string_dict(default = {
-            "fedora": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
-            "updates": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+            "fedora": "4F50A6114CD5C6976A7F1179655A4B02F577861E",
+            "updates": "4F50A6114CD5C6976A7F1179655A4B02F577861E",
         }),
         "baseroot": attr.label(allow_single_file = [".tar"]),
         "dnf_conf": attr.label(
