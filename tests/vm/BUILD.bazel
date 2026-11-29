@@ -48,6 +48,7 @@ image(
         "root=tmpfs",
         "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
+        "systemd.firstboot=headless",
     ],
     image_name = "%M_%A",
     initrds = [":initrd"],
