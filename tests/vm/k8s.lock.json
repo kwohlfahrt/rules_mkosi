@@ -3,91 +3,86 @@
     "packages": {
       "aarch64": [
         {
-          "checksum": "sha256:e66ed1a9c08f3caf073415903b0e79648344b81609252dd5185e6f9049f523ba",
-          "evr": "1.8.11-13.fc44",
+          "checksum": "sha256:85d0c82ac8a785ac0efc37ff89213aebaf6c6d3a2d883c33a603e076f5d23fac",
+          "evr": "1.8.13-3.fc45",
           "name": "iptables-libs",
           "repo_id": "fedora",
-          "size": 428810,
-          "srpm": "iptables-1.8.11-13.fc44.src"
+          "size": 435055,
+          "srpm": "iptables-1.8.13-3.fc45.src"
         },
         {
-          "checksum": "sha256:4c036cc5619e3209c11d6f2af1f489a31c94ba2c43740616d774a9c14f335c4e",
-          "evr": "2.14-4.fc44",
+          "checksum": "sha256:34551263410e6c34953994ad76116754c729e1d2887735be4fb22ab5ca098737",
+          "evr": "2.14-5.fc45",
           "name": "jansson",
           "repo_id": "fedora",
-          "size": 47616,
-          "srpm": "jansson-2.14-4.fc44.src"
+          "size": 47537,
+          "srpm": "jansson-2.14-5.fc45.src"
         },
         {
-          "checksum": "sha256:24ca98159b2e02e669eb8a69e47780b2817a7841c911d425123834db0c1eba63",
-          "evr": "3.1-59.20260512cvs.fc44",
+          "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
+          "evr": "3.1-60.20260512cvs.fc45",
           "name": "libedit",
-          "repo_id": "updates",
-          "size": 108882,
-          "srpm": "libedit-3.1-59.20260512cvs.fc44.src"
+          "repo_id": "fedora",
+          "size": 108928,
+          "srpm": "libedit-3.1-60.20260512cvs.fc45.src"
         },
         {
-          "checksum": "sha256:a54dfa2be20a91d54445b6be540eb6546dd7f6be122d9ef465257c83c43c6924",
-          "evr": "1.0.5-9.fc44",
+          "checksum": "sha256:f7dfcb712f5bbc1c8cdbcf926c651ae99fd324c7cd99c40e4b3022eaeeee84af",
+          "evr": "1.0.5-10.fc45",
           "name": "libmnl",
           "repo_id": "fedora",
-          "size": 28623,
-          "srpm": "libmnl-1.0.5-9.fc44.src"
+          "size": 28529,
+          "srpm": "libmnl-1.0.5-10.fc45.src"
         },
         {
-          "checksum": "sha256:c19987107a2047b08318272efc15357cda3297cb93457e3619dee9f77475d9f9",
-          "evr": "1.1.1-1.fc44",
+          "checksum": "sha256:7396c02ce4c2b0e37c0489aa288124b5ac811178f96e3a4568bc181bf3da2a5b",
+          "evr": "1.1.1-2.fc45",
           "name": "libnetfilter_conntrack",
           "repo_id": "fedora",
-          "size": 60965,
-          "srpm": "libnetfilter_conntrack-1.1.1-1.fc44.src"
+          "size": 61186,
+          "srpm": "libnetfilter_conntrack-1.1.1-2.fc45.src"
         },
         {
-          "checksum": "sha256:a3383d9df1e077b0f5f6c2cbe00617e93180539b8a764af93cfdfbbb87a04943",
-          "evr": "1.0.1-32.fc44",
+          "checksum": "sha256:ffa5d918c600fd945df4dd1fd7b2424c55488e5c51e6f4a4cf1fc405a039ab9c",
+          "evr": "1.0.2-2.fc45",
           "name": "libnfnetlink",
           "repo_id": "fedora",
-          "size": 29414,
-          "srpm": "libnfnetlink-1.0.1-32.fc44.src"
+          "size": 28774,
+          "srpm": "libnfnetlink-1.0.2-2.fc45.src"
         },
         {
-          "checksum": "sha256:f927798611bb92137485d4b64fa6553d948437a90d83025713e9dbdc67036663",
-          "evr": "1.3.1-2.fc44",
+          "checksum": "sha256:fa14174f8538d029b5e85f93cf21296defe8376359ec3f7756afaee84e0e8f88",
+          "evr": "1.3.1-3.fc45",
           "name": "libnftnl",
           "repo_id": "fedora",
-          "size": 87328,
-          "srpm": "libnftnl-1.3.1-2.fc44.src"
+          "size": 87050,
+          "srpm": "libnftnl-1.3.1-3.fc45.src"
         },
         {
-          "checksum": "sha256:171f4f7bae51bb591914a456d811e784fe91b96efd44ea52abfa88b40e6dc038",
-          "evr": "1:1.1.6-2.fc44",
+          "checksum": "sha256:522ae86c6f64f1f4572bf1fed6cb4f30d41b321bc6f9cf2ff8e115b3c057a9bc",
+          "evr": "1:1.1.6-4.fc45",
           "name": "nftables",
           "repo_id": "fedora",
-          "size": 436880,
-          "srpm": "nftables-1.1.6-2.fc44.src"
+          "size": 437213,
+          "srpm": "nftables-1.1.6-4.fc45.src"
         }
       ],
       "noarch": [
         {
-          "checksum": "sha256:5e6aa14cc1618da2acdaaa4ff24c6b7acb26ca0be3e0ca0f4290e3d05a3b0f1b",
-          "evr": "1:1.1.6-2.fc44",
+          "checksum": "sha256:01755da25f0fca3082369a821cf627a5bef4c317ced0911991f5b0c9dc76ff10",
+          "evr": "1:1.1.6-4.fc45",
           "name": "nftables-services",
           "repo_id": "fedora",
-          "size": 22156,
-          "srpm": "nftables-1.1.6-2.fc44.src"
+          "size": 21833,
+          "srpm": "nftables-1.1.6-4.fc45.src"
         }
       ]
     },
     "repositories": [
       {
         "id": "fedora",
-        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-44&arch=$arch",
-        "signing_key": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6"
-      },
-      {
-        "id": "updates",
-        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=updates-released-f44&arch=$arch",
-        "signing_key": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6"
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch",
+        "signing_key": "4F50A6114CD5C6976A7F1179655A4B02F577861E"
       }
     ]
   },
@@ -97,11 +92,11 @@
     "pkgs": [
       "nftables"
     ],
-    "release": "44",
+    "release": "45",
     "repos": [
       "f4231a2450f488a88d9d83e4ee1a5f7ea561767469c48c6184b4b5b1ca282e74",
       "04514dab8372fa107ef81aa2e6d646cb361173129d6752e261b345290213b74e"
     ]
   },
-  "version": "0.2.2"
+  "version": "0.2.3"
 }
