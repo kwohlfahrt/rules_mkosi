@@ -19,6 +19,15 @@
           "srpm": "jansson-2.14-5.fc45.src"
         },
         {
+          "checksum": "sha256:3c2bf319f9ea62b25d96d53a43abcd3ae633d0d67d70d93fbbcc0e191d68253d",
+          "evr": "1.37.3-150500.1.1",
+          "location": "aarch64/kubectl-1.37.3-150500.1.1.aarch64.rpm",
+          "name": "kubectl",
+          "repo_id": "kubernetes",
+          "size": 10355740,
+          "srpm": "kubectl-1.37.3-150500.1.1.src"
+        },
+        {
           "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
           "evr": "3.1-60.20260512cvs.fc45",
           "name": "libedit",
@@ -83,6 +92,10 @@
         "id": "fedora",
         "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch",
         "signing_key": "4F50A6114CD5C6976A7F1179655A4B02F577861E"
+      },
+      {
+        "baseurl": "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/",
+        "id": "kubernetes"
       }
     ]
   },
@@ -90,12 +103,14 @@
   "inputs": {
     "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
     "pkgs": [
-      "nftables"
+      "nftables",
+      "kubectl"
     ],
     "release": "45",
     "repos": [
       "f4231a2450f488a88d9d83e4ee1a5f7ea561767469c48c6184b4b5b1ca282e74",
-      "04514dab8372fa107ef81aa2e6d646cb361173129d6752e261b345290213b74e"
+      "04514dab8372fa107ef81aa2e6d646cb361173129d6752e261b345290213b74e",
+      "0c5c32f13e11a17d14f6b47174ccbb7461d9b6b86699409acb43ac6686b8e451"
     ]
   },
   "version": "0.2.3"

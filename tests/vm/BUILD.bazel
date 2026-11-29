@@ -88,6 +88,13 @@ sysext(
     name = "k8s",
     baseroot = ":root",
     modules = ["kernel/net/netfilter/nf_tables"],
-    pkgs = ["nftables"],
+    pkgs = [
+        "nftables",
+        "kubectl",
+    ],
+    repos = [
+        "//:repos",
+        ":k8s.repo",
+    ],
     rpms = "@dnf_rpms_k8s//:rpms",
 )
