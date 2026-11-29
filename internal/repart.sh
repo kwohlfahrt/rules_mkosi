@@ -50,8 +50,10 @@ fi
 
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
-    --sector-size="$SECTOR_SIZE" "${DEFINITIONS[@]/#/--definitions=}" \
-    --root="$root" --copy-source="$root" ${defer+--defer-partitions=$defer} \
+    ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} \
+    ${defer+--defer-partitions="$defer"} \
+    "${DEFINITIONS[@]/#/--definitions=}" \
+    --root="$root" --copy-source="$root" \
     --split=yes "$OUT".raw > "$HASHES"
 
 for f in "$OUT".*.raw; do

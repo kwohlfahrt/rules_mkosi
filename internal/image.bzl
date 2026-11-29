@@ -29,7 +29,13 @@ def _partitions_impl(ctx):
     args.add_all(ctx.files.ukis, before_each = "--uki")
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
-    args.add("--sector-size", ctx.attr.sector_size)
+    if ctx.attr.sector_size:
+        sector_size = ctx.attr.sector_size
+        args.add("--sector-size", sector_size)
+    else:
+        sector_size = 512
+        # Don't pass `sector_size` to `systemd-repart`, to get the default
+        # 512-byte GPT sector size with 4096-byte filesystem sector size.
 
     ctx.actions.run(
         mnemonic = "MkosiRepart",
@@ -47,7 +53,7 @@ def _partitions_impl(ctx):
         ),
         ImageInfo(
             hashes = hashes,
-            sector_size = ctx.attr.sector_size,
+            sector_size = sector_size,
         ),
     ]
 
@@ -59,7 +65,7 @@ partitions = rule(
         "base": attr.label(allow_single_file = [".raw"]),
         "ukis": attr.label_list(allow_files = [".efi"]),
         "extras": attr.label_list(allow_files = [".tar"]),
-        "sector_size": attr.int(default = 512),
+        "sector_size": attr.int(default = 0),
         "image_name": attr.string(),
         "_repart_script": attr.label(
             default = ":repart.sh",
