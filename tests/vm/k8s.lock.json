@@ -89,12 +89,30 @@
     },
     "repositories": [
       {
+        "gpgkeys": [
+          {
+            "fingerprints": [
+              "4f50a6114cd5c6976a7f1179655a4b02f577861e"
+            ],
+            "sha256": "846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425",
+            "url": "https://src.fedoraproject.org/rpms/fedora-repos/raw/f45/f/RPM-GPG-KEY-fedora-45-primary"
+          }
+        ],
         "id": "fedora",
-        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch",
-        "signing_key": "4F50A6114CD5C6976A7F1179655A4B02F577861E"
+        "koji_url": "https://kojipkgs.fedoraproject.org/packages",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch"
       },
       {
         "baseurl": "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/",
+        "gpgkeys": [
+          {
+            "fingerprints": [
+              "de15b14486cd377b9e876e1a234654da9a296436"
+            ],
+            "sha256": "7627818cf7bae52f9008c93e8b1f961f53dea11d40891778de216fb1b43be54d",
+            "url": "https://pkgs.k8s.io/core:/stable:/v1.37/rpm/repodata/repomd.xml.key"
+          }
+        ],
         "id": "kubernetes"
       }
     ]

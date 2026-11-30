@@ -30,5 +30,8 @@ ImageInfo = provider(
 
 RpmsInfo = provider(
     doc = "Metadata for a collection of RPMs",
-    fields = {"lock": "The lockfile used to generate the RPMs"},
+    fields = {
+        "lock": "The lockfile used to generate the RPMs",
+        "keys": "depset of the OpenPGP public key files the RPMs are signed with",
+    },
 )

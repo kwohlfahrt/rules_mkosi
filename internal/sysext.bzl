@@ -12,7 +12,13 @@ def _sysext_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
 
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, ctx.file._install_script, root, rpms = ctx.files.rpms)
+    dnf_install(
+        ctx,
+        ctx.file._install_script,
+        root,
+        rpms = ctx.attr.rpms[DefaultInfo].files,
+        keys = ctx.attr.rpms[RpmsInfo].keys,
+    )
 
     baseinfo = ctx.attr.baseroot[RootInfo]
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))

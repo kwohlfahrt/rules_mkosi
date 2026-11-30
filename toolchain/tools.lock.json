@@ -1184,14 +1184,32 @@
     },
     "repositories": [
       {
+        "gpgkeys": [
+          {
+            "fingerprints": [
+              "4f50a6114cd5c6976a7f1179655a4b02f577861e"
+            ],
+            "sha256": "846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425",
+            "url": "https://src.fedoraproject.org/rpms/fedora-repos/raw/f45/f/RPM-GPG-KEY-fedora-45-primary"
+          }
+        ],
         "id": "fedora",
-        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch",
-        "signing_key": "4F50A6114CD5C6976A7F1179655A4B02F577861E"
+        "koji_url": "https://kojipkgs.fedoraproject.org/packages",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch"
       },
       {
+        "gpgkeys": [
+          {
+            "fingerprints": [
+              "4f50a6114cd5c6976a7f1179655a4b02f577861e"
+            ],
+            "sha256": "846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425",
+            "url": "https://src.fedoraproject.org/rpms/fedora-repos/raw/f45/f/RPM-GPG-KEY-fedora-45-primary"
+          }
+        ],
         "id": "updates",
-        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=updates-released-f45&arch=$arch",
-        "signing_key": "4F50A6114CD5C6976A7F1179655A4B02F577861E"
+        "koji_url": "https://kojipkgs.fedoraproject.org/packages",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=updates-released-f45&arch=$arch"
       }
     ]
   },
