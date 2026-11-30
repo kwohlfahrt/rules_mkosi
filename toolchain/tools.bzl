@@ -1,6 +1,6 @@
 """mkosi toolchain rules."""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
+load("//:providers.bzl", "RpmsInfo")
 
 def _rpm_toolchain_impl(ctx):
     """Extrack packages from RPMs.
@@ -9,31 +9,20 @@ def _rpm_toolchain_impl(ctx):
     unpack before every tool call.
     """
 
-    rpms = ctx.files.rpms
+    rpms = ctx.attr.rpms[DefaultInfo].files
+    keys = ctx.attr.rpms[RpmsInfo].keys
     out = ctx.actions.declare_directory(ctx.label.name + "/root")
 
-    cmd = """
-        set -euo pipefail
-        shopt -s nullglob
-
-        root=$(mktemp -d)
-        rpm --install --root="$root" --nodeps --noorder --noscripts "$@"
-
-        # Clean up dangling symlinks
-        rm -rf "$root"/usr/tmp "$root"/usr/lib/environment.d "$root"/usr/lib/.build-id
-
-        # Round-trip via tar to avoid chown/chmod errors when unpacking into MacOS/Docker VFS
-        tar -c --mode='u+rw' -C "$root" usr/ | tar -x --no-same-owner --no-same-permissions -C {out}
-    """.format(out = shell.quote(out.path))
-
     args = ctx.actions.args()
+    args.add("--out", out.path)
+    args.add_all(keys, before_each = "--key")
     args.add_all(rpms)
-    ctx.actions.run_shell(
-        arguments = [args],
-        command = cmd,
-        inputs = rpms,
+    ctx.actions.run(
         mnemonic = "MkosiDnfDirInstall",
+        executable = ctx.file._install_script,
+        arguments = [args],
         outputs = [out],
+        inputs = depset(transitive = [keys, rpms]),
     )
 
     sandbox = ctx.actions.declare_file(ctx.label.name + "/sandbox")
@@ -52,8 +41,12 @@ def _rpm_toolchain_impl(ctx):
 rpm_toolchain = rule(
     implementation = _rpm_toolchain_impl,
     attrs = {
-        "rpms": attr.label(allow_files = [".rpm"]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "_template": attr.label(allow_single_file = True, default = ":sandbox"),
+        "_install_script": attr.label(
+            default = ":install.sh",
+            allow_single_file = [".sh"],
+        ),
     },
     exec_compatible_with = ["//platforms:dnf"],
 )

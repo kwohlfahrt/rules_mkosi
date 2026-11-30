@@ -5,13 +5,14 @@ load("//:providers.bzl", "RpmsInfo")
 def _dnf_rpms_impl(ctx):
     return [
         DefaultInfo(files = depset(ctx.files.rpms)),
-        RpmsInfo(lock = ctx.file.lock),
+        RpmsInfo(lock = ctx.file.lock, keys = depset(ctx.files.keys)),
     ]
 
 dnf_rpms = rule(
     implementation = _dnf_rpms_impl,
     attrs = {
         "rpms": attr.label_list(allow_files = [".rpm"]),
+        "keys": attr.label_list(allow_files = [".asc"]),
         "lock": attr.label(allow_single_file = ["lock.json"]),
     },
 )
@@ -42,16 +43,12 @@ def _resolve_mirrors(module_ctx, metalink, baseurl, architectures):
     baseurls["noarch"] = baseurls.values()[0]
     return baseurls
 
-# Koji keeps every build indefinitely, unlike the mirrors, which drop packages
-# once they are superseded by an update.
-_KOJI_URL = "https://kojipkgs.fedoraproject.org/packages"
-
-def _locations(pkg, version, architecture, mirrors, signing_keys):
+def _locations(pkg, version, architecture, mirrors, koji):
     repo = pkg["repo_id"]
     package = pkg["name"]
     location = pkg.get("location", None)
     srpm = pkg.get("srpm", None)
-    signing_key = signing_keys.get(repo, None)
+    archive = koji.get(repo, None)
 
     if location != None:
         base = location
@@ -65,23 +62,27 @@ def _locations(pkg, version, architecture, mirrors, signing_keys):
     mirror_id = "{repo}_{arch}".format(repo = repo, arch = architecture)
     urls = [mirror + base for mirror in mirrors[mirror_id]]
 
-    if signing_key and srpm:
+    # Koji keeps every build indefinitely, unlike the mirrors, which drop
+    # packages once they are superseded by an update. Signed copies are filed
+    # under the short ID of the signing key.
+    if archive and srpm:
         src_name, src_version, src_release = srpm.removesuffix(".src").rsplit("-", 2)
-        urls.append("/".join([
-            _KOJI_URL,
-            src_name,
-            src_version,
-            src_release,
-            "data",
-            "signed",
-            signing_key.lower()[-8:],
-            architecture,
-            "{name}-{version}.{arch}.rpm".format(
-                name = package,
-                version = version,
-                arch = architecture,
-            ),
-        ]))
+        for fingerprint in archive.fingerprints:
+            urls.append("/".join([
+                archive.url.rstrip("/"),
+                src_name,
+                src_version,
+                src_release,
+                "data",
+                "signed",
+                fingerprint.lower()[-8:],
+                architecture,
+                "{name}-{version}.{arch}.rpm".format(
+                    name = package,
+                    version = version,
+                    arch = architecture,
+                ),
+            ]))
     urls = [url.replace("^", "%5E") for url in urls]
     return urls
 
@@ -96,13 +97,31 @@ def _dnf_repo_impl(repository_ctx):
     repository_ctx.file("lock.json", json.encode(manifest))
     lines.append('exports_files(["lock.json"])')
 
-    signing_keys = {
-        repo["id"]: repo["signing_key"]
-        for repo in manifest["data"]["repositories"]
-        if "signing_key" in repo
-    }
+    koji = {}
+    for repo in manifest["data"]["repositories"]:
+        if "koji_url" not in repo:
+            continue
+        fingerprints = [
+            fingerprint
+            for key in repo.get("gpgkeys", [])
+            for fingerprint in key["fingerprints"]
+        ]
+        koji[repo["id"]] = struct(url = repo["koji_url"], fingerprints = fingerprints)
 
     fetches = []
+
+    keys = []
+    for repo in manifest["data"]["repositories"]:
+        for i, key in enumerate(repo.get("gpgkeys", [])):
+            path = "keys/{repo}-{i}.asc".format(repo = repo["id"], i = i)
+            fetches.append(repository_ctx.download(
+                url = key["url"],
+                output = path,
+                sha256 = key["sha256"],
+                block = False,
+            ))
+            keys.append(path)
+
     package_versions = {}
     for arch, pkgs in manifest["data"]["packages"].items():
         for pkg in pkgs:
@@ -114,7 +133,7 @@ def _dnf_repo_impl(repository_ctx):
                     version,
                     arch,
                     mirrors,
-                    signing_keys,
+                    koji,
                 ),
                 output = "{arch}/{pkg}-{version}.{arch}.rpm".format(
                     arch = arch,
@@ -150,8 +169,9 @@ def _dnf_repo_impl(repository_ctx):
             srcs = srcs,
         ))
 
-    lines.append('dnf_rpms(name = "rpms", rpms = [{rpms}], lock = "lock.json")'.format(
+    lines.append('dnf_rpms(name = "rpms", rpms = [{rpms}], keys = [{keys}], lock = "lock.json")'.format(
         rpms = ", ".join(['":{pkg}.rpm"'.format(pkg = pkg) for pkg in package_versions]),
+        keys = ", ".join(['"{path}"'.format(path = path) for path in keys]),
     ))
 
     for fetch in fetches:

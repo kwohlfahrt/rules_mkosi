@@ -1,3 +1,4 @@
 [Service]
 Type=oneshot
 ExecStart=nft list tables
+ExecStart=kubectl version --client=true

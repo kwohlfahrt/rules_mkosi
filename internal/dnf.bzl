@@ -5,7 +5,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RpmsInfo")
 
-def dnf_install(ctx, script, out, *, rpms):
+def dnf_install(ctx, script, out, *, rpms, keys):
     """Install packages from DNF into an installroot.
 
     Install without running scripts or filetriggers. This gives us a clean
@@ -22,13 +22,14 @@ def dnf_install(ctx, script, out, *, rpms):
 
     args = ctx.actions.args()
     args.add("--out", out)
+    args.add_all(keys, before_each = "--key")
     args.add_all(rpms)
     ctx.actions.run(
         mnemonic = "MkosiDnfInstall",
         executable = tc.sandbox,
         arguments = [script.path, args],
         outputs = [out],
-        inputs = [script] + rpms,
+        inputs = depset([script], transitive = [keys, rpms]),
         tools = tc.files,
     )
 
@@ -52,11 +53,11 @@ def _dnf_lockfile_impl(ctx):
         inputs.append(ctx.file.baseroot)
         args.add("--baseroot", ctx.file.baseroot)
 
-    if ctx.attr.signing_keys:
-        signing_keys = ctx.actions.declare_file("{name}-keys.json".format(name = ctx.label.name))
-        ctx.actions.write(signing_keys, json.encode(ctx.attr.signing_keys))
-        inputs.append(signing_keys)
-        args.add("--signing-keys", signing_keys)
+    if ctx.attr.koji_urls:
+        koji_urls = ctx.actions.declare_file("{name}-koji.json".format(name = ctx.label.name))
+        ctx.actions.write(koji_urls, json.encode(ctx.attr.koji_urls))
+        inputs.append(koji_urls)
+        args.add("--koji-urls", koji_urls)
 
     metadata = ctx.actions.declare_file("{name}-meta.json".format(name = ctx.label.name))
     ctx.actions.write(metadata, json.encode({"pkgs": ctx.attr.pkgs, "release": ctx.attr.release}))
@@ -84,12 +85,13 @@ dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
     attrs = {
         "pkgs": attr.string_list(),
-        "release": attr.string(default = "44"),
-        # Repo id -> key fingerprint, used to generate Koji URLs. Must match the
-        # release; see https://fedoraproject.org/security for the current keys.
-        "signing_keys": attr.string_dict(default = {
-            "fedora": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
-            "updates": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+        "release": attr.string(default = "45"),
+        # Repo id -> package root of the Koji instance that archives the repo's
+        # builds. Fetches fall back to it when the mirrors no longer carry a
+        # locked package.
+        "koji_urls": attr.string_dict(default = {
+            "fedora": "https://kojipkgs.fedoraproject.org/packages",
+            "updates": "https://kojipkgs.fedoraproject.org/packages",
         }),
         "baseroot": attr.label(allow_single_file = [".tar"]),
         "dnf_conf": attr.label(

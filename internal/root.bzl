@@ -10,7 +10,13 @@ def _dnf_root_impl(ctx):
 
     # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
     root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(ctx, ctx.file._install_script, root, rpms = ctx.files.rpms)
+    dnf_install(
+        ctx,
+        ctx.file._install_script,
+        root,
+        rpms = ctx.attr.rpms[DefaultInfo].files,
+        keys = ctx.attr.rpms[RpmsInfo].keys,
+    )
 
     modules = ctx.actions.declare_file("{name}_modules.tar".format(name = ctx.label.name))
     ctx.actions.run(

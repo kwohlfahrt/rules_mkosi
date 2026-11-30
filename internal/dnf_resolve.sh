@@ -13,7 +13,7 @@ while [[ $# -gt 0 ]]; do
         --repos) REPOS+=("$2"); shift;;
         --baseroot) BASEROOT="$2"; shift;;
         --metadata) METADATA="$2"; shift;;
-        --signing-keys) SIGNING_KEYS="$2"; shift;;
+        --koji-urls) KOJI_URLS="$2"; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) PKGS+=("$1");;
     esac
@@ -21,6 +21,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 manifest=$(mktemp)
+repoinfo=$(mktemp)
 root=$(mktemp -d)
 
 if [[ -v BASEROOT ]]; then
@@ -32,6 +33,8 @@ REPOSDIR="$(join_by , "${REPOS[@]}")"
 dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
     --config="$CONFIG" --setopt=reposdir="$REPOSDIR" "${PKGS[@]}"
 
+dnf repo info --json --installroot="$root" --config="$CONFIG" \
+    --setopt=reposdir="$REPOSDIR" > "$repoinfo"
 
 # The manifest format supports an srpm field, but `dnf manifest new` does
 # not emit it; resolve it here so fetches can fall back to Koji, which
@@ -59,12 +62,40 @@ if [[ -v BASEROOT ]]; then
     fi
 fi
 
-if [[ -v SIGNING_KEYS ]]; then
-    # Record each repository's signing key, so fetches can locate the signed
-    # copies on Koji.
-    yq -i '. as $keys | .data.repositories |= map(
-        .id as $id | with(select($keys | has($id)); .signing_key = $keys[$id])
-    )' "$manifest" < "$SIGNING_KEYS"
+# Record each repository's package signing keys: where to fetch them, a
+# checksum to pin them, and their fingerprints (Koji files signed copies under
+# the key ID).
+#
+# dnf escapes "/" in its JSON, which yq's YAML parser rejects, so parse it as
+# JSON. Going via a file makes a yq failure fatal.
+keylist=$(mktemp)
+yq -p json -o tsv '.[] | .id as $id | .gpg_key[] | [$id, .]' < "$repoinfo" > "$keylist"
+while IFS=$'\t' read -r repo_id url; do
+    keyfile=$(mktemp)
+    curl --fail --silent --show-error --location --output "$keyfile" "$url"
+
+    # A scratch keyring per file, so the fingerprints listed are this file's
+    keydb=$(mktemp -d)
+    rpmkeys --dbpath "$keydb" --import "$keyfile"
+    fingerprints=$(rpmkeys --dbpath "$keydb" --list | cut -d' ' -f1 | sort)
+    sha256=$(sha256sum -b "$keyfile" | cut -d' ' -f1)
+
+    # Repositories that contributed no packages are not in the manifest, so
+    # this matches nothing for them.
+    repo_id=$repo_id url=$url sha256=$sha256 fingerprints=$fingerprints \
+        yq -i '(.data.repositories[] | select(.id == strenv(repo_id)) | .gpgkeys) += [{
+            "url": strenv(url),
+            "sha256": strenv(sha256),
+            "fingerprints": (strenv(fingerprints) | split("\n"))
+        }]' "$manifest"
+done < "$keylist"
+
+if [[ -v KOJI_URLS ]]; then
+    # Record which repositories are archived on a Koji instance, so fetches can
+    # fall back to it.
+    koji=$KOJI_URLS yq -i 'load(strenv(koji)) as $koji | .data.repositories |= map(
+        .id as $id | with(select($koji | has($id)); .koji_url = $koji[$id])
+    )' "$manifest"
 fi
 
 meta=$(mktemp)
