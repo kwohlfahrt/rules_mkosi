@@ -82,6 +82,7 @@ ARGS=(
     -machine "$MACHINE,accel=$ACCEL"
     -cpu host
     -display none -serial mon:stdio
+    -uuid $(uuidgen)
     -drive "if=pflash,format=raw,file=$FIRMWARE,readonly=on"
     -drive "if=pflash,format=raw,file=$VARS,snapshot=on"
     -drive "if=none,id=disk0,format=qcow2,file=$DISK"
