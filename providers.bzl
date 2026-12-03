@@ -28,6 +28,14 @@ ImageInfo = provider(
     },
 )
 
+SysextInfo = provider(
+    doc = "Sysext info",
+    fields = {
+        "os_release_flags": "The parent OS release flags",
+        "flags": "The sysext version flags",
+    }
+)
+
 RpmsInfo = provider(
     doc = "Metadata for a collection of RPMs",
     fields = {

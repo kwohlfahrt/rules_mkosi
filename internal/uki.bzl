@@ -3,31 +3,6 @@
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
 
-_specifier_keys = {
-    "A": "IMAGE_VERSION",
-    "M": "IMAGE_ID",
-}
-
-def expand(s, attrs):
-    """Expand systemd-style specifiers."""
-
-    chunks = s.split("%")
-    out = chunks[:1]
-    was_literal = False
-    for chunk in chunks[1:]:
-        if chunk == "" and not was_literal:
-            out.append("%")
-            was_literal = True
-        elif was_literal:
-            out.append(chunk)
-            was_literal = False
-        else:
-            key = _specifier_keys[chunk[0]]
-            out.append(attrs[key])
-            out.append(chunk[1:])
-
-    return "".join(out)
-
 def _kernel_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     root = ctx.attr.root[RootInfo]
@@ -83,7 +58,7 @@ def _ukify_impl(ctx):
     image = ctx.attr.image[ImageInfo]
     root = ctx.attr.root[RootInfo]
     if ctx.attr.uki_name != "":
-        name = expand(ctx.attr.uki_name, root.os_release_flags)
+        name = ctx.attr.uki_name.format(**root.os_release_flags)
     else:
         name = ctx.label.name
     out = ctx.actions.declare_file("{name}.efi".format(name = name))

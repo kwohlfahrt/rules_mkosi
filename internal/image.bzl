@@ -2,7 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
 load(":sysext.bzl", "bundle_sysexts")
-load(":uki.bzl", "expand", "uki")
+load(":uki.bzl", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -12,7 +12,7 @@ def _partitions_impl(ctx):
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
     if ctx.attr.image_name != "":
-        name = expand(ctx.attr.image_name, ctx.attr.root[RootInfo].os_release_flags)
+        name = ctx.attr.image_name.format(**ctx.attr.root[RootInfo].os_release_flags)
     else:
         name = ctx.label.name
 

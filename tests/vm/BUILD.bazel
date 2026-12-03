@@ -66,7 +66,7 @@ image(
         "systemd.firstboot=headless",
         "systemd.machine_id=firmware",
     ],
-    image_name = "%M_%A",
+    image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",

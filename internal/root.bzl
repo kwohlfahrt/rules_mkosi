@@ -105,7 +105,7 @@ dnf_root_attrs = {
 dnf_root = rule(
     implementation = _dnf_root_impl,
     attrs = dnf_root_attrs | {
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo], mandatory = True),
         "_install_script": attr.label(
             default = ":dnf_install.sh",
             allow_single_file = [".sh"],
