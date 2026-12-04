@@ -40,7 +40,7 @@ mkdir -p $(dirname "$ext_release")
     echo ID=$ID
     echo VERSION_ID=$VERSION_ID
     echo ARCHITECTURE="$ARCH"
-    # TODO: Use EXTENSION_RESTART_UNITS= in systemd >= v262
+    echo EXTENSION_RESTART_UNITS=1
     echo EXTENSION_RELOAD_MANAGER=1
 ) >> "$ext_release"
 
