@@ -32,8 +32,9 @@ SysextInfo = provider(
     doc = "Sysext info",
     fields = {
         "os_release_flags": "The parent OS release flags",
-        "flags": "The sysext version flags",
-    }
+        "sysext_release_flags": "The sysext version flags",
+        "sysext_release": "The extension-release file",
+    },
 )
 
 RpmsInfo = provider(

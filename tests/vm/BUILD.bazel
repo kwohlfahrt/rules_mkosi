@@ -120,4 +120,8 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
+    sysext_release = {
+        "SYSEXT_IMAGE_ID": "k8s",
+        "SYSEXT_IMAGE_VERSION": "1",
+    },
 )
