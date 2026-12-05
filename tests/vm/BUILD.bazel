@@ -3,6 +3,8 @@ load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysupdate_server", "vm", "vm_test")
 
+SEED = "7DAD8101-1113-492A-B747-6555051C7BD7"
+
 tar(
     name = "extra-tar",
     srcs = glob(["test-extra/**"]),
@@ -71,6 +73,7 @@ image(
     repart_d = [":repart.d"],
     root = ":root",
     sysexts = [":k8s"],
+    seed = SEED,
     uki_firmwares = [],
     uki_modules = modules,
 )

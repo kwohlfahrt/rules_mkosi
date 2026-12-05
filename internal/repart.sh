@@ -17,6 +17,7 @@ while [[ $# -gt 0 ]]; do
         --definitions) DEFINITIONS+=("$2"); shift;;
         --sector-size) SECTOR_SIZE="$2"; shift;;
         --base) BASE="$2"; shift;;
+        --seed) SEED="$2"; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -50,7 +51,7 @@ fi
 
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty \
-    ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} \
+    ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} ${SEED+--seed="$SEED"} \
     ${defer+--defer-partitions="$defer"} \
     "${DEFINITIONS[@]/#/--definitions=}" \
     --root="$root" --copy-source="$root" \

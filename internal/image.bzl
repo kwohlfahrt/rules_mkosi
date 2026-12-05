@@ -22,6 +22,8 @@ def _partitions_impl(ctx):
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
     args.add("--name", name)
+    if ctx.attr.seed:
+        args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
@@ -66,6 +68,7 @@ partitions = rule(
         "ukis": attr.label_list(allow_files = [".efi"]),
         "extras": attr.label_list(allow_files = [".tar"]),
         "sector_size": attr.int(default = 0),
+        "seed": attr.string(),
         "image_name": attr.string(),
         "_repart_script": attr.label(
             default = ":repart.sh",
