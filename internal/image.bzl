@@ -1,7 +1,6 @@
 """Rules for assembling image files"""
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
-load(":sysext.bzl", "bundle_sysexts")
 load(":uki.bzl", "uki")
 
 def _partitions_impl(ctx):
@@ -78,19 +77,12 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
     image_name = kwargs.pop("image_name", None)
     tags = kwargs.get("tags") or []
     if extras == None:
         extras = []
-
-    bundle_sysexts(
-        name = name + "_sysexts",
-        sysexts = sysexts,
-        tags = tags,
-    )
-    extras = extras + [":" + name + "_sysexts"]
 
     partitions(name = name + "_base", extras = extras, **kwargs)
     uki(
@@ -122,7 +114,6 @@ image = macro(
         "base": None,
         "ukis": None,
         "initrds": attr.label_list(allow_files = [".img"]),
-        "sysexts": attr.label_list(allow_files = [".raw"]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
         "uki_modules": attr.string_list(default = ["*"]),
         "uki_firmwares": attr.string_list(default = ["*"]),

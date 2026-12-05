@@ -1,6 +1,7 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "RootInfo", "RpmsInfo", "SysextInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
@@ -139,35 +140,54 @@ sysext = macro(
     attrs = _sysext_root_attrs,
 )
 
-def _bundle_sysexts_impl(ctx):
-    out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+_DIR = "{} uid=0 gid=0 mode=0755 time=0 type=dir"
+_FILE = "{} uid=0 gid=0 mode=0644 time=0 type=file content={}"
 
-    args = ctx.actions.args()
-    args.add_all(ctx.files.sysexts)
-    args.add("--extra", ctx.file._extra)
-    args.add("--out", out)
+def _sysext_mtree_impl(ctx):
+    lines = ["#mtree"]
 
-    ctx.actions.run(
-        mnemonic = "MkosiBundleSysexts",
-        executable = ctx.file._sysext_script,
-        arguments = [args],
-        outputs = [out],
-        inputs = [ctx.file._extra] + ctx.files.sysexts,
-    )
+    files = {}
+    dirs = set()
+    for sysext in ctx.attr.sysexts:
+        info = sysext[SysextInfo]
+        filename = ctx.attr.filename.format(**(info.os_release_flags | info.sysext_release_flags))
+        parts = filename.split("/")[:-1]
+        dirs.update(["/".join(parts[:i + 1]) for i in range(len(parts))])
+        for file in sysext[DefaultInfo].files.to_list():
+            files[file.path] = filename
+
+    if ctx.attr.prefix:
+        files = {src: "{}/{}".format(ctx.attr.prefix, dest) for src, dest in files.items()}
+        dirs = ["{}/{}".format(ctx.attr.prefix, d) for d in dirs]
+    dirs = sorted(dirs)
+
+    lines.extend([_DIR.format(d) for d in dirs])  # Define dirs for reproducibility
+    lines.extend([_FILE.format(dest, src) for src, dest in files.items()])
+
+    out = ctx.actions.declare_file(ctx.label.name + ".mtree")
+    ctx.actions.write(out, "\n".join(lines) + "\n")
     return [DefaultInfo(files = depset([out]))]
 
-bundle_sysexts = rule(
-    implementation = _bundle_sysexts_impl,
+sysext_mtree = rule(
+    implementation = _sysext_mtree_impl,
     attrs = {
-        "sysexts": attr.label_list(allow_files = [".raw"]),
-        "_extra": attr.label(
-            allow_single_file = True,
-            default = ":sysext-extra",
-        ),
-        "_sysext_script": attr.label(
-            default = ":bundle_sysexts.sh",
-            allow_single_file = [".sh"],
-        ),
+        "sysexts": attr.label_list(mandatory = True, allow_files = [".raw"], providers = [SysextInfo]),
+        "prefix": attr.string(),
+        "filename": attr.string(),
     },
-    exec_compatible_with = ["@platforms//os:linux"],
+)
+
+def _sysext_tar_impl(name, visibility, **kwargs):
+    sysexts = kwargs["sysexts"]
+    sysext_mtree(name = name + "_mtree", **kwargs)
+    tar(
+        name = name,
+        srcs = sysexts,
+        mtree = ":" + name + "_mtree",
+        visibility = visibility,
+    )
+
+sysext_tar = macro(
+    implementation = _sysext_tar_impl,
+    inherit_attrs = sysext_mtree,
 )

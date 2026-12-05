@@ -123,6 +123,22 @@
           "srpm": "dosfstools-4.2-19.fc45.src"
         },
         {
+          "checksum": "sha256:806cab4f8a954430915f535a4c47059d5e0135f77abff13b2a59f6b51c0980ef",
+          "evr": "1.47.4-2.fc45",
+          "name": "e2fsprogs",
+          "repo_id": "fedora",
+          "size": 1112675,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:2d1922ac764dd183520290018aed9187cdbed7eacbe440adea220b8d2fee0ed6",
+          "evr": "1.47.4-2.fc45",
+          "name": "e2fsprogs-libs",
+          "repo_id": "fedora",
+          "size": 236753,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
+        },
+        {
           "checksum": "sha256:81d2bdca384ae8ac44a9cf36f4d1f8e32762dcbe10de1c32da1f79e866879f54",
           "evr": "1.9.4-2.fc45",
           "name": "erofs-utils",
@@ -169,6 +185,14 @@
           "repo_id": "fedora",
           "size": 106758,
           "srpm": "fmt-12.1.0-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:570feaf1ac6e6974adc8a5f3c9e0a46e899a2f48d396d4bdd6e71aea3abafb29",
+          "evr": "3.18.3-1.fc45",
+          "name": "fuse3-libs",
+          "repo_id": "fedora",
+          "size": 99081,
+          "srpm": "fuse3-3.18.3-1.fc45.src"
         },
         {
           "checksum": "sha256:fe7d3f95abff240634eec07e72b90c4f8b0bcd81daf222b03d5ed760e7dd0dd7",
@@ -241,6 +265,14 @@
           "repo_id": "fedora",
           "size": 303087,
           "srpm": "grep-3.12-4.fc45.src"
+        },
+        {
+          "checksum": "sha256:e563400cd0e3af2c81872228fd0e479c87af39b8be896bd41b81e0ae9ca222b0",
+          "evr": "62-3.fc45",
+          "name": "inih",
+          "repo_id": "fedora",
+          "size": 18571,
+          "srpm": "inih-62-3.fc45.src"
         },
         {
           "checksum": "sha256:d1997e4020c677c75ce375106664b66c3b362e0d5512334172aff8b90c64caaa",
@@ -393,6 +425,14 @@
           "repo_id": "fedora",
           "size": 35620,
           "srpm": "libeconf-0.7.9-4.fc45.src"
+        },
+        {
+          "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
+          "evr": "3.1-60.20260512cvs.fc45",
+          "name": "libedit",
+          "repo_id": "fedora",
+          "size": 108928,
+          "srpm": "libedit-3.1-60.20260512cvs.fc45.src"
         },
         {
           "checksum": "sha256:e44876268aff8189ff1cda2da0fc43a598bc5081fe1367cd3f4010e9c51c2788",
@@ -553,6 +593,14 @@
           "repo_id": "updates",
           "size": 428092,
           "srpm": "libsolv-0.7.41-1.fc45.src"
+        },
+        {
+          "checksum": "sha256:2076269e2a70fb8e2125f310a3b2c5727e16f4e5e6688c73a6653799366696d9",
+          "evr": "1.47.4-2.fc45",
+          "name": "libss",
+          "repo_id": "fedora",
+          "size": 32395,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
         },
         {
           "checksum": "sha256:1a68dbffa205eb3bd2736bc4a103ef5ee03c5996a6dccc8191f1c4bcf8c39179",
@@ -947,12 +995,28 @@
           "srpm": "tpm2-tss-4.2.3-1.fc45.src"
         },
         {
+          "checksum": "sha256:52476e4ca494a6e65c57c2e5c2f94ec81c4092965c979fcb6017aaeabe56741a",
+          "evr": "0.15.6-2.fc45",
+          "name": "userspace-rcu",
+          "repo_id": "fedora",
+          "size": 99546,
+          "srpm": "userspace-rcu-0.15.6-2.fc45.src"
+        },
+        {
           "checksum": "sha256:eb4c36512fcf9f9799ee7c2dddf819141323aff15a9b03793f9f30cef7b18edd",
           "evr": "2.42.4-1.fc45",
           "name": "util-linux-core",
           "repo_id": "fedora",
           "size": 582111,
           "srpm": "util-linux-2.42.4-1.fc45.src"
+        },
+        {
+          "checksum": "sha256:fc4c491dbf42f381f9c7ea07a55b4ff102580e1eda396177122eebc1e38153f3",
+          "evr": "7.1.1-1.fc45.1",
+          "name": "xfsprogs",
+          "repo_id": "updates",
+          "size": 1360549,
+          "srpm": "xfsprogs-7.1.1-1.fc45.1.src"
         },
         {
           "checksum": "sha256:9eb0d4af8026240f0efb0de0ee84c7122c7e4f359d90511a169c8ed42330e8b9",
@@ -1224,6 +1288,8 @@
       "ukify",
       "erofs-utils",
       "dosfstools",
+      "e2fsprogs",
+      "xfsprogs",
       "mtools",
       "tar",
       "zstd",

@@ -1,0 +1,17 @@
+[Unit]
+Description=Link this image's sysexts into /run/extensions
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/extensions.d
+After=local-fs.target
+Before=systemd-sysext.service
+Conflicts=shutdown.target
+Before=shutdown.target
+ConditionDirectoryNotEmpty=/var/lib/extensions.d/%M_%A
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A /run/extensions
+
+[Install]
+WantedBy=systemd-sysext.service
