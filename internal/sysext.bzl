@@ -26,13 +26,21 @@ def _sysext_root_impl(ctx):
     out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_sysext-release".format(name = ctx.label.name))
 
+    if "_" in ctx.attr.sysext_version or "+" in ctx.attr.sysext_version:
+        # Systemd parses `name_version_arch`
+        fail("`sysext_version` may not contain '_' or '+'")
+
     args = ctx.actions.args()
     args.add(root)
     args.add("--out", out)
     args.add("--os-release", baseinfo.os_release)
     args.add("--release", release)
     args.add("--arch", ctx.attr.arch)
-    args.add("--name", ctx.label.name)
+    if not ctx.attr.sysext_name:
+        # Bazel 9.3 has a bug - the missing attribute on the macro prints an
+        # error, but then just passes an empty string to the rest of the build
+        fail("`sysext_name` may not be empty")
+    args.add("--name", ctx.attr.sysext_name)
     args.add("--modules", baseinfo.modules)
     sysext_release_flags = ctx.attr.sysext_release | {
         k: v[BuildSettingInfo].value
@@ -65,6 +73,8 @@ def _sysext_root_impl(ctx):
     return [
         DefaultInfo(files = depset([out])),
         SysextInfo(
+            name = ctx.attr.sysext_name,
+            version = ctx.attr.sysext_version,
             os_release_flags = baseinfo.os_release_flags,
             sysext_release_flags = sysext_release_flags,
             sysext_release = release,
@@ -81,6 +91,8 @@ _sysext_root_attrs = {
     "firmwares": attr.string_list(default = []),
     "extras": attr.label_list(allow_files = [".tar"]),
     "repart_d": attr.label_list(allow_files = [".d"]),
+    "sysext_name": attr.string(mandatory = True),
+    "sysext_version": attr.string(),
     "sysext_release": attr.string_dict(),
     "sysext_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
 }
@@ -116,6 +128,8 @@ def _sysext_impl(
         repart_d,
         sysext_release,
         sysext_release_flags,
+        sysext_name,
+        sysext_version,
         **kwargs):
     locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
 
@@ -131,6 +145,8 @@ def _sysext_impl(
         repart_d = repart_d,
         sysext_release = sysext_release,
         sysext_release_flags = sysext_release_flags,
+        sysext_name = sysext_name,
+        sysext_version = sysext_version,
         rpms = kwargs["rpms"],
     )
 
@@ -150,7 +166,13 @@ def _sysext_mtree_impl(ctx):
     dirs = set()
     for sysext in ctx.attr.sysexts:
         info = sysext[SysextInfo]
-        filename = ctx.attr.filename.format(**(info.os_release_flags | info.sysext_release_flags))
+        if info.version:
+            filename = "{name}.raw.v/{name}_{version}.raw".format(name = info.name, version = info.version)
+        else:
+            filename = "{name}.raw".format(name = info.name)
+        directory = ctx.attr.directory.format(**info.os_release_flags)
+        if directory:
+            filename = "{}/{}".format(directory, filename)
         parts = filename.split("/")[:-1]
         dirs.update(["/".join(parts[:i + 1]) for i in range(len(parts))])
         for file in sysext[DefaultInfo].files.to_list():
@@ -173,7 +195,7 @@ sysext_mtree = rule(
     attrs = {
         "sysexts": attr.label_list(mandatory = True, allow_files = [".raw"], providers = [SysextInfo]),
         "prefix": attr.string(),
-        "filename": attr.string(),
+        "directory": attr.string(),
     },
 )
 

@@ -115,7 +115,7 @@ initrd(
 
 sysext_tar(
     name = "k8s-tar",
-    filename = "extensions.d/{IMAGE_ID}_{IMAGE_VERSION}/{SYSEXT_IMAGE_ID}.raw.v/{SYSEXT_IMAGE_ID}_{SYSEXT_IMAGE_VERSION}.raw",
+    directory = "extensions.d/{IMAGE_ID}_{IMAGE_VERSION}",
     prefix = "var/lib",
     sysexts = [":k8s"],
 )
@@ -133,8 +133,5 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
-    sysext_release = {
-        "SYSEXT_IMAGE_ID": "k8s",
-        "SYSEXT_IMAGE_VERSION": "1",
-    },
+    sysext_name = "k8s",
 )
