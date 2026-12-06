@@ -39,7 +39,14 @@ def _sysupdate_server_impl(name, images, visibility):
         name = shasums,
         srcs = [":" + staging],
         outs = [name + ".SHA256SUMS"],
-        cmd = '( cd "$<" && "$$OLDPWD"/$(COREUTILS_BIN) sha256sum ./* ) > "$@"',
+        cmd = """
+            shopt -s nullglob
+            cd "$<"
+            files=(./*)
+            if (( $${#files[@]} )); then
+                "$$OLDPWD"/$(COREUTILS_BIN) sha256sum "$${files[@]}"
+            fi > "$$OLDPWD/$@"
+        """,
         toolchains = ["@bazel_lib//lib:coreutils_toolchain_type"],
     )
 
