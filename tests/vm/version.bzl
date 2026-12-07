@@ -2,13 +2,21 @@
 
 load("//:providers.bzl", "ImageInfo", "SysextInfo")
 
-def _next_version_impl(_settings, attr):
-    return {"//tests/vm:image_version": attr.version}
+_SETTINGS = {
+    "image_version": "//tests/vm:image_version",
+    "sysext_version": "//tests/vm:sysext_version",
+}
 
-_next_version = transition(
-    implementation = _next_version_impl,
-    inputs = [],
-    outputs = ["//tests/vm:image_version"],
+def _versions_impl(settings, attr):
+    return {
+        label: getattr(attr, name) or settings[label]
+        for name, label in _SETTINGS.items()
+    }
+
+_versions = transition(
+    implementation = _versions_impl,
+    inputs = _SETTINGS.values(),
+    outputs = _SETTINGS.values(),
 )
 
 _PROVIDERS = [DefaultInfo, OutputGroupInfo, ImageInfo, SysextInfo]
@@ -20,7 +28,8 @@ def _at_version_impl(ctx):
 at_version = rule(
     implementation = _at_version_impl,
     attrs = {
-        "target": attr.label(cfg = _next_version, mandatory = True),
-        "version": attr.string(mandatory = True),
+        "target": attr.label(cfg = _versions, mandatory = True),
+        "image_version": attr.string(),
+        "sysext_version": attr.string(),
     },
 )

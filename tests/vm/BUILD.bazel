@@ -71,6 +71,9 @@ sysupdate_server(
     sysexts = [
         ":k8s-update-tar",
         ":k8s-update-tar_next",
+        ":k8s",
+        ":k8s_update",
+        ":k8s_next",
     ],
 )
 
@@ -92,8 +95,8 @@ modules = [
 
 at_version(
     name = "image_next",
+    image_version = "0.2.0",
     target = ":image",
-    version = "0.2.0",
 )
 
 image(
@@ -153,8 +156,8 @@ initrd(
 
 at_version(
     name = "k8s-update-tar_next",
+    image_version = "0.2.0",
     target = ":k8s-update-tar",
-    version = "0.2.0",
 )
 
 sysext_tar(
@@ -163,9 +166,27 @@ sysext_tar(
     sysexts = [":k8s"],
 )
 
+string_setting(
+    name = "sysext_version",
+    build_setting_default = "1",
+)
+
+at_version(
+    name = "k8s_update",
+    sysext_version = "2",
+    target = ":k8s",
+)
+
+at_version(
+    name = "k8s_next",
+    image_version = "0.2.0",
+    target = ":k8s",
+)
+
 sysext(
     name = "k8s",
     baseroot = ":root",
+    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = [
         "nftables",
@@ -177,4 +198,7 @@ sysext(
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
     sysext_name = "k8s",
+    sysext_release = {"SYSEXT_IMAGE_ID": "k8s"},
+    sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
+    sysext_version_flag = ":sysext_version",
 )

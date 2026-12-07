@@ -23,12 +23,39 @@ def _sysext_root_impl(ctx):
     )
 
     baseinfo = ctx.attr.baseroot[RootInfo]
-    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
-    release = ctx.actions.declare_file("{name}_sysext-release".format(name = ctx.label.name))
+    sysext_release_flags = ctx.attr.sysext_release | {
+        k: v[BuildSettingInfo].value
+        for k, v in ctx.attr.sysext_release_flags.items()
+    }
+    sysext_name = ctx.attr.sysext_name
+    if ctx.attr.sysext_name_flag:
+        if sysext_name:
+            fail("`sysext_name` and `sysext_name_flag` may not both be set")
+        sysext_name = ctx.attr.sysext_name_flag[BuildSettingInfo].value
+    if not sysext_name:
+        # Bazel 9.3 has a bug - the missing attribute on the macro prints an
+        # error, but then just passes an empty string to the rest of the build
+        fail("`sysext_name` may not be empty")
 
-    if "_" in ctx.attr.sysext_version or "+" in ctx.attr.sysext_version:
+    sysext_version = ctx.attr.sysext_version
+    if ctx.attr.sysext_version_flag:
+        if sysext_version:
+            fail("`sysext_version` and `sysext_version_flag` may not both be set")
+        sysext_version = ctx.attr.sysext_version_flag[BuildSettingInfo].value
+    if "_" in sysext_version or "+" in sysext_version:
         # Systemd parses `name_version_arch`
         fail("`sysext_version` may not contain '_' or '+'")
+
+    if ctx.attr.filename:
+        filename = ctx.attr.filename.format(
+            name = sysext_name,
+            version = sysext_version,
+            **(baseinfo.os_release_flags | sysext_release_flags)
+        )
+    else:
+        filename = ctx.label.name + ".raw"
+    out = ctx.actions.declare_file(filename)
+    release = ctx.actions.declare_file("{name}_sysext-release".format(name = ctx.label.name))
 
     args = ctx.actions.args()
     args.add(root)
@@ -36,16 +63,8 @@ def _sysext_root_impl(ctx):
     args.add("--os-release", baseinfo.os_release)
     args.add("--release", release)
     args.add("--arch", ctx.attr.arch)
-    if not ctx.attr.sysext_name:
-        # Bazel 9.3 has a bug - the missing attribute on the macro prints an
-        # error, but then just passes an empty string to the rest of the build
-        fail("`sysext_name` may not be empty")
-    args.add("--name", ctx.attr.sysext_name)
+    args.add("--name", sysext_name)
     args.add("--modules", baseinfo.modules)
-    sysext_release_flags = ctx.attr.sysext_release | {
-        k: v[BuildSettingInfo].value
-        for k, v in ctx.attr.sysext_release_flags.items()
-    }
     for k, v in sysext_release_flags.items():
         args.add_all("--sysext-release", [k, v])
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
@@ -73,8 +92,8 @@ def _sysext_root_impl(ctx):
     return [
         DefaultInfo(files = depset([out])),
         SysextInfo(
-            name = ctx.attr.sysext_name,
-            version = ctx.attr.sysext_version,
+            name = sysext_name,
+            version = sysext_version,
             os_release_flags = baseinfo.os_release_flags,
             sysext_release_flags = sysext_release_flags,
             sysext_release = release,
@@ -92,9 +111,12 @@ _sysext_root_attrs = {
     "extras": attr.label_list(allow_files = [".tar"]),
     "repart_d": attr.label_list(allow_files = [".d"]),
     "sysext_name": attr.string(mandatory = True),
+    "sysext_name_flag": attr.label(providers = [BuildSettingInfo]),
     "sysext_version": attr.string(),
+    "sysext_version_flag": attr.label(providers = [BuildSettingInfo]),
     "sysext_release": attr.string_dict(),
     "sysext_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
+    "filename": attr.string(),
 }
 
 sysext_root = rule(
@@ -129,7 +151,10 @@ def _sysext_impl(
         sysext_release,
         sysext_release_flags,
         sysext_name,
+        sysext_name_flag,
         sysext_version,
+        sysext_version_flag,
+        filename,
         **kwargs):
     locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
 
@@ -146,8 +171,11 @@ def _sysext_impl(
         sysext_release = sysext_release,
         sysext_release_flags = sysext_release_flags,
         sysext_name = sysext_name,
+        sysext_name_flag = sysext_name_flag,
         sysext_version = sysext_version,
+        sysext_version_flag = sysext_version_flag,
         rpms = kwargs["rpms"],
+        filename = filename,
     )
 
 sysext = macro(
@@ -232,6 +260,7 @@ def _sysext_tar_impl(name, visibility, filename, **kwargs):
     sysexts = kwargs["sysexts"]
     _sysext_mtree(name = name + "_mtree", **kwargs)
     tar(name = name + "_tar", srcs = sysexts, mtree = ":" + name + "_mtree")
+
     # To name the sysext correctly for serving with sysupdate
     _named_tar(
         name = name,
