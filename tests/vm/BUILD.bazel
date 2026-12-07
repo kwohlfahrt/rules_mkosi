@@ -2,6 +2,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysext_tar", "sysupdate_server", "vm", "vm_test")
+load(":version.bzl", "at_version")
 
 SEED = "7DAD8101-1113-492A-B747-6555051C7BD7"
 
@@ -28,7 +29,28 @@ vm_test(
     image = ":image",
     root_password = "root",
     sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
     units = glob(["test-services/*.service"]),
+)
+
+# Boots `:image`, updates it and reboots. Checks only run on the final boot.
+vm_test(
+    name = "update_test",
+    timeout = "moderate",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "update-services/wants.conf",
+        "systemd.unit-dropin.sysext-test.service~update": "update-services/final-boot.conf",
+        "systemd.unit-dropin.vm-test.service~update": "update-services/final-boot.conf",
+    },
+    expect = "running",
+    image = ":image",
+    root_password = "root",
+    sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
+    units = glob([
+        "test-services/*.service",
+        "update-services/*.service",
+    ]),
 )
 
 vm(
@@ -42,8 +64,14 @@ vm(
 
 sysupdate_server(
     name = "sysupdate",
-    images = [":image"],
-    sysexts = [":k8s-update-tar"],
+    images = [
+        ":image",
+        ":image_next",
+    ],
+    sysexts = [
+        ":k8s-update-tar",
+        ":k8s-update-tar_next",
+    ],
 )
 
 string_setting(
@@ -61,6 +89,12 @@ modules = [
     "kernel/drivers/block/loop",
     "kernel/fs/overlayfs/overlay",
 ]
+
+at_version(
+    name = "image_next",
+    target = ":image",
+    version = "0.2.0",
+)
 
 image(
     name = "image",
@@ -115,6 +149,12 @@ initrd(
         "e2fsprogs",
     ],
     rpms = "@dnf_rpms_initrd//:rpms",
+)
+
+at_version(
+    name = "k8s-update-tar_next",
+    target = ":k8s-update-tar",
+    version = "0.2.0",
 )
 
 sysext_tar(
