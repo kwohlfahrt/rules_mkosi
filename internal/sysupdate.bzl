@@ -3,6 +3,7 @@
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("//:providers.bzl", "ImageInfo", "SysextInfo")
+load(":misc.bzl", "wrapper")
 
 _SERVER_SRC = Label("//internal:sysupdate.py")
 
@@ -50,11 +51,13 @@ def _sysupdate_server_impl(name, images, sysexts, visibility):
         toolchains = ["@bazel_lib//lib:coreutils_toolchain_type"],
     )
 
-    py_binary(
+    py_binary(name = name + "_bin", srcs = [_SERVER_SRC], main = _SERVER_SRC)
+
+    # Bake in the internal arguments, so server can run in tests
+    wrapper(
         name = name,
-        srcs = [_SERVER_SRC],
-        main = _SERVER_SRC,
-        args = ["$(rootpaths :{})".format(n) for n in [staging, shasums]],
+        binary = name + "_bin",
+        arguments = ["$(rootpaths :{})".format(n) for n in [staging, shasums]],
         data = [":" + n for n in [staging, shasums]],
         visibility = visibility,
     )

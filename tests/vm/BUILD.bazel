@@ -28,6 +28,7 @@ vm_test(
     expect = "running",
     image = ":image",
     root_password = "root",
+    sidecars = [":sysupdate"],
     units = glob(["test-services/*.service"]),
 )
 
@@ -37,6 +38,7 @@ vm(
     disk_size = "8G",
     image = ":image",
     root_password = "root",
+    sidecars = [":sysupdate"],
     units = glob(["test-services/*.service"]),
 )
 
