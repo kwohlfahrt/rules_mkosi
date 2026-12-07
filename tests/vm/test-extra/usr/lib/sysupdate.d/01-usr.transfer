@@ -1,0 +1,16 @@
+[Transfer]
+ProtectVersion=%A
+Verify=no
+
+[Source]
+Type=url-file
+Path=http://10.0.2.2:8080/
+MatchPattern=%M_@v.usr-%a.@u.raw
+
+[Target]
+Type=partition
+Path=auto
+MatchPartitionType=usr
+MatchPattern=%M_@v
+PartitionFlags=0
+ReadOnly=1

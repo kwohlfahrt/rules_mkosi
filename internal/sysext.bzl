@@ -170,7 +170,7 @@ def _sysext_mtree_impl(ctx):
     if len(directories) != 1:
         fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
     [directory] = directories
-    parts = directory.split("/")
+    parts = directory.split("/") if directory else []
     dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
 
     for sysext in ctx.attr.sysexts:

@@ -1,0 +1,17 @@
+# Must be last, so all transfers are complete before creating boot entry
+[Transfer]
+ProtectVersion=%A
+Verify=no
+
+[Source]
+Type=url-file
+Path=http://10.0.2.2:8080/
+MatchPattern=%M_@v.efi
+
+[Target]
+Type=regular-file
+Path=/boot/EFI/Linux
+MatchPattern=%M_@v+@l.efi %M_@v+@l-@d.efi %M_@v.efi
+InstancesMax=2
+TriesDone=0
+TriesLeft=2
