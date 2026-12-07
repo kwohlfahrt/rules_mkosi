@@ -2,11 +2,11 @@
 
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@rules_python//python:py_binary.bzl", "py_binary")
-load("//:providers.bzl", "ImageInfo")
+load("//:providers.bzl", "ImageInfo", "SysextInfo")
 
 _SERVER_SRC = Label("//internal:sysupdate.py")
 
-def _sysupdate_server_impl(name, images, visibility):
+def _sysupdate_server_impl(name, images, sysexts, visibility):
     partitions = name + "_partitions"
     native.filegroup(
         name = partitions,
@@ -22,7 +22,7 @@ def _sysupdate_server_impl(name, images, visibility):
 
     # Use manual paths instead of ["**"] due to bazel-contrib/bazel-lib#1293
     root_paths = []
-    for image in images:
+    for image in images + sysexts:
         if image.package:
             root_paths.extend([image.package, "{}/{}".format(image.package, image.name)])
         else:
@@ -30,7 +30,7 @@ def _sysupdate_server_impl(name, images, visibility):
     staging = name + "_staging"
     copy_to_directory(
         name = staging,
-        srcs = [":" + partitions, ":" + ukis],
+        srcs = [":" + partitions, ":" + ukis] + sysexts,
         root_paths = root_paths,
     )
 
@@ -61,9 +61,15 @@ def _sysupdate_server_impl(name, images, visibility):
 
 sysupdate_server = macro(
     implementation = _sysupdate_server_impl,
-    attrs = {"images": attr.label_list(
-        providers = [ImageInfo],
-        # necessary for the root_paths workaround above
-        configurable = False,
-    )},
+    attrs = {
+        "images": attr.label_list(
+            providers = [ImageInfo],
+            # necessary for the root_paths workaround above
+            configurable = False,
+        ),
+        "sysexts": attr.label_list(
+            providers = [SysextInfo],
+            configurable = False,
+        ),
+    },
 )

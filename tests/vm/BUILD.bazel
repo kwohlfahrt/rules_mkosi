@@ -43,6 +43,7 @@ vm(
 sysupdate_server(
     name = "sysupdate",
     images = [":image"],
+    sysexts = [":k8s-update-tar"],
 )
 
 string_setting(
@@ -70,7 +71,7 @@ image(
         "systemd.firstboot=headless",
         # "systemd.machine_id=firmware",
     ],
-    extras = [":k8s-tar"],
+    extras = [":k8s-bundle-tar"],
     image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
@@ -114,9 +115,15 @@ initrd(
 )
 
 sysext_tar(
-    name = "k8s-tar",
+    name = "k8s-bundle-tar",
     directory = "extensions.d/{IMAGE_ID}_{IMAGE_VERSION}",
     prefix = "var/lib",
+    sysexts = [":k8s"],
+)
+
+sysext_tar(
+    name = "k8s-update-tar",
+    filename = "{IMAGE_ID}_{IMAGE_VERSION}_sysexts.tar",
     sysexts = [":k8s"],
 )
 

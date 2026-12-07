@@ -163,25 +163,30 @@ def _sysext_mtree_impl(ctx):
     lines = ["#mtree"]
 
     files = {}
-    dirs = set()
+    directories = set([
+        ctx.attr.directory.format(**s[SysextInfo].os_release_flags)
+        for s in ctx.attr.sysexts
+    ])
+    if len(directories) != 1:
+        fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
+    [directory] = directories
+    parts = directory.split("/")
+    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
+
     for sysext in ctx.attr.sysexts:
         info = sysext[SysextInfo]
         if info.version:
             filename = "{name}.raw.v/{name}_{version}.raw".format(name = info.name, version = info.version)
         else:
             filename = "{name}.raw".format(name = info.name)
-        directory = ctx.attr.directory.format(**info.os_release_flags)
         if directory:
             filename = "{}/{}".format(directory, filename)
-        parts = filename.split("/")[:-1]
-        dirs.update(["/".join(parts[:i + 1]) for i in range(len(parts))])
         for file in sysext[DefaultInfo].files.to_list():
             files[file.path] = filename
 
     if ctx.attr.prefix:
         files = {src: "{}/{}".format(ctx.attr.prefix, dest) for src, dest in files.items()}
         dirs = ["{}/{}".format(ctx.attr.prefix, d) for d in dirs]
-    dirs = sorted(dirs)
 
     lines.extend([_DIR.format(d) for d in dirs])  # Define dirs for reproducibility
     lines.extend([_FILE.format(dest, src) for src, dest in files.items()])
@@ -190,7 +195,7 @@ def _sysext_mtree_impl(ctx):
     ctx.actions.write(out, "\n".join(lines) + "\n")
     return [DefaultInfo(files = depset([out]))]
 
-sysext_mtree = rule(
+_sysext_mtree = rule(
     implementation = _sysext_mtree_impl,
     attrs = {
         "sysexts": attr.label_list(mandatory = True, allow_files = [".raw"], providers = [SysextInfo]),
@@ -199,17 +204,45 @@ sysext_mtree = rule(
     },
 )
 
-def _sysext_tar_impl(name, visibility, **kwargs):
+def _named_tar_impl(ctx):
+    if ctx.attr.filename:
+        filenames = set([
+            ctx.attr.filename.format(**s[SysextInfo].os_release_flags)
+            for s in ctx.attr.sysexts
+        ])
+        if len(filenames) != 1:
+            fail("Expected one formatted filename for all sysexts, got {}".format(len(filenames)))
+        [filename] = filenames
+    else:
+        filename = ctx.label.name + ".tar"
+    out = ctx.actions.declare_file(filename)
+    ctx.actions.symlink(output = out, target_file = ctx.file.src)
+    return [DefaultInfo(files = depset([out]))]
+
+_named_tar = rule(
+    implementation = _named_tar_impl,
+    attrs = {
+        "src": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "sysexts": attr.label_list(providers = [SysextInfo], mandatory = True),
+        "filename": attr.string(),
+    },
+)
+
+def _sysext_tar_impl(name, visibility, filename, **kwargs):
     sysexts = kwargs["sysexts"]
-    sysext_mtree(name = name + "_mtree", **kwargs)
-    tar(
+    _sysext_mtree(name = name + "_mtree", **kwargs)
+    tar(name = name + "_tar", srcs = sysexts, mtree = ":" + name + "_mtree")
+    # To name the sysext correctly for serving with sysupdate
+    _named_tar(
         name = name,
-        srcs = sysexts,
-        mtree = ":" + name + "_mtree",
+        filename = filename,
+        src = name + "_tar",
+        sysexts = sysexts,
         visibility = visibility,
     )
 
 sysext_tar = macro(
     implementation = _sysext_tar_impl,
-    inherit_attrs = sysext_mtree,
+    inherit_attrs = _sysext_mtree,
+    attrs = {"filename": attr.string()},
 )
