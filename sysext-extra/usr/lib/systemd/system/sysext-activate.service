@@ -1,9 +1,8 @@
 [Unit]
-Description=Regenerate kernel module indexes after sysext merge
+Description=Activate system-wide configuration from sysexts
 DefaultDependencies=no
 PartOf=systemd-sysext.service
 After=systemd-sysext.service
-Before=systemd-modules-load.service systemd-udev-trigger.service
 Conflicts=shutdown.target
 Before=shutdown.target
 
@@ -11,6 +10,9 @@ Before=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/sbin/depmod -a
+ExecStart=/usr/lib/systemd/systemd-modules-load
+ExecStart=/usr/lib/systemd/systemd-sysctl
+ExecStart=/usr/bin/udevadm trigger --type=devices --action=add
 
 [Install]
 WantedBy=systemd-sysext.service

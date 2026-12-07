@@ -1,3 +1,4 @@
-enable sysext-depmod.service
+enable sysext-bootstrap.service
+enable sysext-activate.service
 enable sysext-sysusers.service
 enable sysext-link.service

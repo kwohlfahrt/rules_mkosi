@@ -20,7 +20,6 @@ tar(
 vm_test(
     name = "vm_test",
     timeout = "short",
-    cmdline_extra = ["systemd.machine_id={}".format(SEED)],
     # Pull the test units into the boot, without touching the image
     credentials = {
         "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
@@ -34,7 +33,6 @@ vm_test(
 
 vm(
     name = "vm",
-    cmdline_extra = ["systemd.machine_id={}".format(SEED)],
     disk_size = "8G",
     image = ":image",
     root_password = "root",
@@ -71,9 +69,8 @@ image(
         "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
         "systemd.firstboot=headless",
-        # "systemd.machine_id=firmware",
+        "systemd.machine_id=firmware",
     ],
-    # extras = [":k8s-bundle-tar"],
     image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
@@ -118,13 +115,6 @@ initrd(
         "e2fsprogs",
     ],
     rpms = "@dnf_rpms_initrd//:rpms",
-)
-
-sysext_tar(
-    name = "k8s-bundle-tar",
-    directory = "extensions.d/{IMAGE_ID}_{IMAGE_VERSION}",
-    prefix = "var/lib",
-    sysexts = [":k8s"],
 )
 
 sysext_tar(

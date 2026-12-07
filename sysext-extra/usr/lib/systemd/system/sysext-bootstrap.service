@@ -1,0 +1,16 @@
+[Unit]
+Description=Bootstrap systexts into an empty /var
+DefaultDependencies=no
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/lib/extensions.d
+Before=sysext-link.service systemd-sysext.service
+ConditionDirectoryNotEmpty=!/var/lib/extensions.d/%M_%A
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/systemd/systemd-sysupdate update %A
+
+[Install]
+WantedBy=systemd-sysext.service
