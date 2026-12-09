@@ -1,0 +1,15 @@
+[Unit]
+Description=Update the k8s sysext in place and check that it was activated
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Show which check failed in the test log
+StandardOutput=journal+console
+StandardError=journal+console
+ExecStart=grep -qx SYSEXT_IMAGE_VERSION=1 /usr/lib/extension-release.d/extension-release.k8s
+ExecStart=sh -c 'systemctl show -P InvocationID sysext-ready.target > /run/sysext-ready-id'
+ExecStart=/usr/lib/systemd/systemd-sysupdate --component=k8s update
+ExecStart=grep -qx SYSEXT_IMAGE_VERSION=2 /usr/lib/extension-release.d/extension-release.k8s
+ExecStart=sh -c 'test "$$(systemctl show -P InvocationID sysext-ready.target)" != "$$(cat /run/sysext-ready-id)"'

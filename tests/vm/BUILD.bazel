@@ -59,6 +59,25 @@ vm_test(
     ]),
 )
 
+# Boots `:image` and updates the k8s sysext to `:k8s_update` without a reboot.
+vm_test(
+    name = "sysext_update_test",
+    timeout = "short",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "sysext-update-services/wants.conf",
+        "systemd.unit-dropin.sysext-test.service~update": "sysext-update-services/after-update.conf",
+    },
+    expect = "running",
+    image = ":image",
+    root_password = "root",
+    sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
+    units = glob([
+        "test-services/*.service",
+        "sysext-update-services/*.service",
+    ]),
+)
+
 vm(
     name = "vm",
     disk_size = "8G",
