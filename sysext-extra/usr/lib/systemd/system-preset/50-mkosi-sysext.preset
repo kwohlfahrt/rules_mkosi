@@ -1,0 +1,2 @@
+enable sysext-bootstrap.service
+enable sysext-link.service

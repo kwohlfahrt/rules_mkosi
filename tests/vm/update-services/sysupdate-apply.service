@@ -1,0 +1,15 @@
+[Unit]
+Description=Install the next image version and reboot into it
+# Runs on every boot except the final one, see final-boot.conf
+ConditionOSRelease=IMAGE_VERSION!=0.2.0
+Wants=network-online.target
+After=network-online.target
+OnFailure=test-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/systemd/systemd-sysupdate update
+# Fails if no newer version was installed, so we never reboot into the same
+# version again
+ExecStart=/usr/lib/systemd/systemd-sysupdate pending
+ExecStart=systemctl --no-block reboot

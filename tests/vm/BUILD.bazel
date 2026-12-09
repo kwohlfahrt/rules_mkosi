@@ -1,7 +1,28 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
-load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysupdate_server", "vm", "vm_test")
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysext_tar", "sysupdate_server", "vm", "vm_test")
+load(":version.bzl", "at_version")
 
-exports_files(["test-extra"])
+SEED = "7DAD8101-1113-492A-B747-6555051C7BD7"
+
+tar(
+    name = "extra-tar",
+    srcs = glob(["test-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-extra"),
+)
+
+tar(
+    name = "initrd-extra-tar",
+    srcs = glob(["test-initrd-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-initrd-extra"),
+)
+
+tar(
+    name = "k8s-extra-tar",
+    srcs = glob(["test-k8s-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-k8s-extra"),
+)
 
 vm_test(
     name = "vm_test",
@@ -13,18 +34,72 @@ vm_test(
     expect = "running",
     image = ":image",
     root_password = "root",
+    sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
     units = glob(["test-services/*.service"]),
+)
+
+# Boots `:image`, updates it and reboots. Checks only run on the final boot.
+vm_test(
+    name = "update_test",
+    timeout = "moderate",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "update-services/wants.conf",
+        "systemd.unit-dropin.sysext-test.service~update": "update-services/final-boot.conf",
+        "systemd.unit-dropin.vm-test.service~update": "update-services/final-boot.conf",
+    },
+    expect = "running",
+    image = ":image",
+    root_password = "root",
+    sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
+    units = glob([
+        "test-services/*.service",
+        "update-services/*.service",
+    ]),
+)
+
+# Boots `:image` and updates the k8s sysext to `:k8s_update` without a reboot.
+vm_test(
+    name = "sysext_update_test",
+    timeout = "short",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "sysext-update-services/wants.conf",
+        "systemd.unit-dropin.sysext-test.service~update": "sysext-update-services/after-update.conf",
+    },
+    expect = "running",
+    image = ":image",
+    root_password = "root",
+    sidecars = [":sysupdate"],
+    tags = ["exclusive"],  # The update server listens on a fixed port
+    units = glob([
+        "test-services/*.service",
+        "sysext-update-services/*.service",
+    ]),
 )
 
 vm(
     name = "vm",
+    disk_size = "8G",
     image = ":image",
     root_password = "root",
+    sidecars = [":sysupdate"],
+    units = glob(["test-services/*.service"]),
 )
 
 sysupdate_server(
     name = "sysupdate",
-    images = [":image"],
+    images = [
+        ":image",
+        ":image_next",
+    ],
+    sysexts = [
+        ":k8s-update-tar",
+        ":k8s-update-tar_next",
+        ":k8s",
+        ":k8s_update",
+        ":k8s_next",
+    ],
 )
 
 string_setting(
@@ -38,9 +113,16 @@ modules = [
     "kernel/fs/fat/vfat",
     "kernel/drivers/md/dm-verity",
     "kernel/fs/erofs/erofs",
+    "kernel/fs/ext4/ext4",
     "kernel/drivers/block/loop",
     "kernel/fs/overlayfs/overlay",
 ]
+
+at_version(
+    name = "image_next",
+    image_version = "0.2.0",
+    target = ":image",
+)
 
 image(
     name = "image",
@@ -49,18 +131,24 @@ image(
         "ima_policy=critical_data",
         "systemd.setenv=SYSTEMD_SULOGIN_FORCE=1",
         "systemd.firstboot=headless",
+        "systemd.machine_id=firmware",
     ],
-    image_name = "%M_%A",
+    image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
-    sysexts = [":k8s"],
+    seed = SEED,
     uki_firmwares = [],
     uki_modules = modules,
 )
 
 root(
     name = "root",
+    extras = [
+        ":initrd-extra-tar",
+        ":extra-tar",
+        "//:sysext-extra",
+    ],
     firmwares = [],
     modules = modules,
     os_release = {"IMAGE_ID": "mkosi"},
@@ -68,25 +156,63 @@ root(
     pkgs = [
         "systemd",
         "systemd-boot",
+        "systemd-networkd",
+        "systemd-container",
+        "libcurl-minimal",
+        "libarchive",
         "kernel-core",
         "udev",
         "dbus-broker",
+        "e2fsprogs",
     ],
     rpms = "@dnf_rpms//:rpms",
 )
 
 initrd(
     name = "initrd",
+    extras = [":initrd-extra-tar"],
     pkgs = [
         "systemd",
         "udev",
+        "e2fsprogs",
     ],
     rpms = "@dnf_rpms_initrd//:rpms",
+)
+
+at_version(
+    name = "k8s-update-tar_next",
+    image_version = "0.2.0",
+    target = ":k8s-update-tar",
+)
+
+sysext_tar(
+    name = "k8s-update-tar",
+    filename = "{IMAGE_ID}_{IMAGE_VERSION}_sysexts.tar",
+    sysexts = [":k8s"],
+)
+
+string_setting(
+    name = "sysext_version",
+    build_setting_default = "1",
+)
+
+at_version(
+    name = "k8s_update",
+    sysext_version = "2",
+    target = ":k8s",
+)
+
+at_version(
+    name = "k8s_next",
+    image_version = "0.2.0",
+    target = ":k8s",
 )
 
 sysext(
     name = "k8s",
     baseroot = ":root",
+    extras = [":k8s-extra-tar"],
+    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = [
         "nftables",
@@ -97,4 +223,11 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
+    sysext_name = "k8s",
+    sysext_release = {
+        "SYSEXT_IMAGE_ID": "k8s",
+        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
+    },
+    sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
+    sysext_version_flag = ":sysext_version",
 )

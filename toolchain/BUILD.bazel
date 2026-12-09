@@ -13,6 +13,8 @@ locked_rpms(
         "ukify",
         "erofs-utils",
         "dosfstools",
+        "e2fsprogs",
+        "xfsprogs",
         "mtools",
         "tar",
         "zstd",

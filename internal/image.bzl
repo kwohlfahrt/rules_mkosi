@@ -1,8 +1,8 @@
 """Rules for assembling image files"""
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
-load(":sysext.bzl", "bundle_sysexts")
-load(":uki.bzl", "expand", "uki")
+load(":root.bzl", "MODULE_FILTERS")
+load(":uki.bzl", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -12,7 +12,7 @@ def _partitions_impl(ctx):
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
     if ctx.attr.image_name != "":
-        name = expand(ctx.attr.image_name, ctx.attr.root[RootInfo].os_release_flags)
+        name = ctx.attr.image_name.format(**ctx.attr.root[RootInfo].os_release_flags)
     else:
         name = ctx.label.name
 
@@ -22,6 +22,8 @@ def _partitions_impl(ctx):
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
     args.add("--name", name)
+    if ctx.attr.seed:
+        args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
@@ -57,16 +59,29 @@ def _partitions_impl(ctx):
         ),
     ]
 
-partitions = rule(
+_partitions = rule(
     implementation = _partitions_impl,
     attrs = {
-        "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
+        "repart_d": attr.label_list(
+            allow_files = [".d"],
+            mandatory = True,
+            doc = "`systemd-repart` directories for the image build.",
+        ),
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo], mandatory = True),
         "base": attr.label(allow_single_file = [".raw"]),
         "ukis": attr.label_list(allow_files = [".efi"]),
-        "extras": attr.label_list(allow_files = [".tar"]),
-        "sector_size": attr.int(default = 0),
-        "image_name": attr.string(),
+        "extras": attr.label_list(
+            allow_files = [".tar"],
+            doc = "Extra archives to unpack on top of the root filesystem.",
+        ),
+        "sector_size": attr.int(
+            default = 0,
+            doc = "Disk sector size, as passed to `systemd-repart --sector-size`",
+        ),
+        "seed": attr.string(doc = "Seed, as passed to `systemd-repart --seed`"),
+        "image_name": attr.string(
+            doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
+        ),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -75,21 +90,14 @@ partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_firmwares, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
     image_name = kwargs.pop("image_name", None)
     tags = kwargs.get("tags") or []
     if extras == None:
         extras = []
 
-    bundle_sysexts(
-        name = name + "_sysexts",
-        sysexts = sysexts,
-        tags = tags,
-    )
-    extras = extras + [":" + name + "_sysexts"]
-
-    partitions(name = name + "_base", extras = extras, **kwargs)
+    _partitions(name = name + "_base", extras = extras, **kwargs)
     uki(
         name = name + "_uki",
         visibility = visibility,
@@ -102,7 +110,7 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
         firmwares = uki_firmwares,
         tags = tags,
     )
-    partitions(
+    _partitions(
         name = name,
         visibility = visibility,
         base = name + "_base",
@@ -114,14 +122,18 @@ def _image_impl(name, visibility, initrds, cmdline, sysexts, uki_modules, uki_fi
 
 image = macro(
     implementation = _image_impl,
-    inherit_attrs = partitions,
+    doc = "Build a disk image from a root filesystem, including a bootable UKI.",
+    inherit_attrs = _partitions,
     attrs = {
         "base": None,
         "ukis": None,
-        "initrds": attr.label_list(allow_files = [".img"]),
-        "sysexts": attr.label_list(allow_files = [".raw"]),
-        "cmdline": attr.string_list(default = ["root=tmpfs"]),
-        "uki_modules": attr.string_list(default = ["*"]),
-        "uki_firmwares": attr.string_list(default = ["*"]),
-    },
+        "initrds": attr.label_list(
+            allow_files = [".img"],
+            doc = "Initrds to add to the built UKI.",
+        ),
+        "cmdline": attr.string_list(
+            default = ["root=tmpfs"],
+            doc = "Kernel command line for the UKI.",
+        ),
+    } | {"uki_" + k: attr for k, attr in MODULE_FILTERS.items()},
 )

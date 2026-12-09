@@ -1,17 +1,13 @@
-# Bazel 9+ correctly hashes directories
 exports_files([
     "dnf_install.sh",
     "dnf_resolve.sh",
     "finish_root.sh",
     "finish_sysext.sh",
-    "bundle_sysexts.sh",
     "filter_modules.sh",
     "extract_modules.sh",
     "repart.sh",
     "ukify.sh",
     "vm.sh",
     "vm_test.sh",
-    # NOTE: `sysext.conf` only works with systemd >= v259
-    "sysext-extra",
     "sysupdate.py",
 ])

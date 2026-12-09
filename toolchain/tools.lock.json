@@ -11,12 +11,12 @@
           "srpm": "chkconfig-1.33-6.fc45.src"
         },
         {
-          "checksum": "sha256:ae26ceb9b5b4d7098863b6aabfb7f3764697ae35135847e85b344b43936d7310",
-          "evr": "4.2.1-2.fc45",
+          "checksum": "sha256:f392898a4743de3b0b7adc538d42e95208cf24e38d6f79741b06c9f3f5772f46",
+          "evr": "4.2.2-2.fc45",
           "name": "audit-libs",
-          "repo_id": "fedora",
-          "size": 145418,
-          "srpm": "audit-4.2.1-2.fc45.src"
+          "repo_id": "updates",
+          "size": 150488,
+          "srpm": "audit-4.2.2-2.fc45.src"
         },
         {
           "checksum": "sha256:e0f6d607182b342643ca5669f7a1b97f49b2337ccd9ac356f61d7cb237fb71e1",
@@ -67,12 +67,12 @@
           "srpm": "cryptsetup-2.8.9-1.fc45.src"
         },
         {
-          "checksum": "sha256:57e0ee0cc3a03319dab44c14f3555fbf3b2356db7e527b12a4bf8abe16745784",
-          "evr": "8.21.0-9.fc45",
+          "checksum": "sha256:273b739208ca38148d390549a75dbc4e8aae1e5833d6ab037fcda2b8f0f205ac",
+          "evr": "8.21.0-10.fc45",
           "name": "curl",
           "repo_id": "updates",
-          "size": 244744,
-          "srpm": "curl-8.21.0-9.fc45.src"
+          "size": 245435,
+          "srpm": "curl-8.21.0-10.fc45.src"
         },
         {
           "checksum": "sha256:c3a90a56ace55e52c70a32f848f049ed08467ac169cb5432770675da62130f6d",
@@ -99,20 +99,20 @@
           "srpm": "lvm2-2.03.43-2.fc45.src"
         },
         {
-          "checksum": "sha256:186168e4be718fc458603278c9326840f3df9f43d8b7b8feedfa699ec0da4c81",
-          "evr": "5.4.8.0-2.fc45",
+          "checksum": "sha256:92bb7cf41f4373b6eed1e18fb70c49ed5828e300ee32c08a566b28b8934c8dc3",
+          "evr": "5.4.9.0-1.fc45",
           "name": "dnf5",
           "repo_id": "updates",
-          "size": 1032319,
-          "srpm": "dnf5-5.4.8.0-2.fc45.src"
+          "size": 1049867,
+          "srpm": "dnf5-5.4.9.0-1.fc45.src"
         },
         {
-          "checksum": "sha256:17ebdf0e62e54181f1d478c718e92a0f29179ab2cc5ba9e921db69e0b34117c1",
-          "evr": "5.4.8.0-2.fc45",
+          "checksum": "sha256:cd68f9d570f61af1145097ece371a73a255e52e7a5d41374d783e59d1bba4401",
+          "evr": "5.4.9.0-1.fc45",
           "name": "dnf5-plugin-manifest",
           "repo_id": "updates",
-          "size": 144768,
-          "srpm": "dnf5-5.4.8.0-2.fc45.src"
+          "size": 137133,
+          "srpm": "dnf5-5.4.9.0-1.fc45.src"
         },
         {
           "checksum": "sha256:122b5bd6e81dd2d41797ed5a840a7f3af86df31c9be47505c80a15d503b0753d",
@@ -121,6 +121,22 @@
           "repo_id": "fedora",
           "size": 106128,
           "srpm": "dosfstools-4.2-19.fc45.src"
+        },
+        {
+          "checksum": "sha256:806cab4f8a954430915f535a4c47059d5e0135f77abff13b2a59f6b51c0980ef",
+          "evr": "1.47.4-2.fc45",
+          "name": "e2fsprogs",
+          "repo_id": "fedora",
+          "size": 1112675,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:2d1922ac764dd183520290018aed9187cdbed7eacbe440adea220b8d2fee0ed6",
+          "evr": "1.47.4-2.fc45",
+          "name": "e2fsprogs-libs",
+          "repo_id": "fedora",
+          "size": 236753,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
         },
         {
           "checksum": "sha256:81d2bdca384ae8ac44a9cf36f4d1f8e32762dcbe10de1c32da1f79e866879f54",
@@ -169,6 +185,14 @@
           "repo_id": "fedora",
           "size": 106758,
           "srpm": "fmt-12.1.0-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:570feaf1ac6e6974adc8a5f3c9e0a46e899a2f48d396d4bdd6e71aea3abafb29",
+          "evr": "3.18.3-1.fc45",
+          "name": "fuse3-libs",
+          "repo_id": "fedora",
+          "size": 99081,
+          "srpm": "fuse3-3.18.3-1.fc45.src"
         },
         {
           "checksum": "sha256:fe7d3f95abff240634eec07e72b90c4f8b0bcd81daf222b03d5ed760e7dd0dd7",
@@ -241,6 +265,14 @@
           "repo_id": "fedora",
           "size": 303087,
           "srpm": "grep-3.12-4.fc45.src"
+        },
+        {
+          "checksum": "sha256:e563400cd0e3af2c81872228fd0e479c87af39b8be896bd41b81e0ae9ca222b0",
+          "evr": "62-3.fc45",
+          "name": "inih",
+          "repo_id": "fedora",
+          "size": 18571,
+          "srpm": "inih-62-3.fc45.src"
         },
         {
           "checksum": "sha256:d1997e4020c677c75ce375106664b66c3b362e0d5512334172aff8b90c64caaa",
@@ -331,12 +363,12 @@
           "srpm": "libcap-2.78-2.fc45.src"
         },
         {
-          "checksum": "sha256:12a19f0ed09c03445c1b1cd4fe101e05f8777b667ca91315ad62b2f4150d44f5",
-          "evr": "0.9.6-1.fc45",
+          "checksum": "sha256:e3f23783c094dbfac783fcd0abf0cbec410b3266b132ecf2323ba16c74a4466d",
+          "evr": "1.0-1.fc45",
           "name": "libcap-ng",
-          "repo_id": "fedora",
-          "size": 35969,
-          "srpm": "libcap-ng-0.9.6-1.fc45.src"
+          "repo_id": "updates",
+          "size": 36713,
+          "srpm": "libcap-ng-1.0-1.fc45.src"
         },
         {
           "checksum": "sha256:10cb88135a308d1b517d96d68d0b66de8aef48419d6659e4993a1b9037c286d4",
@@ -355,12 +387,12 @@
           "srpm": "e2fsprogs-1.47.4-2.fc45.src"
         },
         {
-          "checksum": "sha256:5367867cedc007e6359067b9230d8958a27cf7c8c7c1c3f1a75eb275b81502dd",
-          "evr": "8.21.0-9.fc45",
+          "checksum": "sha256:d698a61251bbc6ed5185ba7d9a26a8a16916e8f88279da98802d240a5c728ab0",
+          "evr": "8.21.0-10.fc45",
           "name": "libcurl",
           "repo_id": "updates",
-          "size": 459943,
-          "srpm": "curl-8.21.0-9.fc45.src"
+          "size": 460406,
+          "srpm": "curl-8.21.0-10.fc45.src"
         },
         {
           "checksum": "sha256:cc82367da434c1448acd7c649dc764041314b0c9ec39a167844c57e68a09a92c",
@@ -371,20 +403,20 @@
           "srpm": "libdeflate-1.26-1.fc45.src"
         },
         {
-          "checksum": "sha256:ae15ff3fa7e8d24b102c790543ea3bf01d5c11106d363733951c74f1e7dc2b26",
-          "evr": "5.4.8.0-2.fc45",
+          "checksum": "sha256:e3a121f1e76f84b016c19600821dac2f75c54d3a7e74604f3b30e5a9ab7f419c",
+          "evr": "5.4.9.0-1.fc45",
           "name": "libdnf5",
           "repo_id": "updates",
-          "size": 1340325,
-          "srpm": "dnf5-5.4.8.0-2.fc45.src"
+          "size": 1351979,
+          "srpm": "dnf5-5.4.9.0-1.fc45.src"
         },
         {
-          "checksum": "sha256:96c5a953c529d4639081051d6cd4ef0babb3a72394acb8efd2697e301c73e3b3",
-          "evr": "5.4.8.0-2.fc45",
+          "checksum": "sha256:1ca906e780dbb192bf0c185b3ecc0811e42b465c25811a06ae47d92d446d7845",
+          "evr": "5.4.9.0-1.fc45",
           "name": "libdnf5-cli",
           "repo_id": "updates",
-          "size": 358824,
-          "srpm": "dnf5-5.4.8.0-2.fc45.src"
+          "size": 356269,
+          "srpm": "dnf5-5.4.9.0-1.fc45.src"
         },
         {
           "checksum": "sha256:0bd5a2e7905caef35ce398184fbf289dea5d7a4c133b42b37900cd9002677c39",
@@ -393,6 +425,14 @@
           "repo_id": "fedora",
           "size": 35620,
           "srpm": "libeconf-0.7.9-4.fc45.src"
+        },
+        {
+          "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
+          "evr": "3.1-60.20260512cvs.fc45",
+          "name": "libedit",
+          "repo_id": "fedora",
+          "size": 108928,
+          "srpm": "libedit-3.1-60.20260512cvs.fc45.src"
         },
         {
           "checksum": "sha256:e44876268aff8189ff1cda2da0fc43a598bc5081fe1367cd3f4010e9c51c2788",
@@ -553,6 +593,14 @@
           "repo_id": "updates",
           "size": 428092,
           "srpm": "libsolv-0.7.41-1.fc45.src"
+        },
+        {
+          "checksum": "sha256:2076269e2a70fb8e2125f310a3b2c5727e16f4e5e6688c73a6653799366696d9",
+          "evr": "1.47.4-2.fc45",
+          "name": "libss",
+          "repo_id": "fedora",
+          "size": 32395,
+          "srpm": "e2fsprogs-1.47.4-2.fc45.src"
         },
         {
           "checksum": "sha256:1a68dbffa205eb3bd2736bc4a103ef5ee03c5996a6dccc8191f1c4bcf8c39179",
@@ -859,12 +907,12 @@
           "srpm": "rpm-6.1.0-1.fc45.src"
         },
         {
-          "checksum": "sha256:8e77684526fa43f54c04b03c859ae1c07bfc473c0d883804200de3c4e8b526ee",
-          "evr": "1.10.3-1.fc45",
+          "checksum": "sha256:bca604d70fdec609a22b7be675cae9a3634af8a50636b5b4ec6494579be0424f",
+          "evr": "1.10.3-2.fc45",
           "name": "rpm-sequoia",
-          "repo_id": "fedora",
-          "size": 900659,
-          "srpm": "rust-rpm-sequoia-1.10.3-1.fc45.src"
+          "repo_id": "updates",
+          "size": 910320,
+          "srpm": "rust-rpm-sequoia-1.10.3-2.fc45.src"
         },
         {
           "checksum": "sha256:563e07e6779dd3e16d47630ebbe123b3f93d8f557a922d9178d3b5f82d0266da",
@@ -891,44 +939,44 @@
           "srpm": "sqlite-3.54.1-2.fc45.src"
         },
         {
-          "checksum": "sha256:41179f9e865f9615dae77a9b4d58f8ff2b0783a430f4bafb97723cf5be92410f",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:805a8c38584b9271793ee334c6ac75795074e79e38915ca0930cf484c7a5e63e",
+          "evr": "262.2-1.fc45",
           "name": "systemd",
           "repo_id": "updates",
-          "size": 4648568,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 4653637,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
-          "checksum": "sha256:c760cb0497604468aff8e43773a342772733643afa5ab31fbfe3df6dbb4e0e3e",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:96af0418db943713d8db169a0f6d211d0af61313561c8ddee3e8f98276e8441f",
+          "evr": "262.2-1.fc45",
           "name": "systemd-libs",
           "repo_id": "updates",
-          "size": 902057,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 903001,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
-          "checksum": "sha256:8006d5485ac8418eaebf8dbf490b2d50815e78d5deafba4bb4bab1e3951c5e7b",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:68219ee725d3c803d20bc72dbed42685b6aab71e045e810858105209eba4b43c",
+          "evr": "262.2-1.fc45",
           "name": "systemd-shared",
           "repo_id": "updates",
-          "size": 2145218,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 2147405,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
-          "checksum": "sha256:3fd403b811fe8bad76fc5a2ef653f4211219a9d993497a4476be062035bfeb61",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:32d289698b2a3c72a4e41156f829945e59fd591cfc1c0862bd89fbdaf7a5b463",
+          "evr": "262.2-1.fc45",
           "name": "systemd-sysusers",
           "repo_id": "updates",
-          "size": 54217,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 54492,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
-          "checksum": "sha256:db56f6de9c10fc74b8a4c9010b040ec2a38601776a351cc605f3afb8ba4944fe",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:a438b615ad03527907fb81bbbf1c5f9ebe220d9df74cdb1ad6e7de5f7789f779",
+          "evr": "262.2-1.fc45",
           "name": "systemd-udev",
           "repo_id": "updates",
-          "size": 3014569,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 3017670,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
           "checksum": "sha256:67828debe35500666a3a3f8841ba233101feb87796ef461c4984ef0e99bb58ed",
@@ -939,12 +987,20 @@
           "srpm": "tar-1.35-10.fc45.src"
         },
         {
-          "checksum": "sha256:2b948bcc53f28a29f637f529e53c0528af861c4f46e2e4b71425e837f728c890",
-          "evr": "4.2.2-1.fc45",
+          "checksum": "sha256:7815944c775e8393e9557ba6d5a81f23e45c9542a262c3bf3c4d43073619e0af",
+          "evr": "4.2.3-1.fc45",
           "name": "tpm2-tss",
           "repo_id": "updates",
-          "size": 420433,
-          "srpm": "tpm2-tss-4.2.2-1.fc45.src"
+          "size": 420546,
+          "srpm": "tpm2-tss-4.2.3-1.fc45.src"
+        },
+        {
+          "checksum": "sha256:52476e4ca494a6e65c57c2e5c2f94ec81c4092965c979fcb6017aaeabe56741a",
+          "evr": "0.15.6-2.fc45",
+          "name": "userspace-rcu",
+          "repo_id": "fedora",
+          "size": 99546,
+          "srpm": "userspace-rcu-0.15.6-2.fc45.src"
         },
         {
           "checksum": "sha256:eb4c36512fcf9f9799ee7c2dddf819141323aff15a9b03793f9f30cef7b18edd",
@@ -953,6 +1009,14 @@
           "repo_id": "fedora",
           "size": 582111,
           "srpm": "util-linux-2.42.4-1.fc45.src"
+        },
+        {
+          "checksum": "sha256:fc4c491dbf42f381f9c7ea07a55b4ff102580e1eda396177122eebc1e38153f3",
+          "evr": "7.1.1-1.fc45.1",
+          "name": "xfsprogs",
+          "repo_id": "updates",
+          "size": 1360549,
+          "srpm": "xfsprogs-7.1.1-1.fc45.1.src"
         },
         {
           "checksum": "sha256:9eb0d4af8026240f0efb0de0ee84c7122c7e4f359d90511a169c8ed42330e8b9",
@@ -1141,20 +1205,20 @@
           "srpm": "python-pycparser-3.00-4.fc45.src"
         },
         {
-          "checksum": "sha256:52291fe3be7c6d92a665125107cf218744b47222dc6579fd8419d3d3c513888b",
-          "evr": "102-3.fc45",
+          "checksum": "sha256:3510fd0345a49bc0ad7945801ba639c5292d388e2fd40a3aabefcee172fdd03e",
+          "evr": "102-4.fc45",
           "name": "redhat-systemd-presets",
-          "repo_id": "fedora",
-          "size": 8748,
-          "srpm": "redhat-systemd-presets-102-3.fc45.src"
+          "repo_id": "updates",
+          "size": 8782,
+          "srpm": "redhat-systemd-presets-102-4.fc45.src"
         },
         {
-          "checksum": "sha256:d5cd9925285cb1fdcc2504a65a29fc327c90d3a32093de485e17d84f58e4cd10",
-          "evr": "102-3.fc45",
+          "checksum": "sha256:db9facc5cbbb16b66832cc2b9883d8a0b0c96bab5e440e07b651b40c9b4e9c0d",
+          "evr": "102-4.fc45",
           "name": "redhat-systemd-presets-common",
-          "repo_id": "fedora",
-          "size": 13546,
-          "srpm": "redhat-systemd-presets-102-3.fc45.src"
+          "repo_id": "updates",
+          "size": 13584,
+          "srpm": "redhat-systemd-presets-102-4.fc45.src"
         },
         {
           "checksum": "sha256:80aa3968208e0d221e2481e02266a741ff853933afb4a89795ca49433b9bd92c",
@@ -1165,12 +1229,12 @@
           "srpm": "setup-2.15.1-2.fc45.src"
         },
         {
-          "checksum": "sha256:09940e2f7aedca7dc075661edf0925df99b888f985652d2dbca3ff80c5942d3b",
-          "evr": "262.1-1.fc45",
+          "checksum": "sha256:e956e5ab1b295022a56c568d37a96451d687dae8116281b3205454dac6f79206",
+          "evr": "262.2-1.fc45",
           "name": "systemd-ukify",
           "repo_id": "updates",
-          "size": 78276,
-          "srpm": "systemd-262.1-1.fc45.src"
+          "size": 78865,
+          "srpm": "systemd-262.2-1.fc45.src"
         },
         {
           "checksum": "sha256:75b58b3ff5675de1ea0414f65cf13de167c00a2876ab8f3332ea42237b7231ce",
@@ -1224,6 +1288,8 @@
       "ukify",
       "erofs-utils",
       "dosfstools",
+      "e2fsprogs",
+      "xfsprogs",
       "mtools",
       "tar",
       "zstd",
@@ -1231,8 +1297,8 @@
     ],
     "release": "45",
     "repos": [
-      "f4231a2450f488a88d9d83e4ee1a5f7ea561767469c48c6184b4b5b1ca282e74",
-      "04514dab8372fa107ef81aa2e6d646cb361173129d6752e261b345290213b74e"
+      "63d5fce03d188e8f4f98d318a42f8eb8316f06a35fbd623feb67650f3fd805c7",
+      "4a1cad31b28be635714bb7883087e7f6aec2c6ca26ef7ef2b12e99be3e1316ea"
     ]
   },
   "version": "0.2.3"

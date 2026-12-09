@@ -42,4 +42,12 @@ dnf.lock(
     name = "dnf_rpms_k8s",
     lockfile = "//tests/vm:k8s.lock.json",
 )
-use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd", "dnf_rpms_k8s")
+dnf.lock(
+    name = "dnf_rpms_minimal",
+    lockfile = "//tests/minimal:root.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_minimal_initrd",
+    lockfile = "//tests/minimal:initrd.lock.json",
+)
+use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd", "dnf_rpms_k8s", "dnf_rpms_minimal", "dnf_rpms_minimal_initrd")

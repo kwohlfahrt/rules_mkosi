@@ -1,3 +1,6 @@
+[Unit]
+AssertPathIsMountPoint=/var
+
 [Service]
 Type=exec
 StandardOutput=file:/dev/virtio-ports/test.result

@@ -1,3 +1,6 @@
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+
 exports_files(
     ["dnf/dnf.conf"],
     visibility = ["//visibility:public"],
@@ -9,5 +12,12 @@ filegroup(
         ["dnf/*.repo"],
         allow_empty = False,
     ),
+    visibility = ["//visibility:public"],
+)
+
+tar(
+    name = "sysext-extra",
+    srcs = glob(["sysext-extra/**"]),
+    mutate = mutate(strip_prefix = "sysext-extra"),
     visibility = ["//visibility:public"],
 )

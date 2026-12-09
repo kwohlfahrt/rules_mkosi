@@ -2,10 +2,6 @@
 # Boot a rules_mkosi disk image under qemu.
 #
 # Usage: vm.sh IMG [options] [-- extra qemu args]
-#
-# Everything injected into the guest goes through SMBIOS type 11 strings, so
-# the image itself is never modified: systemd credentials (units, drop-ins,
-# passwords) and the extra kernel command line read by systemd-stub.
 
 set -eu
 
@@ -21,6 +17,7 @@ declare -A CREDENTIALS
 CMDLINE_EXTRA=()
 TPM=0
 QEMU_ARGS=()
+SIDECARS=()
 
 # Normalise `uname -m` to qemu names
 case $ARCH in
@@ -37,6 +34,7 @@ while [[ $# -gt 0 ]]; do
         --cmdline-extra) CMDLINE_EXTRA+=("$2"); shift;;
         --root-password) ROOT_PASSWORD="$2"; shift;;
         --tpm) TPM=1;;
+        --sidecar) SIDECARS+=("$2"); shift;;
         --) shift; QEMU_ARGS=("$@"); break;;
         -*) echo "Unknown option '$1'" >&2; exit 1;;
         *) ARGS+=("$1")
@@ -57,6 +55,8 @@ fi
 # under TEST_TMPDIR), so sockets get a short directory of their own.
 SOCKETS=$(mktemp -d)
 trap 'pkill -P $$ || true; rm -rf "$WORK" "$SOCKETS"' EXIT
+
+for SIDECAR in ${SIDECARS[@]}; do "$SIDECAR" & done
 
 QEMU=qemu-system-$ARCH
 FIRMWARE_DIR="$(dirname "$(command -v "$QEMU")")"/../share/qemu
@@ -82,6 +82,7 @@ ARGS=(
     -machine "$MACHINE,accel=$ACCEL"
     -cpu host
     -display none -serial mon:stdio
+    -uuid $(uuidgen)
     -drive "if=pflash,format=raw,file=$FIRMWARE,readonly=on"
     -drive "if=pflash,format=raw,file=$VARS,snapshot=on"
     -drive "if=none,id=disk0,format=qcow2,file=$DISK"

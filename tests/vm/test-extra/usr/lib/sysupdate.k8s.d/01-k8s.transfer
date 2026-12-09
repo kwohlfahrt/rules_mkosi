@@ -1,0 +1,14 @@
+[Transfer]
+Verify=no
+
+[Source]
+Type=url-file
+Path=http://10.0.2.2:8080/
+MatchPattern=k8s_%M_%A_@v.raw
+
+[Target]
+Type=regular-file
+Path=/var/lib/extensions.d/%M_%A/k8s.raw.v
+MatchPattern=k8s_@v.raw
+Mode=0644
+InstancesMax=2

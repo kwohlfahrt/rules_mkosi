@@ -215,9 +215,15 @@ def _dnf_impl(module_ctx):
 dnf = module_extension(
     implementation = _dnf_impl,
     tag_classes = {
-        "lock": tag_class(attrs = {
-            "name": attr.string(),
-            "lockfile": attr.label(allow_single_file = [".lock.json"]),
-        }),
+        "lock": tag_class(
+            doc = "Build a repository with RPMs pinned in a lockfile.",
+            attrs = {
+                "name": attr.string(),
+                "lockfile": attr.label(
+                    allow_single_file = [".lock.json"],
+                    doc = "The lockfile to read, should be checked-in.",
+                ),
+            },
+        ),
     },
 )

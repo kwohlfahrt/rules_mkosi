@@ -6,15 +6,18 @@ ARGS=()
 EXTRAS=()
 FILTER_ARGS=()
 DEFINITIONS=()
+declare -A SYSEXT_RELEASE
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT=$2; shift;;
         --os-release) OS_RELEASE=$2; shift;;
+        --release) RELEASE=$2; shift;;
         --arch) ARCH=$2; shift;;
         --name) NAME=$2; shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
         --extra|--modules) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
+        --sysext-release) SYSEXT_RELEASE["$2"]=$3; shift 2;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -40,9 +43,10 @@ mkdir -p $(dirname "$ext_release")
     echo ID=$ID
     echo VERSION_ID=$VERSION_ID
     echo ARCHITECTURE="$ARCH"
-    # TODO: Use EXTENSION_RESTART_UNITS= in systemd >= v262
-    echo EXTENSION_RELOAD_MANAGER=1
 ) >> "$ext_release"
+for key in "${!SYSEXT_RELEASE[@]}"; do
+  echo "$key=${SYSEXT_RELEASE[$key]}" >> "$ext_release"
+done
 
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
 
@@ -55,3 +59,5 @@ systemd-repart --offline=yes --no-pager --empty=create --size=auto --seed=random
     --definitions=/usr/lib/systemd/repart/definitions/sysext.repart.d \
     "${DEFINITIONS[@]/#/--definitions=}" --exclude-partitions=root-verity-sig \
     --copy-source="$root" "$OUT"
+
+cp "$ext_release" "$RELEASE"

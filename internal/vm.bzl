@@ -1,14 +1,14 @@
-"""Rules for booting images in a VM"""
+"""Rules for booting images in a VM, for testing"""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//:providers.bzl", "ImageInfo")
+load(":misc.bzl", "write_wrapper")
 
 def _single_file(target):
     [file] = target[DefaultInfo].files.to_list()
     return file
 
 def _vm_args(ctx):
-    runfiles = [ctx.file._vm_sh, ctx.file.image]
+    runfiles = ctx.runfiles(files = [ctx.file._vm_sh, ctx.file.image])
     args = [
         ctx.file.image.short_path,
         "--disk-size",
@@ -20,6 +20,10 @@ def _vm_args(ctx):
         args += ["--root-password", ctx.attr.root_password]
     for extra in ctx.attr.cmdline_extra:
         args += ["--cmdline-extra", extra]
+    sidecars = [s[DefaultInfo] for s in ctx.attr.sidecars]
+    for sidecar in sidecars:
+        args += ["--sidecar", sidecar.files_to_run.executable.short_path]
+    runfiles = runfiles.merge_all([s.default_runfiles for s in sidecars])
     if ctx.attr.tpm:
         args.append("--tpm")
 
@@ -27,31 +31,16 @@ def _vm_args(ctx):
     for unit in ctx.files.units:
         credentials["systemd.extra-unit." + unit.basename] = unit
     for name, file in credentials.items():
-        runfiles.append(file)
         args += ["--credential", name, file.short_path]
+    runfiles = runfiles.merge(ctx.runfiles(files = credentials.values()))
 
     args += ["--", "-m", ctx.attr.memory, "-smp", str(ctx.attr.cpus)]
     return args, runfiles
 
-def _write_wrapper(ctx, command):
-    out = ctx.actions.declare_file(ctx.label.name)
-    ctx.actions.write(
-        out,
-        "".join([
-            "#!/usr/bin/env bash\n",
-            "exec {} \"$@\"\n".format(" ".join([shell.quote(a) for a in command])),
-        ]),
-        is_executable = True,
-    )
-    return out
-
 def _vm_impl(ctx):
     args, runfiles = _vm_args(ctx)
-    out = _write_wrapper(ctx, [ctx.file._vm_sh.short_path] + args)
-    return [DefaultInfo(
-        executable = out,
-        runfiles = ctx.runfiles(files = runfiles),
-    )]
+    out = write_wrapper(ctx, [ctx.file._vm_sh.short_path] + args)
+    return [DefaultInfo(executable = out, runfiles = runfiles)]
 
 _SYSTEMD_UNIT_TYPES = [".service", ".timer", ".path", ".socket", ".target", ".mount"]
 
@@ -61,11 +50,12 @@ _VM_ATTRS = {
     "disk_bus": attr.string(default = "virtio-blk", values = ["virtio-blk", "virtio-scsi"]),
     "memory": attr.string(default = "2G"),
     "cpus": attr.int(default = 2),
-    "credentials": attr.string_keyed_label_dict(allow_files = True),
-    "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES),
-    "cmdline_extra": attr.string_list(),
+    "credentials": attr.string_keyed_label_dict(allow_files = True, doc = "Credentials to inject via SMBIOS."),
+    "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES, doc = "Systemd units to inject via SMBIOS."),
+    "cmdline_extra": attr.string_list(doc = "Extra kernel command-line."),
     "root_password": attr.string(),
-    "tpm": attr.bool(default = False),
+    "tpm": attr.bool(default = False, doc = "Whether to expose a TPM device."),
+    "sidecars": attr.label_list(doc = "Targets to run in parallel with the VM (e.g. update servers)."),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 
@@ -81,15 +71,15 @@ def _vm_test_impl(ctx):
 
     expected = ctx.actions.declare_file(ctx.label.name + ".expected")
     ctx.actions.write(expected, ctx.attr.expect + "\n")
-    runfiles += [ctx.file._vm_test_sh, expected]
+    runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._vm_test_sh, expected]))
 
-    out = _write_wrapper(ctx, [
+    out = write_wrapper(ctx, [
         ctx.file._vm_test_sh.short_path,
         ctx.file._vm_sh.short_path,
         expected.short_path,
     ] + args)
     return [
-        DefaultInfo(executable = out, runfiles = ctx.runfiles(files = runfiles)),
+        DefaultInfo(executable = out, runfiles = runfiles),
         # qemu needs the host's accelerator, firmware and tools.
         testing.ExecutionInfo({"local": "", "no-sandbox": ""}),
     ]
@@ -99,7 +89,10 @@ vm_test = rule(
     doc = """Boot an image under qemu and check the result.""",
     test = True,
     attrs = _VM_ATTRS | {
-        "expect": attr.string(default = "running"),
+        "expect": attr.string(
+            default = "running",
+            doc = "Output to expect on the VM's `test.result` virtio port",
+        ),
         "_vm_test_sh": attr.label(default = ":vm_test.sh", allow_single_file = [".sh"]),
     },
 )

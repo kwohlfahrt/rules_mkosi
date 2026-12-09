@@ -1,0 +1,84 @@
+"""A minimal bootable image: one writable root filesystem, booted from a UKI.
+
+Run it with `bazel run //tests/minimal:vm` and log in as `root`/`root`.
+
+The lockfiles are created and refreshed with
+`bazel run //tests/minimal:root.lock.update` (and `:initrd.lock.update`), and
+are turned into the `@dnf_rpms_minimal*` repositories in `MODULE.bazel`.
+"""
+
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+load("//:defs.bzl", "image", "initrd", "root", "vm", "vm_test")
+
+vm(
+    name = "vm",
+    disk_size = "8G",
+    image = ":image",
+    root_password = "root",
+)
+
+image(
+    name = "image",
+    # No `root=`: the root partition is found by its type, on the disk that
+    # was booted from
+    cmdline = [
+        "rw",
+        # Don't ask for locale, timezone etc. on the console
+        "systemd.firstboot=off",
+    ],
+    initrds = [":initrd"],
+    # Partition layout: an ESP holding the UKI, and the root filesystem
+    repart_d = [":repart.d"],
+    root = ":root",
+    # Kernel modules the initrd needs to mount the root filesystem
+    uki_modules = ["kernel/fs/ext4/ext4"],
+)
+
+root(
+    name = "root",
+    pkgs = [
+        "systemd",
+        "systemd-boot",
+        "kernel-core",
+        "udev",
+        "dbus-broker",
+        "e2fsprogs",
+    ],
+    # Also install the partition layout, so the root partition can grow on boot
+    extras = [":repart-tar"],
+    rpms = "@dnf_rpms_minimal//:rpms",
+)
+
+tar(
+    name = "repart-tar",
+    srcs = glob(["repart.d/*"]),
+    mutate = mutate(
+        package_dir = "usr/lib",
+        strip_prefix = package_name(),
+    ),
+)
+
+# Finds and mounts the root filesystem, then switches to it
+initrd(
+    name = "initrd",
+    pkgs = [
+        "systemd",
+        "udev",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_minimal_initrd//:rpms",
+)
+
+# Test to ensure the above example remains functional.
+vm_test(
+    name = "vm_test",
+    timeout = "short",
+    # Pull the test unit into the boot, without touching the image
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+    },
+    expect = "running",
+    image = ":image",
+    units = glob(["test-services/*.service"]),
+)

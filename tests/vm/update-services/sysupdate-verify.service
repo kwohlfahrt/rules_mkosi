@@ -1,0 +1,14 @@
+[Unit]
+Description=Check the state left behind by the update
+ConditionOSRelease=IMAGE_VERSION=0.2.0
+After=systemd-sysext.service
+
+[Service]
+Type=oneshot
+# The update installed this version's sysexts, so nothing was bootstrapped
+ExecStart=sh -c '! systemctl is-active --quiet sysext-bootstrap.service'
+# No newer version is waiting, i.e. we booted the one that was installed
+ExecStart=sh -c '! /usr/lib/systemd/systemd-sysupdate pending'
+# The previous version's sysexts are kept next to the new ones, for rollback.
+# This also fails if the VM started on the final version without updating.
+ExecStart=sh -c 'set -- /var/lib/extensions.d/*; test $$# -eq 2'

@@ -1,0 +1,8 @@
+[Unit]
+Description=Report a failed test stage and stop the VM
+
+[Service]
+Type=oneshot
+StandardOutput=file:/dev/virtio-ports/test.result
+ExecStart=echo update-failed
+ExecStart=systemctl --no-block poweroff

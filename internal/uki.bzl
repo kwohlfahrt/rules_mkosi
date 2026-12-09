@@ -2,31 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
-
-_specifier_keys = {
-    "A": "IMAGE_VERSION",
-    "M": "IMAGE_ID",
-}
-
-def expand(s, attrs):
-    """Expand systemd-style specifiers."""
-
-    chunks = s.split("%")
-    out = chunks[:1]
-    was_literal = False
-    for chunk in chunks[1:]:
-        if chunk == "" and not was_literal:
-            out.append("%")
-            was_literal = True
-        elif was_literal:
-            out.append(chunk)
-            was_literal = False
-        else:
-            key = _specifier_keys[chunk[0]]
-            out.append(attrs[key])
-            out.append(chunk[1:])
-
-    return "".join(out)
+load(":root.bzl", "MODULE_FILTERS")
 
 def _kernel_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -83,7 +59,7 @@ def _ukify_impl(ctx):
     image = ctx.attr.image[ImageInfo]
     root = ctx.attr.root[RootInfo]
     if ctx.attr.uki_name != "":
-        name = expand(ctx.attr.uki_name, root.os_release_flags)
+        name = ctx.attr.uki_name.format(**root.os_release_flags)
     else:
         name = ctx.label.name
     out = ctx.actions.declare_file("{name}.efi".format(name = name))
@@ -117,8 +93,11 @@ ukify = rule(
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
-        "image": attr.label(providers = [ImageInfo]),
-        "uki_name": attr.string(),
+        "image": attr.label(
+            providers = [ImageInfo],
+            doc = "Disk image, verity partition hashes will be injected to the command-line.",
+        ),
+        "uki_name": attr.string(doc = "File name of the UKI, formatted with the root's `os-release` flags."),
         "root": attr.label(providers = [RootInfo]),
         "_ukify_script": attr.label(
             default = ":ukify.sh",
@@ -155,11 +134,10 @@ def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
 
 uki = macro(
     implementation = _uki_impl,
+    doc = "Build a UKI",
     inherit_attrs = ukify,
     attrs = {
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
-        "modules": attr.string_list(default = ["*"]),
-        "firmwares": attr.string_list(default = ["*"]),
         "kernel": None,
-    },
+    } | MODULE_FILTERS,
 )
