@@ -24,8 +24,7 @@ def _partitions_impl(ctx):
     args.add("--hashes", hashes)
     args.add("--name", name)
     args.add("--arch", ctx.attr.arch)
-    if ctx.attr.seed:
-        args.add("--seed", ctx.attr.seed)
+    args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
@@ -81,7 +80,7 @@ _partitions = rule(
             default = 0,
             doc = "Disk sector size, as passed to `systemd-repart --sector-size`",
         ),
-        "seed": attr.string(doc = "Seed, as passed to `systemd-repart --seed`"),
+        "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
         "image_name": attr.string(
             doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
         ),

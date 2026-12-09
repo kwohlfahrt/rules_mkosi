@@ -223,6 +223,7 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
+    seed = SEED,
     sysext_name = "k8s",
     sysext_release = {
         "SYSEXT_IMAGE_ID": "k8s",

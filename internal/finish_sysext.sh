@@ -14,6 +14,7 @@ while [[ $# -gt 0 ]]; do
         --release) RELEASE=$2; shift;;
         --arch) ARCH=$2; shift;;
         --name) NAME=$2; shift;;
+        --seed) SEED=$2; shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
         --extra|--modules) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
@@ -56,7 +57,7 @@ find "$root"/usr/lib/modules -mindepth 1 -depth \
     \( \( ! -type d ! -name '*.ko*' \) -o \( -type d -empty \) \) -delete
 
 systemd-repart --offline=yes --no-pager --empty=create \
-    --size=auto --seed=random --architecture="$ARCH" \
+    --size=auto --seed="$SEED" --architecture="$ARCH" \
     --definitions=/usr/lib/systemd/repart/definitions/sysext.repart.d \
     "${DEFINITIONS[@]/#/--definitions=}" --exclude-partitions=root-verity-sig \
     --copy-source="$root" "$OUT"

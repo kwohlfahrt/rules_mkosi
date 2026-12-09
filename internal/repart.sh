@@ -52,7 +52,7 @@ fi
 
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty --architecture="$ARCH" \
-    ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} ${SEED+--seed="$SEED"} \
+    ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} --seed="$SEED" \
     ${defer+--defer-partitions="$defer"} \
     "${DEFINITIONS[@]/#/--definitions=}" \
     --root="$root" --copy-source="$root" \

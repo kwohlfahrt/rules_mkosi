@@ -60,6 +60,7 @@ def _sysext_root_impl(ctx):
     args.add("--os-release", baseinfo.os_release)
     args.add("--release", release)
     args.add("--arch", ctx.attr.arch)
+    args.add("--seed", ctx.attr.seed)
     args.add("--name", sysext_name)
     args.add("--modules", baseinfo.modules)
     for k, v in sysext_release_flags.items():
@@ -112,6 +113,7 @@ _sysext_root_attrs = {
         allow_files = [".d"],
         doc = "Additional repart definitions to include.",
     ),
+    "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
     "sysext_name": attr.string(
         mandatory = True,
         doc = "The sysext name, as in `extension-release.<name>`.",
@@ -161,6 +163,7 @@ def _sysext_impl(
         firmwares,
         extras,
         repart_d,
+        seed,
         sysext_release,
         sysext_release_flags,
         sysext_name,
@@ -181,6 +184,7 @@ def _sysext_impl(
         firmwares = firmwares,
         baseroot = baseroot,
         repart_d = repart_d,
+        seed = seed,
         sysext_release = sysext_release,
         sysext_release_flags = sysext_release_flags,
         sysext_name = sysext_name,
