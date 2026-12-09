@@ -4,6 +4,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "RootInfo", "RpmsInfo", "SysextInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
+load(":root.bzl", "MODULE_FILTERS")
 
 SYSTEMD_ARCH = select({
     "@platforms//cpu:x86_64": "x86-64",
@@ -105,19 +106,35 @@ _sysext_root_attrs = {
         allow_single_file = [".tar"],
         providers = [RootInfo],
         mandatory = True,
+        doc = "The base filesystem, only new packages will be bundled in the sysest.",
     ),
-    "modules": attr.string_list(default = []),
-    "firmwares": attr.string_list(default = []),
-    "extras": attr.label_list(allow_files = [".tar"]),
-    "repart_d": attr.label_list(allow_files = [".d"]),
-    "sysext_name": attr.string(mandatory = True),
-    "sysext_name_flag": attr.label(providers = [BuildSettingInfo]),
-    "sysext_version": attr.string(),
-    "sysext_version_flag": attr.label(providers = [BuildSettingInfo]),
-    "sysext_release": attr.string_dict(),
-    "sysext_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
-    "filename": attr.string(),
-}
+    "extras": attr.label_list(
+        allow_files = [".tar"],
+        doc = "Extra archives to unpack on top of the installed packages.",
+    ),
+    "repart_d": attr.label_list(
+        allow_files = [".d"],
+        doc = "Additional repart definitions to include.",
+    ),
+    "sysext_name": attr.string(
+        mandatory = True,
+        doc = "The sysext name, as in `extension-release.<name>`.",
+    ),
+    "sysext_name_flag": attr.label(
+        providers = [BuildSettingInfo],
+        doc = "The sysext name, as in `extension-release.<name>` (Bazel flag).",
+    ),
+    "sysext_version": attr.string(doc = "The sysext version, may not contain `+` or `_`."),
+    "sysext_version_flag": attr.label(providers = [BuildSettingInfo], doc = "The sysext version (Bazel flag)."),
+    "sysext_release": attr.string_dict(doc = "Values to include in `extension-release`."),
+    "sysext_release_flags": attr.string_keyed_label_dict(
+        providers = [BuildSettingInfo],
+        doc = "Values to include in `extension-release` (Bazel flags).",
+    ),
+    "filename": attr.string(
+        doc = "The output filename, formatted with `name`, `version`, `extension-release` flags, and the base's `os-release` flags",
+    ),
+} | MODULE_FILTERS
 
 sysext_root = rule(
     implementation = _sysext_root_impl,
@@ -180,6 +197,7 @@ def _sysext_impl(
 
 sysext = macro(
     implementation = _sysext_impl,
+    doc = "Build a sysext.",
     inherit_attrs = locked_rpms,
     attrs = _sysext_root_attrs,
 )
@@ -226,9 +244,18 @@ def _sysext_mtree_impl(ctx):
 _sysext_mtree = rule(
     implementation = _sysext_mtree_impl,
     attrs = {
-        "sysexts": attr.label_list(mandatory = True, allow_files = [".raw"], providers = [SysextInfo]),
-        "prefix": attr.string(),
-        "directory": attr.string(),
+        "sysexts": attr.label_list(
+            mandatory = True,
+            allow_files = [".raw"],
+            providers = [SysextInfo],
+            doc = "Sysexts to bundle, must all be built from the same base",
+        ),
+        "prefix": attr.string(
+            doc = "Prefix to add to all paths, but not create in the archive",
+        ),
+        "directory": attr.string(
+            doc = "Directory in which to save the sysexts. Formatted with the sysexts' `os-release` flags.",
+        ),
     },
 )
 
@@ -272,6 +299,7 @@ def _sysext_tar_impl(name, visibility, filename, **kwargs):
 
 sysext_tar = macro(
     implementation = _sysext_tar_impl,
+    doc = "Bundle a group of sysexts into an archive, for serving as an update.",
     inherit_attrs = _sysext_mtree,
     attrs = {"filename": attr.string()},
 )

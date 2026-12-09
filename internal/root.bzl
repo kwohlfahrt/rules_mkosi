@@ -94,13 +94,22 @@ def _dnf_root_impl(ctx):
         ),
     ]
 
-dnf_root_attrs = {
-    "extras": attr.label_list(allow_files = [".tar"]),
-    "os_release": attr.string_dict(),
-    "os_release_flags": attr.string_keyed_label_dict(providers = [BuildSettingInfo]),
-    "modules": attr.string_list(default = ["*"]),
-    "firmwares": attr.string_list(default = ["*"]),
+MODULE_FILTERS = {
+    "modules": attr.string_list(default = ["*"], doc = "Kernel modules to keep (supports globs)."),
+    "firmwares": attr.string_list(default = ["*"], doc = "Firmware files to keep (supports globs)."),
 }
+
+dnf_root_attrs = {
+    "extras": attr.label_list(
+        allow_files = [".tar"],
+        doc = "Extra archives to unpack on top of the installed packages.",
+    ),
+    "os_release": attr.string_dict(doc = "Values to include in `/etc/os-release`."),
+    "os_release_flags": attr.string_keyed_label_dict(
+        providers = [BuildSettingInfo],
+        doc = "Values to include in `/etc/os-release` (Bazel flags).",
+    ),
+} | MODULE_FILTERS
 
 dnf_root = rule(
     implementation = _dnf_root_impl,
@@ -140,6 +149,7 @@ def _root_impl(name, visibility, extras, modules, firmwares, os_release, os_rele
 
 root = macro(
     implementation = _root_impl,
+    doc = "Build a root filesystem with a set of installed packages.",
     inherit_attrs = locked_rpms,
     attrs = {"baseroot": None} | dnf_root_attrs,
 )

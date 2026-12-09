@@ -64,15 +64,18 @@ def _sysupdate_server_impl(name, images, sysexts, visibility):
 
 sysupdate_server = macro(
     implementation = _sysupdate_server_impl,
+    doc = "A simple local server to host sysupdate transfers.",
     attrs = {
         "images": attr.label_list(
             providers = [ImageInfo],
             # necessary for the root_paths workaround above
             configurable = False,
+            doc = "Image files to host.",
         ),
         "sysexts": attr.label_list(
             providers = [SysextInfo],
             configurable = False,
+            doc = "Sysext files to host.",
         ),
     },
 )

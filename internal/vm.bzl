@@ -1,4 +1,4 @@
-"""Rules for booting images in a VM"""
+"""Rules for booting images in a VM, for testing"""
 
 load("//:providers.bzl", "ImageInfo")
 load(":misc.bzl", "write_wrapper")
@@ -50,12 +50,12 @@ _VM_ATTRS = {
     "disk_bus": attr.string(default = "virtio-blk", values = ["virtio-blk", "virtio-scsi"]),
     "memory": attr.string(default = "2G"),
     "cpus": attr.int(default = 2),
-    "credentials": attr.string_keyed_label_dict(allow_files = True),
-    "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES),
-    "cmdline_extra": attr.string_list(),
+    "credentials": attr.string_keyed_label_dict(allow_files = True, doc = "Credentials to inject via SMBIOS."),
+    "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES, doc = "Systemd units to inject via SMBIOS."),
+    "cmdline_extra": attr.string_list(doc = "Extra kernel command-line."),
     "root_password": attr.string(),
-    "tpm": attr.bool(default = False),
-    "sidecars": attr.label_list(),
+    "tpm": attr.bool(default = False, doc = "Whether to expose a TPM device."),
+    "sidecars": attr.label_list(doc = "Targets to run in parallel with the VM (e.g. update servers)."),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 
@@ -89,7 +89,10 @@ vm_test = rule(
     doc = """Boot an image under qemu and check the result.""",
     test = True,
     attrs = _VM_ATTRS | {
-        "expect": attr.string(default = "running"),
+        "expect": attr.string(
+            default = "running",
+            doc = "Output to expect on the VM's `test.result` virtio port",
+        ),
         "_vm_test_sh": attr.label(default = ":vm_test.sh", allow_single_file = [".sh"]),
     },
 )

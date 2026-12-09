@@ -40,13 +40,11 @@ def _rpm_toolchain_impl(ctx):
 
 rpm_toolchain = rule(
     implementation = _rpm_toolchain_impl,
+    doc = "Set up a toolchain from RPM packages.",
     attrs = {
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "_template": attr.label(allow_single_file = True, default = ":sandbox"),
-        "_install_script": attr.label(
-            default = ":install.sh",
-            allow_single_file = [".sh"],
-        ),
+        "_install_script": attr.label(default = ":install.sh", allow_single_file = [".sh"]),
     },
     exec_compatible_with = ["//platforms:dnf"],
 )

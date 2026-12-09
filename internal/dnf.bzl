@@ -81,26 +81,31 @@ def _dnf_lockfile_impl(ctx):
 
     return [DefaultInfo(files = depset([out]))]
 
-dnf_lockfile = rule(
+_dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
     attrs = {
-        "pkgs": attr.string_list(),
-        "release": attr.string(default = "45"),
+        "pkgs": attr.string_list(doc = "Packages to install, as passed to `dnf manifest new`."),
+        "release": attr.string(default = "45", doc = "The release version, as passed to the DNF `releasever` variable."),
         # Repo id -> package root of the Koji instance that archives the repo's
         # builds. Fetches fall back to it when the mirrors no longer carry a
         # locked package.
-        "koji_urls": attr.string_dict(default = {
-            "fedora": "https://kojipkgs.fedoraproject.org/packages",
-            "updates": "https://kojipkgs.fedoraproject.org/packages",
-        }),
-        "baseroot": attr.label(allow_single_file = [".tar"]),
+        "koji_urls": attr.string_dict(
+            default = {
+                "fedora": "https://kojipkgs.fedoraproject.org/packages",
+                "updates": "https://kojipkgs.fedoraproject.org/packages",
+            },
+            doc = "Base URLs to generate Koji archives for each configured repo. Used to fetch packages that have expired from mirrors.",
+        ),
+        "baseroot": attr.label(allow_single_file = [".tar"], doc = "Base filesystem in which to run `dnf manifest new`, used when building sysexts."),
         "dnf_conf": attr.label(
             default = "//:dnf/dnf.conf",
             allow_single_file = True,
+            doc = "DNF configuration, as passed to `--config`",
         ),
         "repos": attr.label_list(
             default = ["//:repos"],
             allow_files = [".repo"],
+            doc = "Repository files to add to the DNF `reposdir` option.",
         ),
         "_resolve_script": attr.label(
             default = ":dnf_resolve.sh",
@@ -126,7 +131,7 @@ def _dnf_lockfile_update_impl(ctx):
         runfiles = ctx.runfiles(files = [ctx.file.lock]),
     )]
 
-dnf_lockfile_update = rule(
+_dnf_lockfile_update = rule(
     implementation = _dnf_lockfile_update_impl,
     executable = True,
     attrs = {
@@ -158,10 +163,10 @@ def _rpms_lockfile_impl(ctx):
 
     return [DefaultInfo(files = depset([out]))]
 
-rpms_lockfile = rule(
+_rpms_lockfile = rule(
     implementation = _rpms_lockfile_impl,
     attrs = {
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "rpms": attr.label(providers = [RpmsInfo]),
     },
     toolchains = ["//toolchain:mkosi"],
 )
@@ -169,19 +174,19 @@ rpms_lockfile = rule(
 def _locked_rpms_impl(name, visibility, **kwargs):
     tags = kwargs.pop("tags", None) or []
     rpms = kwargs.pop("rpms")
-    dnf_lockfile(
+    _dnf_lockfile(
         name = name,
         tags = tags + ["manual"],
         **kwargs
     )
-    dnf_lockfile_update(
+    _dnf_lockfile_update(
         name = name + ".update",
         visibility = visibility,
         lock = ":" + name,
         dst = name + ".json",
         tags = tags + ["manual"],
     )
-    rpms_lockfile(
+    _rpms_lockfile(
         name = name + "-rpms",
         visibility = visibility,
         rpms = rpms,
@@ -199,8 +204,12 @@ def _locked_rpms_impl(name, visibility, **kwargs):
 
 locked_rpms = macro(
     implementation = _locked_rpms_impl,
-    inherit_attrs = dnf_lockfile,
+    doc = "Generate a lockfile for a set of RPMs, as well as utility targets to update and test staleness.",
+    inherit_attrs = _dnf_lockfile,
     attrs = {
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "rpms": attr.label(
+            providers = [RpmsInfo],
+            doc = "The repository generated from this target's checked-in lockfile, to detect drift.",
+        ),
     },
 )

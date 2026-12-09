@@ -86,6 +86,7 @@ def _initrd_impl(name, visibility, extras, modules, firmwares, os_release, os_re
 
 initrd = macro(
     implementation = _initrd_impl,
+    doc = "Build an initrd.",
     inherit_attrs = locked_rpms,
     attrs = {"baseroot": None} | dnf_root_attrs,
 )

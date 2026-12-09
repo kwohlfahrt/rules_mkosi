@@ -1,6 +1,7 @@
 """Rules for assembling image files"""
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
+load(":root.bzl", "MODULE_FILTERS")
 load(":uki.bzl", "uki")
 
 def _partitions_impl(ctx):
@@ -58,17 +59,29 @@ def _partitions_impl(ctx):
         ),
     ]
 
-partitions = rule(
+_partitions = rule(
     implementation = _partitions_impl,
     attrs = {
-        "repart_d": attr.label_list(allow_files = [".d"], mandatory = True),
+        "repart_d": attr.label_list(
+            allow_files = [".d"],
+            mandatory = True,
+            doc = "`systemd-repart` directories for the image build.",
+        ),
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo], mandatory = True),
         "base": attr.label(allow_single_file = [".raw"]),
         "ukis": attr.label_list(allow_files = [".efi"]),
-        "extras": attr.label_list(allow_files = [".tar"]),
-        "sector_size": attr.int(default = 0),
-        "seed": attr.string(),
-        "image_name": attr.string(),
+        "extras": attr.label_list(
+            allow_files = [".tar"],
+            doc = "Extra archives to unpack on top of the root filesystem.",
+        ),
+        "sector_size": attr.int(
+            default = 0,
+            doc = "Disk sector size, as passed to `systemd-repart --sector-size`",
+        ),
+        "seed": attr.string(doc = "Seed, as passed to `systemd-repart --seed`"),
+        "image_name": attr.string(
+            doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
+        ),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -84,7 +97,7 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
     if extras == None:
         extras = []
 
-    partitions(name = name + "_base", extras = extras, **kwargs)
+    _partitions(name = name + "_base", extras = extras, **kwargs)
     uki(
         name = name + "_uki",
         visibility = visibility,
@@ -97,7 +110,7 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
         firmwares = uki_firmwares,
         tags = tags,
     )
-    partitions(
+    _partitions(
         name = name,
         visibility = visibility,
         base = name + "_base",
@@ -109,13 +122,18 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
 
 image = macro(
     implementation = _image_impl,
-    inherit_attrs = partitions,
+    doc = "Build a disk image from a root filesystem, including a bootable UKI.",
+    inherit_attrs = _partitions,
     attrs = {
         "base": None,
         "ukis": None,
-        "initrds": attr.label_list(allow_files = [".img"]),
-        "cmdline": attr.string_list(default = ["root=tmpfs"]),
-        "uki_modules": attr.string_list(default = ["*"]),
-        "uki_firmwares": attr.string_list(default = ["*"]),
-    },
+        "initrds": attr.label_list(
+            allow_files = [".img"],
+            doc = "Initrds to add to the built UKI.",
+        ),
+        "cmdline": attr.string_list(
+            default = ["root=tmpfs"],
+            doc = "Kernel command line for the UKI.",
+        ),
+    } | {"uki_" + k: attr for k, attr in MODULE_FILTERS.items()},
 )

@@ -2,10 +2,6 @@
 # Boot a rules_mkosi disk image under qemu.
 #
 # Usage: vm.sh IMG [options] [-- extra qemu args]
-#
-# Everything injected into the guest goes through SMBIOS type 11 strings, so
-# the image itself is never modified: systemd credentials (units, drop-ins,
-# passwords) and the extra kernel command line read by systemd-stub.
 
 set -eu
 

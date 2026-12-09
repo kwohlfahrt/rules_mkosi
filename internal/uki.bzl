@@ -2,6 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
+load(":root.bzl", "MODULE_FILTERS")
 
 def _kernel_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -92,8 +93,11 @@ ukify = rule(
         "initrds": attr.label_list(allow_files = [".img"]),
         "kernel": attr.label(providers = [KernelInfo]),
         "cmdline": attr.string_list(default = ["root=tmpfs"]),
-        "image": attr.label(providers = [ImageInfo]),
-        "uki_name": attr.string(),
+        "image": attr.label(
+            providers = [ImageInfo],
+            doc = "Disk image, verity partition hashes will be injected to the command-line.",
+        ),
+        "uki_name": attr.string(doc = "File name of the UKI, formatted with the root's `os-release` flags."),
         "root": attr.label(providers = [RootInfo]),
         "_ukify_script": attr.label(
             default = ":ukify.sh",
@@ -130,11 +134,10 @@ def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
 
 uki = macro(
     implementation = _uki_impl,
+    doc = "Build a UKI",
     inherit_attrs = ukify,
     attrs = {
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
-        "modules": attr.string_list(default = ["*"]),
-        "firmwares": attr.string_list(default = ["*"]),
         "kernel": None,
-    },
+    } | MODULE_FILTERS,
 )
