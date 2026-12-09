@@ -15,7 +15,6 @@ ARCH=$(uname -m)
 DISK_BUS=virtio-blk
 declare -A CREDENTIALS
 CMDLINE_EXTRA=()
-TPM=0
 QEMU_ARGS=()
 SIDECARS=()
 
@@ -109,7 +108,7 @@ if [[ ${#CMDLINE_EXTRA[@]} -gt 0 ]]; then
     ARGS+=(-smbios "type=11,value=io.systemd.stub.kernel-cmdline-extra=${CMDLINE//,/,,}")
 fi
 
-if [[ -n $TPM ]]; then
+if [[ -v TPM ]]; then
     TPM_DIR=$WORK/tpm
     mkdir "$TPM_DIR"
     TPM_SOCK=$SOCKETS/tpm
