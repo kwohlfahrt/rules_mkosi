@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh kernel module index with sysext modules
+DefaultDependencies=no
+# These services may be skipped on boot (e.g. if no sysctl is configured), so
+# pull them in so their conditions are re-evaluated with sysexts active.
+Wants=systemd-modules-load.service systemd-sysctl.service
+Conflicts=shutdown.target
+Before=systemd-modules-load.service systemd-udev-trigger.service sysext-ready.target shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/depmod -a

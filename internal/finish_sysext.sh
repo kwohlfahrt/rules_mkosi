@@ -47,8 +47,6 @@ mkdir -p $(dirname "$ext_release")
 for key in "${!SYSEXT_RELEASE[@]}"; do
   echo "$key=${SYSEXT_RELEASE[$key]}" >> "$ext_release"
 done
-echo EXTENSION_RESTART_UNITS=1 >> "$ext_release"
-echo EXTENSION_RELOAD_MANAGER=1 >> "$ext_release"
 
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
 

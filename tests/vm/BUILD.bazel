@@ -18,6 +18,12 @@ tar(
     mutate = mutate(strip_prefix = package_name() + "/test-initrd-extra"),
 )
 
+tar(
+    name = "k8s-extra-tar",
+    srcs = glob(["test-k8s-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-k8s-extra"),
+)
+
 vm_test(
     name = "vm_test",
     timeout = "short",
@@ -186,6 +192,7 @@ at_version(
 sysext(
     name = "k8s",
     baseroot = ":root",
+    extras = [":k8s-extra-tar"],
     filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = [
@@ -198,7 +205,10 @@ sysext(
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
     sysext_name = "k8s",
-    sysext_release = {"SYSEXT_IMAGE_ID": "k8s"},
+    sysext_release = {
+        "SYSEXT_IMAGE_ID": "k8s",
+        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
+    },
     sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
     sysext_version_flag = ":sysext_version",
 )
