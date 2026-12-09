@@ -55,7 +55,8 @@ done
 find "$root"/usr/lib/modules -mindepth 1 -depth \
     \( \( ! -type d ! -name '*.ko*' \) -o \( -type d -empty \) \) -delete
 
-systemd-repart --offline=yes --no-pager --empty=create --size=auto --seed=random \
+systemd-repart --offline=yes --no-pager --empty=create \
+    --size=auto --seed=random --architecture="$ARCH" \
     --definitions=/usr/lib/systemd/repart/definitions/sysext.repart.d \
     "${DEFINITIONS[@]/#/--definitions=}" --exclude-partitions=root-verity-sig \
     --copy-source="$root" "$OUT"

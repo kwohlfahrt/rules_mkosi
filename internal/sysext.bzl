@@ -4,12 +4,8 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "RootInfo", "RpmsInfo", "SysextInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
+load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
 load(":root.bzl", "MODULE_FILTERS")
-
-SYSTEMD_ARCH = select({
-    "@platforms//cpu:x86_64": "x86-64",
-    "@platforms//cpu:aarch64": "arm64",
-})
 
 def _sysext_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -139,7 +135,7 @@ _sysext_root_attrs = {
 sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = _sysext_root_attrs | {
-        "arch": attr.string(),
+        "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
         "_install_script": attr.label(
             default = ":dnf_install.sh",

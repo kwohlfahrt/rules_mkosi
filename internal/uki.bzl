@@ -2,6 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
+load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _kernel_impl(ctx):
@@ -32,15 +33,22 @@ def _kernel_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([modules])),
-        KernelInfo(image = image, version = version, modules = modules, stub = root.efi),
+        KernelInfo(
+            image = image,
+            version = version,
+            modules = modules,
+            stub = root.efi,
+            arch = ctx.attr.arch,
+        ),
     ]
 
-kernel = rule(
+_kernel = rule(
     implementation = _kernel_impl,
     attrs = {
         "root": attr.label(providers = [RootInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
+        "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
         "_extract_script": attr.label(
             default = ":extract_modules.sh",
             allow_single_file = [".sh"],
@@ -69,6 +77,7 @@ def _ukify_impl(ctx):
     args.add("--out", out)
     args.add("--version", kernel.version)
     args.add("--linux", kernel.image)
+    args.add("--arch", kernel.arch)
     args.add("--stub", kernel.stub)
     args.add_all(ctx.files.initrds, before_each = "--initrd")
     args.add("--os-release", root.os_release)
@@ -110,11 +119,12 @@ ukify = rule(
 def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
     initrds = kwargs.pop("initrds", [])
     tags = kwargs.get("tags") or []
-    kernel(
+    _kernel(
         name = name + "_kernel",
         root = root,
         modules = modules,
         firmwares = firmwares,
+        arch = SYSTEMD_ARCH,
         tags = tags,
     )
     cpio_archive(

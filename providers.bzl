@@ -7,6 +7,7 @@ KernelInfo = provider(
         "stub": "The EFI stub file",
         "modules": "Directory containing modules for the kernel image",
         "version": "File containing the kernel's uname",
+        "arch": "The kernel's machine architecture",
     },
 )
 

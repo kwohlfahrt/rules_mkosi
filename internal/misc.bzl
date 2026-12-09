@@ -2,6 +2,13 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 
+SYSTEMD_ARCHITECTURES = {
+    "@platforms//cpu:x86_64": "x86-64",
+    "@platforms//cpu:aarch64": "arm64",
+}
+
+SYSTEMD_ARCH = select(SYSTEMD_ARCHITECTURES)
+
 def write_wrapper(ctx, command):
     out = ctx.actions.declare_file(ctx.label.name)
     ctx.actions.write(
