@@ -3,7 +3,7 @@ Verify=no
 
 [Source]
 Type=url-file
-Path=http://10.0.2.2:8080/
+Path=http://10.0.2.100/
 MatchPattern=k8s_%M_%A_@v.raw
 
 [Target]

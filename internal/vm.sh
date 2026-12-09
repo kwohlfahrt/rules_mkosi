@@ -16,7 +16,7 @@ DISK_BUS=virtio-blk
 declare -A CREDENTIALS
 CMDLINE_EXTRA=()
 QEMU_ARGS=()
-SIDECARS=()
+declare -A SYSUPDATES
 
 # Normalise `uname -m` to qemu names
 case $ARCH in
@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
         --cmdline-extra) CMDLINE_EXTRA+=("$2"); shift;;
         --root-password) ROOT_PASSWORD="$2"; shift;;
         --tpm) TPM=1;;
-        --sidecar) SIDECARS+=("$2"); shift;;
+        --sysupdate) SYSUPDATES[$2]="$3"; shift 2;;
         --) shift; QEMU_ARGS=("$@"); break;;
         -*) echo "Unknown option '$1'" >&2; exit 1;;
         *) ARGS+=("$1")
@@ -55,7 +55,14 @@ fi
 SOCKETS=$(mktemp -d)
 trap 'pkill -P $$ || true; rm -rf "$WORK" "$SOCKETS"' EXIT
 
-for SIDECAR in ${SIDECARS[@]}; do "$SIDECAR" & done
+# Each update server listens on a socket of its own, so that VMs can run in
+# parallel. qemu runs `nc` for every connection the guest makes to the address.
+FWDS=()
+for address in "${!SYSUPDATES[@]}"; do
+    socket=$SOCKETS/sysupdate-${address//[.:]/-}
+    "${SYSUPDATES[$address]}" --socket "$socket" &
+    FWDS+=("guestfwd=tcp:$address-cmd:nc -U $socket")
+done
 
 QEMU=qemu-system-$ARCH
 FIRMWARE_DIR="$(dirname "$(command -v "$QEMU")")"/../share/qemu
@@ -85,9 +92,13 @@ ARGS=(
     -drive "if=pflash,format=raw,file=$FIRMWARE,readonly=on"
     -drive "if=pflash,format=raw,file=$VARS,snapshot=on"
     -drive "if=none,id=disk0,format=qcow2,file=$DISK"
-    -nic user,model=virtio-net-pci
     -device pvpanic-pci -action panic=exit-failure
 )
+
+NIC="user,model=virtio-net-pci"
+for fwd in "${FWDS[@]}"; do NIC+=",$fwd"; done
+ARGS+=(-nic "$NIC")
+
 case $DISK_BUS in
     virtio-blk) ARGS+=(-device virtio-blk,drive=disk0);;
     virtio-scsi) ARGS+=(-device virtio-scsi-pci,id=scsi0 -device scsi-hd,drive=disk0,bus=scsi0.0);;

@@ -34,8 +34,7 @@ vm_test(
     expect = "running",
     image = ":image",
     root_password = "root",
-    sidecars = [":sysupdate"],
-    tags = ["exclusive"],  # The update server listens on a fixed port
+    sysupdates = {"10.0.2.100:80": ":sysupdate"},
     units = glob(["test-services/*.service"]),
 )
 
@@ -51,8 +50,7 @@ vm_test(
     expect = "running",
     image = ":image",
     root_password = "root",
-    sidecars = [":sysupdate"],
-    tags = ["exclusive"],  # The update server listens on a fixed port
+    sysupdates = {"10.0.2.100:80": ":sysupdate"},
     units = glob([
         "test-services/*.service",
         "update-services/*.service",
@@ -70,8 +68,7 @@ vm_test(
     expect = "running",
     image = ":image",
     root_password = "root",
-    sidecars = [":sysupdate"],
-    tags = ["exclusive"],  # The update server listens on a fixed port
+    sysupdates = {"10.0.2.100:80": ":sysupdate"},
     units = glob([
         "test-services/*.service",
         "sysext-update-services/*.service",
@@ -83,7 +80,7 @@ vm(
     disk_size = "8G",
     image = ":image",
     root_password = "root",
-    sidecars = [":sysupdate"],
+    sysupdates = {"10.0.2.100:80": ":sysupdate"},
     units = glob(["test-services/*.service"]),
 )
 

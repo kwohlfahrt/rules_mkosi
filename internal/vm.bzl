@@ -20,10 +20,9 @@ def _vm_args(ctx):
         args += ["--root-password", ctx.attr.root_password]
     for extra in ctx.attr.cmdline_extra:
         args += ["--cmdline-extra", extra]
-    sidecars = [s[DefaultInfo] for s in ctx.attr.sidecars]
-    for sidecar in sidecars:
-        args += ["--sidecar", sidecar.files_to_run.executable.short_path]
-    runfiles = runfiles.merge_all([s.default_runfiles for s in sidecars])
+    for address, server in ctx.attr.sysupdates.items():
+        args += ["--sysupdate", address, server[DefaultInfo].files_to_run.executable.short_path]
+        runfiles = runfiles.merge(server[DefaultInfo].default_runfiles)
     if ctx.attr.tpm:
         args.append("--tpm")
 
@@ -55,7 +54,9 @@ _VM_ATTRS = {
     "cmdline_extra": attr.string_list(doc = "Extra kernel command-line."),
     "root_password": attr.string(),
     "tpm": attr.bool(default = False, doc = "Whether to expose a TPM device."),
-    "sidecars": attr.label_list(doc = "Targets to run in parallel with the VM (e.g. update servers)."),
+    "sysupdates": attr.string_keyed_label_dict(
+        doc = "`sysupdate_server` targets to run, keyed by the `address:port` in QEMU's user network.",
+    ),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 
