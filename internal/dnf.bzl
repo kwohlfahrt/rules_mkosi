@@ -193,7 +193,8 @@ def _locked_rpms_impl(name, visibility, **kwargs):
         file1 = ":" + name + "-rpms",
         file2 = ":" + name,
         failure_message = "Lockfile content has drifted!",
-        tags = tags + ["local"],
+        # Exclude with `--test_tag_filters=-lockfile`
+        tags = tags + ["local", "lockfile"],
     )
 
 locked_rpms = macro(
