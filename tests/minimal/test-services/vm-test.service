@@ -1,0 +1,6 @@
+[Service]
+Type=exec
+# Read by `vm_test` and compared to its `expect` attribute
+StandardOutput=file:/dev/virtio-ports/test.result
+ExecStart=systemctl is-system-running --wait
+ExecStopPost=systemctl poweroff

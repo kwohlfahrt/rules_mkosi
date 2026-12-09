@@ -1,8 +1,7 @@
 """Rules for building disk images.
 
-An `@rules_mkosi//:sysext-extra` target is provided with useful systemd service
-definitions to help with the sysext lifecycle, this can be included in the base
-root's `extras` attribute.
+A `//:sysext-extra` target is provided to help with the sysext lifecycle. See
+`docs/sysexts.md` for details.
 """
 
 load("//internal:dnf.bzl", _locked_rpms = "locked_rpms")

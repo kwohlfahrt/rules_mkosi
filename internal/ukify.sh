@@ -20,8 +20,11 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-usrhash=$(yq '.[] | select(.type == "usr-arm64").roothash' < "$HASHES")
-CMDLINE+=("usrhash=$usrhash")
+usrhash=$(yq '.[] | select(.type == "usr-arm64" and .roothash != null).roothash' < "$HASHES")
+# Images without a verity-protected /usr have no hash to pin
+if [[ -n $usrhash ]]; then
+    CMDLINE+=("usrhash=$usrhash")
+fi
 
 ukify build --output="$OUT" --stub="$STUB" --linux="$LINUX" "${INITRDS[@]/#/--initrd=}" \
     --uname="$VERSION" --os-release=@"$OS_RELEASE" --cmdline="${CMDLINE[*]}"
