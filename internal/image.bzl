@@ -1,7 +1,7 @@
 """Rules for assembling image files"""
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
-load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
+load(":misc.bzl", "ArchInfo")
 load(":root.bzl", "MODULE_FILTERS")
 load(":uki.bzl", "uki")
 
@@ -25,7 +25,7 @@ def _partitions_impl(ctx):
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
     args.add("--name", name)
-    args.add("--arch", ctx.attr.arch)
+    args.add("--arch", ctx.attr._arch[ArchInfo].systemd)
     args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
@@ -70,7 +70,6 @@ _partitions = rule(
             mandatory = True,
             doc = "`systemd-repart` directories for the image build.",
         ),
-        "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
         "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
         "base": attr.label(allow_single_file = [".raw"]),
         "ukis": attr.label_list(allow_files = [".efi"]),
@@ -86,6 +85,7 @@ _partitions = rule(
         "image_name": attr.string(
             doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
         ),
+        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -104,7 +104,6 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
     _partitions(
         name = name + "_base",
         extras = extras,
-        arch = SYSTEMD_ARCH,
         **kwargs
     )
     uki(
@@ -126,7 +125,6 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
         extras = extras,
         ukis = [":" + name + "_uki"],
         image_name = image_name,
-        arch = SYSTEMD_ARCH,
         **kwargs
     )
 

@@ -3,7 +3,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
-load(":misc.bzl", "SYSTEMD_ARCHITECTURES")
+load(":misc.bzl", "ArchInfo")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _root_impl(ctx):
@@ -97,8 +97,10 @@ extension_root = macro(
 def _sysext_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     root_info = ctx.attr.root[ExtensionRootInfo] if ExtensionRootInfo in ctx.attr.root else None
+    arch = ctx.attr._arch[ArchInfo].systemd
 
-    sysext_release_flags = ctx.attr.ext_release | {
+    sysext_release_flags = {"ARCHITECTURE": arch if not ctx.attr.noarch else "_any"}
+    sysext_release_flags |= ctx.attr.ext_release | {
         k: v[BuildSettingInfo].value
         for k, v in ctx.attr.ext_release_flags.items()
     }
@@ -138,7 +140,7 @@ def _sysext_impl(ctx):
     for k, v in sysext_release_flags.items():
         args.add_all("--sysext-release", [k, v])
     args.add("--seed", ctx.attr.seed)
-    args.add("--arch", ctx.attr.arch)
+    args.add("--arch", arch if not ctx.attr.noarch else "x86-64")
     args.add("--name", sysext_name)
     if root_info != None and root_info.os_release:
         args.add("--os-release", root_info.os_release)
@@ -175,8 +177,6 @@ extension = rule(
     doc = "Assemble an extension image.",
     attrs = {
         "root": attr.label(allow_single_file = [".tar"], mandatory = True),
-        # TODO: Set this in the rule
-        "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
         "ext_type": attr.string(
             values = ["sysext", "confext"],
             default = "sysext",
@@ -205,6 +205,8 @@ extension = rule(
         "filename": attr.string(
             doc = "The output filename, formatted with `name`, `version`, `extension-release` flags, and the base's `os-release` flags",
         ),
+        "noarch": attr.bool(default = False, doc = "The image is architecture-independent."),
+        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_repart_script": attr.label(default = ":repart_sysext.sh", allow_single_file = [".sh"]),
     },
     toolchains = ["//toolchain:mkosi"],

@@ -36,9 +36,12 @@ esac
 
 mkdir -p $(dirname "$ext_release")
 if [[ -v OS_RELEASE ]]; then
-    ( . "$OS_RELEASE"; echo ID=$ID; echo VERSION_ID=$VERSION_ID; ) >> "$ext_release"
+    (
+        . "$OS_RELEASE"
+        [[ -v SYSEXT_RELEASE["ID"] ]] || echo ID=$ID
+        [[ -v SYSEXT_RELEASE["VERSION_ID"] ]] || echo VERSION_ID=$VERSION_ID
+    ) >> "$ext_release"
 fi
-echo ARCHITECTURE="$ARCH" >> "$ext_release"
 for key in "${!SYSEXT_RELEASE[@]}"; do
   echo "$key=${SYSEXT_RELEASE[$key]}" >> "$ext_release"
 done

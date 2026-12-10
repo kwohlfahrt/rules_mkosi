@@ -215,20 +215,19 @@ tar(
 
 extension(
     name = "conf",
-    arch = "arm64",
     ext_name = "conf",
     ext_release = {
         "ID": "_any",
         "CONFEXT_IMAGE_ID": "conf",
     },
     ext_type = "confext",
+    noarch = True,
     root = ":conf-tar",
     seed = SEED,
 )
 
 extension(
     name = "k8s",
-    arch = "arm64",
     ext_name = "k8s",
     ext_release = {
         "SYSEXT_IMAGE_ID": "k8s",

@@ -7,7 +7,22 @@ SYSTEMD_ARCHITECTURES = {
     "@platforms//cpu:aarch64": "arm64",
 }
 
-SYSTEMD_ARCH = select(SYSTEMD_ARCHITECTURES)
+ArchInfo = provider(
+    doc = "System architecture info",
+    fields = {
+        "systemd": "The systemd architecture name",
+    },
+)
+
+def _arch_impl(ctx):
+    return [ArchInfo(systemd = ctx.attr.systemd)]
+
+arch = rule(
+    implementation = _arch_impl,
+    attrs = {
+        "systemd": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
+    },
+)
 
 def write_wrapper(ctx, command):
     out = ctx.actions.declare_file(ctx.label.name)

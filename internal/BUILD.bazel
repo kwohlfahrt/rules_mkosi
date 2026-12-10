@@ -1,3 +1,5 @@
+load(":misc.bzl", "SYSTEMD_ARCHITECTURES", "arch")
+
 exports_files([
     "dnf_install.sh",
     "dnf_resolve.sh",
@@ -13,3 +15,9 @@ exports_files([
     "vm_test.sh",
     "sysupdate.py",
 ])
+
+arch(
+    name = "arch",
+    systemd = select(SYSTEMD_ARCHITECTURES),
+    visibility = ["//visibility:public"],
+)
