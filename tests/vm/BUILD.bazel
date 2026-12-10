@@ -1,7 +1,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysext_tar", "sysupdate_server", "vm", "vm_test")
+load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysext_root", "sysext_tar", "sysupdate_server", "vm", "vm_test")
 load(":version.bzl", "at_version")
 
 SEED = "7DAD8101-1113-492A-B747-6555051C7BD7"
@@ -207,9 +207,23 @@ at_version(
 
 sysext(
     name = "k8s",
+    arch = "arm64",
+    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
+    root = ":k8s_root",
+    seed = SEED,
+    sysext_name = "k8s",
+    sysext_release = {
+        "SYSEXT_IMAGE_ID": "k8s",
+        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
+    },
+    sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
+    sysext_version_flag = ":sysext_version",
+)
+
+sysext_root(
+    name = "k8s_root",
     baseroot = ":root",
     extras = [":k8s-extra-tar"],
-    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = [
         "nftables",
@@ -220,12 +234,4 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
-    seed = SEED,
-    sysext_name = "k8s",
-    sysext_release = {
-        "SYSEXT_IMAGE_ID": "k8s",
-        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
-    },
-    sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
-    sysext_version_flag = ":sysext_version",
 )

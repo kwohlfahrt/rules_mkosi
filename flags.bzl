@@ -11,6 +11,7 @@ MKOSI_MNEMONICS = [
     "MkosiFinishInitrd",
     "MkosiFinishSysext",
     "MkosiRepart",
+    "MkosiRepartSysext",
     "MkosiUkify",
 ]
 

@@ -7,6 +7,7 @@ exports_files([
     "filter_modules.sh",
     "extract_modules.sh",
     "repart.sh",
+    "repart_sysext.sh",
     "ukify.sh",
     "vm.sh",
     "vm_test.sh",
