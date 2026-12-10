@@ -16,7 +16,7 @@ while [[ $# -gt 0 ]]; do
         --name) NAME=$2; shift;;
         --seed) SEED=$2; shift;;
         --definitions) DEFINITIONS+=("$2"); shift;;
-        --extra|--modules) EXTRAS+=("$2"); shift;;
+        --extra) EXTRAS+=("$2"); shift;;
         --module|--firmware) FILTER_ARGS+=("$1" "$2"); shift;;
         --sysext-release) SYSEXT_RELEASE["$2"]=$3; shift 2;;
         -*) echo "Unknown option $1" >&2; exit 1;;
@@ -26,10 +26,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ${#ARGS[@]} -gt 1 ]]; then echo "Unknown arguments:" "${ARGS[@]}" >&2; exit 1; fi
-ROOT="${ARGS[0]}"
+if [[ -v ARGS[0] ]]; then EXTRAS=("${ARGS[0]}" "${EXTRAS[@]}"); fi
 
 root=$(mktemp -d)
-for tar in "$ROOT" "${EXTRAS[@]}"; do
+for tar in "${EXTRAS[@]}"; do
     tar -xf "$tar" -C "$root"
 done
 ln -s "$root"/usr/lib "$root"/lib
@@ -39,12 +39,10 @@ rm -f "$root"/usr/lib/os-release
 
 ext_release="$root"/usr/lib/extension-release.d/extension-release."$NAME"
 mkdir -p $(dirname "$ext_release")
-(
-    . "$OS_RELEASE"
-    echo ID=$ID
-    echo VERSION_ID=$VERSION_ID
-    echo ARCHITECTURE="$ARCH"
-) >> "$ext_release"
+if [[ -v OS_RELEASE ]]; then
+    ( . "$OS_RELEASE"; echo ID=$ID; echo VERSION_ID=$VERSION_ID; ) >> "$ext_release"
+fi
+echo ARCHITECTURE="$ARCH" >> "$ext_release"
 for key in "${!SYSEXT_RELEASE[@]}"; do
   echo "$key=${SYSEXT_RELEASE[$key]}" >> "$ext_release"
 done

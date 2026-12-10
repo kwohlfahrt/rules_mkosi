@@ -19,7 +19,7 @@ def _sysext_root_impl(ctx):
         keys = ctx.attr.rpms[RpmsInfo].keys,
     )
 
-    baseinfo = ctx.attr.baseroot[RootInfo]
+    baseinfo = ctx.attr.baseroot[RootInfo] if ctx.attr.baseroot else None
     sysext_release_flags = ctx.attr.sysext_release | {
         k: v[BuildSettingInfo].value
         for k, v in ctx.attr.sysext_release_flags.items()
@@ -43,11 +43,12 @@ def _sysext_root_impl(ctx):
         # Systemd parses `name_version_arch`
         fail("`sysext_version` may not contain '_' or '+'")
 
+    os_release_flags = baseinfo.os_release_flags if baseinfo else {}
     if ctx.attr.filename:
         filename = ctx.attr.filename.format(
             name = sysext_name,
             version = sysext_version,
-            **(baseinfo.os_release_flags | sysext_release_flags)
+            **(os_release_flags | sysext_release_flags)
         )
     else:
         filename = ctx.label.name + ".raw"
@@ -56,13 +57,18 @@ def _sysext_root_impl(ctx):
 
     args = ctx.actions.args()
     args.add(root)
+    inputs = [ctx.file._sysext_script, ctx.file._filter_script, root] + ctx.files.extras + ctx.files.repart_d
+
     args.add("--out", out)
-    args.add("--os-release", baseinfo.os_release)
+    if baseinfo:
+        args.add("--os-release", baseinfo.os_release)
+        inputs.append(baseinfo.os_release)
+        args.add("--extra", baseinfo.modules)
+        inputs.append(baseinfo.modules)
     args.add("--release", release)
     args.add("--arch", ctx.attr.arch)
     args.add("--seed", ctx.attr.seed)
     args.add("--name", sysext_name)
-    args.add("--modules", baseinfo.modules)
     for k, v in sysext_release_flags.items():
         args.add_all("--sysext-release", [k, v])
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
@@ -75,13 +81,7 @@ def _sysext_root_impl(ctx):
         executable = tc.sandbox,
         arguments = [ctx.file._sysext_script.path, args],
         outputs = [out, release],
-        inputs = [
-            ctx.file._sysext_script,
-            ctx.file._filter_script,
-            root,
-            baseinfo.os_release,
-            baseinfo.modules,
-        ] + ctx.files.extras + ctx.files.repart_d,
+        inputs = inputs,
         tools = tc.files,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
@@ -92,7 +92,7 @@ def _sysext_root_impl(ctx):
         SysextInfo(
             name = sysext_name,
             version = sysext_version,
-            os_release_flags = baseinfo.os_release_flags,
+            os_release_flags = os_release_flags,
             sysext_release_flags = sysext_release_flags,
             sysext_release = release,
         ),
@@ -102,7 +102,6 @@ _sysext_root_attrs = {
     "baseroot": attr.label(
         allow_single_file = [".tar"],
         providers = [RootInfo],
-        mandatory = True,
         doc = "The base filesystem, only new packages will be bundled in the sysest.",
     ),
     "extras": attr.label_list(
@@ -114,6 +113,7 @@ _sysext_root_attrs = {
         doc = "Additional repart definitions to include.",
     ),
     "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
+    "ext_type": attr.string(values = ["sysext", "confext"], default = "sysext"),
     "sysext_name": attr.string(
         mandatory = True,
         doc = "The sysext name, as in `extension-release.<name>`.",
@@ -164,6 +164,7 @@ def _sysext_impl(
         extras,
         repart_d,
         seed,
+        ext_type,
         sysext_release,
         sysext_release_flags,
         sysext_name,
@@ -185,6 +186,7 @@ def _sysext_impl(
         baseroot = baseroot,
         repart_d = repart_d,
         seed = seed,
+        ext_type = ext_type,
         sysext_release = sysext_release,
         sysext_release_flags = sysext_release_flags,
         sysext_name = sysext_name,

@@ -12,14 +12,16 @@ def _partitions_impl(ctx):
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
+    os_release_flags = ctx.attr.root[RootInfo].os_release_flags if ctx.attr.root else {}
     if ctx.attr.image_name != "":
-        name = ctx.attr.image_name.format(**ctx.attr.root[RootInfo].os_release_flags)
+        name = ctx.attr.image_name.format(**os_release_flags)
     else:
         name = ctx.label.name
 
     inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras + ctx.files.ukis
     args = ctx.actions.args()
-    args.add(ctx.file.root)
+    if ctx.file.root:
+        args.add(ctx.file.root)
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
     args.add("--name", name)
@@ -69,7 +71,7 @@ _partitions = rule(
             doc = "`systemd-repart` directories for the image build.",
         ),
         "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
-        "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo], mandatory = True),
+        "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
         "base": attr.label(allow_single_file = [".raw"]),
         "ukis": attr.label_list(allow_files = [".efi"]),
         "extras": attr.label_list(
@@ -136,6 +138,11 @@ image = macro(
         "base": None,
         "ukis": None,
         "arch": None,
+        "root": attr.label(
+            allow_single_file = [".tar"],
+            providers = [RootInfo],
+            mandatory = True,  # required, unlike for partitions
+        ),
         "initrds": attr.label_list(
             allow_files = [".img"],
             doc = "Initrds to add to the built UKI.",
