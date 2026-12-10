@@ -3,7 +3,7 @@ Description=Link this image's sysexts into /run/extensions
 DefaultDependencies=no
 RequiresMountsFor=/var/lib/extensions.d
 After=local-fs.target
-Before=systemd-sysext.service
+Before=systemd-sysext.service systemd-confext.service
 Conflicts=shutdown.target
 Before=shutdown.target
 ConditionDirectoryNotEmpty=/var/lib/extensions.d/%M_%A
@@ -11,7 +11,12 @@ ConditionDirectoryNotEmpty=/var/lib/extensions.d/%M_%A
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A /run/extensions
+ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A/sysext /run/extensions
+ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A/confext /run/confexts
+
+# Persist /etc across sysext refreshes
+ExecStart=mkdir -p /var/lib/extensions.mutable
+ExecStart=ln -sfnT /etc /var/lib/extensions.mutable/etc
 
 [Install]
-WantedBy=systemd-sysext.service
+WantedBy=systemd-sysext.service systemd-confext.service

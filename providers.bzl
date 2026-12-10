@@ -29,22 +29,23 @@ ImageInfo = provider(
     },
 )
 
-SysextRootInfo = provider(
-    doc = "Information about a sysext filesystem root",
+ExtensionRootInfo = provider(
+    doc = "Information about an extension filesystem root",
     fields = {
         "os_release_flags": "The parent OS release flags",
         "os_release": "The parent `os-release` file",
     },
 )
 
-SysextInfo = provider(
-    doc = "Assembled sysext info",
+ExtensionInfo = provider(
+    doc = "Assembled extension info",
     fields = {
-        "name": "The name of the sysext (as in `extension-release.<name>`)",
-        "version": "The version of the sysext",
+        "name": "The name of the extension (as in `extension-release.<name>`)",
+        "version": "The version of the extension",
         "os_release_flags": "The parent OS release flags",
-        "sysext_release_flags": "The sysext version flags",
-        "sysext_release": "The extension-release file",
+        "ext_type": "The type of extension (`sysext` or `confext`)",
+        "ext_release_flags": "The extension version flags",
+        "ext_release": "The `extension-release` file",
     },
 )
 

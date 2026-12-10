@@ -5,7 +5,7 @@ Verify=no
 [Source]
 Type=url-tar
 Path=http://10.0.2.100/
-MatchPattern=%M_@v_sysexts.tar
+MatchPattern=%M_@v_extensions.tar
 
 [Target]
 Type=directory

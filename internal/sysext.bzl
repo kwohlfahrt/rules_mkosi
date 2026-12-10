@@ -1,9 +1,9 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("//:providers.bzl", "RootInfo", "SysextInfo", "SysextRootInfo")
+load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
-load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
+load(":misc.bzl", "SYSTEMD_ARCHITECTURES")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _root_impl(ctx):
@@ -39,8 +39,8 @@ def _root_impl(ctx):
     )
     return [
         DefaultInfo(files = depset([out])),
-        SysextRootInfo(
-            os_release_flags = baseinfo.os_release_flags if baseinfo else {},
+        ExtensionRootInfo(
+            os_release_flags = baseinfo.os_release_flags if baseinfo else None,
             os_release = baseinfo.os_release if baseinfo else None,
         ),
     ]
@@ -87,45 +87,46 @@ def _sysext_root_impl(
         baseroot = baseroot,
     )
 
-sysext_root = macro(
+extension_root = macro(
     implementation = _sysext_root_impl,
-    doc = "Build a sysext root filesystem.",
+    doc = "Build an extension root filesystem.",
     inherit_attrs = locked_rpms,
     attrs = _root_attrs,
 )
 
 def _sysext_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
-    root_info = ctx.attr.root[SysextRootInfo]
+    root_info = ctx.attr.root[ExtensionRootInfo] if ExtensionRootInfo in ctx.attr.root else None
 
-    sysext_release_flags = ctx.attr.sysext_release | {
+    sysext_release_flags = ctx.attr.ext_release | {
         k: v[BuildSettingInfo].value
-        for k, v in ctx.attr.sysext_release_flags.items()
+        for k, v in ctx.attr.ext_release_flags.items()
     }
-    sysext_name = ctx.attr.sysext_name
-    if ctx.attr.sysext_name_flag:
+    sysext_name = ctx.attr.ext_name
+    if ctx.attr.ext_name_flag:
         if sysext_name:
-            fail("`sysext_name` and `sysext_name_flag` may not both be set")
-        sysext_name = ctx.attr.sysext_name_flag[BuildSettingInfo].value
+            fail("`ext_name` and `ext_name_flag` may not both be set")
+        sysext_name = ctx.attr.ext_name_flag[BuildSettingInfo].value
     if not sysext_name:
         # Bazel 9.3 has a bug - the missing attribute on the macro prints an
         # error, but then just passes an empty string to the rest of the build
-        fail("`sysext_name` may not be empty")
+        fail("`ext_name` may not be empty")
 
-    sysext_version = ctx.attr.sysext_version
-    if ctx.attr.sysext_version_flag:
+    sysext_version = ctx.attr.ext_version
+    if ctx.attr.ext_version_flag:
         if sysext_version:
-            fail("`sysext_version` and `sysext_version_flag` may not both be set")
-        sysext_version = ctx.attr.sysext_version_flag[BuildSettingInfo].value
+            fail("`ext_version` and `ext_version_flag` may not both be set")
+        sysext_version = ctx.attr.ext_version_flag[BuildSettingInfo].value
     if "_" in sysext_version or "+" in sysext_version:
         # Systemd parses `name_version_arch`
-        fail("`sysext_version` may not contain '_' or '+'")
+        fail("`ext_version` may not contain '_' or '+'")
 
+    os_release_flags = root_info.os_release_flags if root_info != None else None
     if ctx.attr.filename:
         filename = ctx.attr.filename.format(
             name = sysext_name,
             version = sysext_version,
-            **(root_info.os_release_flags | sysext_release_flags)
+            **((os_release_flags or {}) | sysext_release_flags)
         )
     else:
         filename = ctx.label.name + ".raw"
@@ -138,13 +139,14 @@ def _sysext_impl(ctx):
         args.add_all("--sysext-release", [k, v])
     args.add("--seed", ctx.attr.seed)
     args.add("--arch", ctx.attr.arch)
-    args.add("--name", ctx.attr.sysext_name)
-    if root_info.os_release:
+    args.add("--name", sysext_name)
+    if root_info != None and root_info.os_release:
         args.add("--os-release", root_info.os_release)
         inputs.append(root_info.os_release)
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
     args.add("--out", out)
     args.add("--release", release)
+    args.add("--ext-type", ctx.attr.ext_type)
     args.add(ctx.file.root)
 
     ctx.actions.run(
@@ -158,20 +160,21 @@ def _sysext_impl(ctx):
 
     return [
         DefaultInfo(files = depset([out])),
-        SysextInfo(
+        ExtensionInfo(
             name = sysext_name,
             version = sysext_version,
-            os_release_flags = root_info.os_release_flags,
-            sysext_release_flags = sysext_release_flags,
-            sysext_release = release,
+            os_release_flags = os_release_flags,
+            ext_type = ctx.attr.ext_type,
+            ext_release_flags = sysext_release_flags,
+            ext_release = release,
         ),
     ]
 
-sysext = rule(
+extension = rule(
     implementation = _sysext_impl,
-    doc = "Assemble a sysext image.",
+    doc = "Assemble an extension image.",
     attrs = {
-        "root": attr.label(allow_single_file = [".tar"], providers = [SysextRootInfo], mandatory = True),
+        "root": attr.label(allow_single_file = [".tar"], mandatory = True),
         # TODO: Set this in the rule
         "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
         "ext_type": attr.string(
@@ -179,18 +182,18 @@ sysext = rule(
             default = "sysext",
             doc = "The type of extension to build.",
         ),
-        "sysext_name": attr.string(
+        "ext_name": attr.string(
             mandatory = True,
-            doc = "The sysext name, as in `extension-release.<name>`.",
+            doc = "The extension name, as in `extension-release.<name>`.",
         ),
-        "sysext_name_flag": attr.label(
+        "ext_name_flag": attr.label(
             providers = [BuildSettingInfo],
-            doc = "The sysext name, as in `extension-release.<name>` (Bazel flag).",
+            doc = "The extension name, as in `extension-release.<name>` (Bazel flag).",
         ),
-        "sysext_version": attr.string(doc = "The sysext version, may not contain `+` or `_`."),
-        "sysext_version_flag": attr.label(providers = [BuildSettingInfo], doc = "The sysext version (Bazel flag)."),
-        "sysext_release": attr.string_dict(doc = "Values to include in `extension-release`."),
-        "sysext_release_flags": attr.string_keyed_label_dict(
+        "ext_version": attr.string(doc = "The extension version, may not contain `+` or `_`."),
+        "ext_version_flag": attr.label(providers = [BuildSettingInfo], doc = "The extension version (Bazel flag)."),
+        "ext_release": attr.string_dict(doc = "Values to include in `extension-release`."),
+        "ext_release_flags": attr.string_keyed_label_dict(
             providers = [BuildSettingInfo],
             doc = "Values to include in `extension-release` (Bazel flags).",
         ),

@@ -50,11 +50,12 @@ to provide a transfer in the base image, that fetches a `.tar` containing all
 sysexts. This has two purposes: fetching the sysexts on first boot or after
 factory reset, and pre-fetching sysexts for the next OS release on upgrade.
 
-The sysexts should be unpacked to `/var/lib/extensions.d/%M_%A`, with each
-sysext placed at `{name}.raw`, or `{name}.raw.v/{name}_{version}.raw` if further
-per-sysext updates are desired. The `sysext_tar` rule can be used to build a
-bundle with the correct directory structure, based on the sysext targets'
-`sysext_name` and `sysext_version` attributes.
+The sysexts should be unpacked to `/var/lib/extensions.d/%M_%A/sysext` (and
+similarly to `.../confext` for confexts), with each sysext placed at
+`{name}.raw`, or `{name}.raw.v/{name}_{version}.raw` if further per-sysext
+updates are desired. The `extension_tar` rule can be used to build a bundle with
+the correct directory structure, based on the sysext targets' `ext_name` and
+`ext_version` attributes.
 
 The native sysext cleanup should be disabled, as the bundled `.tar`'s transfer
 tracks the directory that holds sysexts for each OS version. This ensures that

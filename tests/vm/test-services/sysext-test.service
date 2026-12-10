@@ -2,3 +2,4 @@
 Type=oneshot
 ExecStart=nft list tables
 ExecStart=kubectl version --client=true
+ExecStart=grep CONFEXT_IMAGE_ID=conf /etc/extension-release.d/extension-release.conf

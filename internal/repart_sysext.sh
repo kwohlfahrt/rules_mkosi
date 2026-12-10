@@ -15,6 +15,7 @@ while [[ $# -gt 0 ]]; do
         --definitions) DEFINITIONS+=("$2"); shift;;
         --os-release) OS_RELEASE=$2; shift;;
         --sysext-release) SYSEXT_RELEASE["$2"]=$3; shift 2;;
+        --ext-type) EXT_TYPE=$2; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -26,7 +27,13 @@ if [[ ${#ARGS[@]} -gt 1 ]]; then echo "Unknown arguments:" "${ARGS[@]}" >&2; exi
 root=$(mktemp -d)
 tar -C "$root" -xf "${ARGS[0]}"
 
-ext_release="$root"/usr/lib/extension-release.d/extension-release."$NAME"
+rm -f "$root"/{etc,usr/lib}/os-release
+case $EXT_TYPE in
+    sysext) ext_release="$root"/usr/lib/extension-release.d/extension-release."$NAME";;
+    confext) ext_release="$root"/etc/extension-release.d/extension-release."$NAME";;
+    *) echo "Unknown extension type $EXT_TYPE"; exit 1;;
+esac
+
 mkdir -p $(dirname "$ext_release")
 if [[ -v OS_RELEASE ]]; then
     ( . "$OS_RELEASE"; echo ID=$ID; echo VERSION_ID=$VERSION_ID; ) >> "$ext_release"
@@ -38,7 +45,7 @@ done
 
 systemd-repart --offline=yes --no-pager --empty=create \
     --size=auto --seed="$SEED" --architecture="$ARCH" \
-    --definitions=/usr/lib/systemd/repart/definitions/sysext.repart.d \
+    --definitions=/usr/lib/systemd/repart/definitions/"$EXT_TYPE".repart.d \
     "${DEFINITIONS[@]/#/--definitions=}" --exclude-partitions=root-verity-sig \
     --copy-source="$root" "$OUT"
 

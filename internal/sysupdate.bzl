@@ -3,7 +3,7 @@
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:providers.bzl", "ImageInfo", "SysextInfo")
+load("//:providers.bzl", "ExtensionInfo", "ImageInfo")
 load(":misc.bzl", "wrapper")
 
 _SERVER_SRC = Label("//internal:sysupdate.py")
@@ -74,7 +74,7 @@ sysupdate_server = macro(
             doc = "Image files to host.",
         ),
         "sysexts": attr.label_list(
-            providers = [SysextInfo],
+            providers = [ExtensionInfo],
             configurable = False,
             doc = "Sysext files to host.",
         ),
@@ -89,21 +89,36 @@ def _sysext_mtree_impl(ctx):
 
     files = {}
     directories = set([
-        ctx.attr.directory.format(**s[SysextInfo].os_release_flags)
+        ctx.attr.directory.format(**s[ExtensionInfo].os_release_flags)
         for s in ctx.attr.sysexts
+        if s[ExtensionInfo].os_release_flags
     ])
+    if not directories:
+        # Check that we have no format specifiers
+        directories = [ctx.attr.directory.format()]
     if len(directories) != 1:
         fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
     [directory] = directories
     parts = directory.split("/") if directory else []
     dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
+    if directory:
+        dirs += [
+            "{}/confext".format(directory),
+            "{}/sysext".format(directory),
+        ]
+    else:
+        dirs += ["./confext", "./sysext"]
 
     for sysext in ctx.attr.sysexts:
-        info = sysext[SysextInfo]
+        info = sysext[ExtensionInfo]
         if info.version:
-            filename = "{name}.raw.v/{name}_{version}.raw".format(name = info.name, version = info.version)
+            filename = "{type}/{name}.raw.v/{name}_{version}.raw".format(
+                type = info.ext_type,
+                name = info.name,
+                version = info.version,
+            )
         else:
-            filename = "{name}.raw".format(name = info.name)
+            filename = "{type}/{name}.raw".format(type = info.ext_type, name = info.name)
         if directory:
             filename = "{}/{}".format(directory, filename)
         for file in sysext[DefaultInfo].files.to_list():
@@ -126,7 +141,7 @@ _sysext_mtree = rule(
         "sysexts": attr.label_list(
             mandatory = True,
             allow_files = [".raw"],
-            providers = [SysextInfo],
+            providers = [ExtensionInfo],
             doc = "Sysexts to bundle, must all be built from the same base",
         ),
         "prefix": attr.string(
@@ -141,9 +156,13 @@ _sysext_mtree = rule(
 def _named_tar_impl(ctx):
     if ctx.attr.filename:
         filenames = set([
-            ctx.attr.filename.format(**s[SysextInfo].os_release_flags)
+            ctx.attr.filename.format(**s[ExtensionInfo].os_release_flags)
             for s in ctx.attr.sysexts
+            if s[ExtensionInfo].os_release_flags
         ])
+        if not filenames:
+            # Check that we have no format specifiers
+            filenames = [ctx.attr.filename.format()]
         if len(filenames) != 1:
             fail("Expected one formatted filename for all sysexts, got {}".format(len(filenames)))
         [filename] = filenames
@@ -157,7 +176,7 @@ _named_tar = rule(
     implementation = _named_tar_impl,
     attrs = {
         "src": attr.label(allow_single_file = [".tar"], mandatory = True),
-        "sysexts": attr.label_list(providers = [SysextInfo], mandatory = True),
+        "sysexts": attr.label_list(providers = [ExtensionInfo], mandatory = True),
         "filename": attr.string(),
     },
 )
@@ -176,9 +195,9 @@ def _sysext_tar_impl(name, visibility, filename, **kwargs):
         visibility = visibility,
     )
 
-sysext_tar = macro(
+extension_tar = macro(
     implementation = _sysext_tar_impl,
-    doc = "Bundle a group of sysexts into an archive, for serving as an update.",
+    doc = "Bundle a group of extensions into an archive, for serving as an update.",
     inherit_attrs = _sysext_mtree,
     attrs = {"filename": attr.string()},
 )
