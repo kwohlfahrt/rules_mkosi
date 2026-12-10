@@ -2,6 +2,7 @@
 
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:providers.bzl", "ImageInfo", "SysextInfo")
 load(":misc.bzl", "wrapper")
 
@@ -78,4 +79,106 @@ sysupdate_server = macro(
             doc = "Sysext files to host.",
         ),
     },
+)
+
+_DIR = "{} uid=0 gid=0 mode=0755 time=0 type=dir"
+_FILE = "{} uid=0 gid=0 mode=0644 time=0 type=file content={}"
+
+def _sysext_mtree_impl(ctx):
+    lines = ["#mtree"]
+
+    files = {}
+    directories = set([
+        ctx.attr.directory.format(**s[SysextInfo].os_release_flags)
+        for s in ctx.attr.sysexts
+    ])
+    if len(directories) != 1:
+        fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
+    [directory] = directories
+    parts = directory.split("/") if directory else []
+    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
+
+    for sysext in ctx.attr.sysexts:
+        info = sysext[SysextInfo]
+        if info.version:
+            filename = "{name}.raw.v/{name}_{version}.raw".format(name = info.name, version = info.version)
+        else:
+            filename = "{name}.raw".format(name = info.name)
+        if directory:
+            filename = "{}/{}".format(directory, filename)
+        for file in sysext[DefaultInfo].files.to_list():
+            files[file.path] = filename
+
+    if ctx.attr.prefix:
+        files = {src: "{}/{}".format(ctx.attr.prefix, dest) for src, dest in files.items()}
+        dirs = ["{}/{}".format(ctx.attr.prefix, d) for d in dirs]
+
+    lines.extend([_DIR.format(d) for d in dirs])  # Define dirs for reproducibility
+    lines.extend([_FILE.format(dest, src) for src, dest in files.items()])
+
+    out = ctx.actions.declare_file(ctx.label.name + ".mtree")
+    ctx.actions.write(out, "\n".join(lines) + "\n")
+    return [DefaultInfo(files = depset([out]))]
+
+_sysext_mtree = rule(
+    implementation = _sysext_mtree_impl,
+    attrs = {
+        "sysexts": attr.label_list(
+            mandatory = True,
+            allow_files = [".raw"],
+            providers = [SysextInfo],
+            doc = "Sysexts to bundle, must all be built from the same base",
+        ),
+        "prefix": attr.string(
+            doc = "Prefix to add to all paths, but not create in the archive",
+        ),
+        "directory": attr.string(
+            doc = "Directory in which to save the sysexts. Formatted with the sysexts' `os-release` flags.",
+        ),
+    },
+)
+
+def _named_tar_impl(ctx):
+    if ctx.attr.filename:
+        filenames = set([
+            ctx.attr.filename.format(**s[SysextInfo].os_release_flags)
+            for s in ctx.attr.sysexts
+        ])
+        if len(filenames) != 1:
+            fail("Expected one formatted filename for all sysexts, got {}".format(len(filenames)))
+        [filename] = filenames
+    else:
+        filename = ctx.label.name + ".tar"
+    out = ctx.actions.declare_file(filename)
+    ctx.actions.symlink(output = out, target_file = ctx.file.src)
+    return [DefaultInfo(files = depset([out]))]
+
+_named_tar = rule(
+    implementation = _named_tar_impl,
+    attrs = {
+        "src": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "sysexts": attr.label_list(providers = [SysextInfo], mandatory = True),
+        "filename": attr.string(),
+    },
+)
+
+def _sysext_tar_impl(name, visibility, filename, **kwargs):
+    sysexts = kwargs["sysexts"]
+    _sysext_mtree(name = name + "_mtree", **kwargs)
+    tar(name = name + "_tar", srcs = sysexts, mtree = ":" + name + "_mtree")
+
+    # To name the sysext correctly for serving with sysupdate
+    _named_tar(
+        name = name,
+        filename = filename,
+        src = name + "_tar",
+        sysexts = sysexts,
+        visibility = visibility,
+    )
+
+sysext_tar = macro(
+    implementation = _sysext_tar_impl,
+    doc = "Bundle a group of sysexts into an archive, for serving as an update.",
+    inherit_attrs = _sysext_mtree,
+    attrs = {"filename": attr.string()},
 )
