@@ -5,34 +5,6 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RpmsInfo")
 
-def dnf_install(ctx, script, out, *, rpms, keys):
-    """Install packages from DNF into an installroot.
-
-    Install without running scripts or filetriggers. This gives us a clean
-    partial root for building sysexts.
-    """
-
-    # If we need the base root (e.g. to run scripts), we could do one of:
-    # - query the RPMDB for installed files in the base & overlay packages
-    # - output a file content manfiest (path/checksum) from the base, and compare
-    # - use overlayfs when installing (like mkosi)
-    # FWIW, mkosi just discards everything from the overlay that is also present
-    # in the base.
-    tc = ctx.toolchains["//toolchain:mkosi"]
-
-    args = ctx.actions.args()
-    args.add("--out", out)
-    args.add_all(keys, before_each = "--key")
-    args.add_all(rpms)
-    ctx.actions.run(
-        mnemonic = "MkosiDnfInstall",
-        executable = tc.sandbox,
-        arguments = [script.path, args],
-        outputs = [out],
-        inputs = depset([script], transitive = [keys, rpms]),
-        tools = tc.files,
-    )
-
 def _dnf_lockfile_impl(ctx):
     out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
 
@@ -212,4 +184,51 @@ locked_rpms = macro(
             doc = "The repository generated from this target's checked-in lockfile, to detect drift.",
         ),
     },
+)
+
+def _dnf_install_impl(ctx):
+    """Install packages from DNF into an installroot.
+
+    Install without running scripts or filetriggers. This gives us a clean
+    partial root when building sysexts.
+    """
+
+    # If we need the base root (e.g. to run scripts), we could do one of:
+    # - query the RPMDB for installed files in the base & overlay packages
+    # - output a file content manfiest (path/checksum) from the base, and compare
+    # - use overlayfs when installing (like mkosi)
+    # FWIW, mkosi just discards everything from the overlay that is also present
+    # in the base.
+    tc = ctx.toolchains["//toolchain:mkosi"]
+    rpms = ctx.attr.rpms[DefaultInfo].files
+    keys = ctx.attr.rpms[RpmsInfo].keys
+
+    # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
+    out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+
+    args = ctx.actions.args()
+    args.add("--out", out)
+    args.add_all(keys, before_each = "--key")
+    args.add_all(rpms)
+    ctx.actions.run(
+        mnemonic = "MkosiDnfInstall",
+        executable = tc.sandbox,
+        arguments = [ctx.file._install_script.path, args],
+        outputs = [out],
+        inputs = depset([ctx.file._install_script], transitive = [keys, rpms]),
+        tools = tc.files,
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+dnf_install = rule(
+    implementation = _dnf_install_impl,
+    doc = "Install a collection of RPMs into an empty installroot.",
+    attrs = {
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo], mandatory = True),
+        "_install_script": attr.label(
+            default = ":dnf_install.sh",
+            allow_single_file = [".sh"],
+        ),
+    },
+    toolchains = ["//toolchain:mkosi"],
 )

@@ -1,22 +1,13 @@
 """Rules for building sysext images."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("//:providers.bzl", "RootInfo", "RpmsInfo", "SysextInfo")
+load("//:providers.bzl", "RootInfo", "SysextInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _sysext_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
-
-    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(
-        ctx,
-        ctx.file._install_script,
-        root,
-        rpms = ctx.attr.rpms[DefaultInfo].files,
-        keys = ctx.attr.rpms[RpmsInfo].keys,
-    )
 
     baseinfo = ctx.attr.baseroot[RootInfo] if ctx.attr.baseroot else None
     sysext_release_flags = ctx.attr.sysext_release | {
@@ -55,8 +46,13 @@ def _sysext_root_impl(ctx):
     release = ctx.actions.declare_file("{name}_sysext-release".format(name = ctx.label.name))
 
     args = ctx.actions.args()
-    args.add(root)
-    inputs = [ctx.file._sysext_script, ctx.file._filter_script, root] + ctx.files.extras + ctx.files.repart_d
+    inputs = [
+        ctx.file._sysext_script,
+        ctx.file._filter_script,
+    ] + ctx.files.extras + ctx.files.repart_d
+    if ctx.file.root:
+        args.add(ctx.file.root)
+        inputs.append(ctx.file.root)
 
     args.add("--out", out)
     if baseinfo:
@@ -137,11 +133,7 @@ sysext_root = rule(
     implementation = _sysext_root_impl,
     attrs = _sysext_root_attrs | {
         "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
-        "_install_script": attr.label(
-            default = ":dnf_install.sh",
-            allow_single_file = [".sh"],
-        ),
+        "root": attr.label(allow_single_file = [".tar"]),
         "_sysext_script": attr.label(
             default = ":finish_sysext.sh",
             allow_single_file = [".sh"],
@@ -173,10 +165,12 @@ def _sysext_impl(
         filename,
         **kwargs):
     locked_rpms(name = name + ".lock", baseroot = baseroot, **kwargs)
+    dnf_install(name = name + "_root", rpms = kwargs["rpms"])
 
     # TODO: Test compatibility between base + overlay RPMs
     sysext_root(
         name = name,
+        root = ":" + name + "_root",
         visibility = visibility,
         arch = SYSTEMD_ARCH,
         extras = extras,
@@ -192,7 +186,6 @@ def _sysext_impl(
         sysext_name_flag = sysext_name_flag,
         sysext_version = sysext_version,
         sysext_version_flag = sysext_version_flag,
-        rpms = kwargs["rpms"],
         filename = filename,
     )
 

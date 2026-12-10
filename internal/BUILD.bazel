@@ -2,6 +2,7 @@ exports_files([
     "dnf_install.sh",
     "dnf_resolve.sh",
     "finish_root.sh",
+    "finish_initrd.sh",
     "finish_sysext.sh",
     "filter_modules.sh",
     "extract_modules.sh",

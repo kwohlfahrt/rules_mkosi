@@ -1,7 +1,6 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("//:defs.bzl", "image")
-load("//internal:root.bzl", "dnf_root")
-load(":image_test.bzl", "fake_rpms", "image_names_test")
+load(":image_test.bzl", "fake_root", "image_names_test")
 
 string_setting(
     name = "image_version",
@@ -37,17 +36,9 @@ image(
     tags = ["manual"],
 )
 
-dnf_root(
+fake_root(
     name = "root",
     os_release = {"IMAGE_ID": "mkosi"},
-    os_release_flags = {
-        "IMAGE_VERSION": ":image_version",
-    },
-    rpms = ":rpms",
-    tags = ["manual"],
-)
-
-fake_rpms(
-    name = "rpms",
+    os_release_flags = {"IMAGE_VERSION": ":image_version"},
     tags = ["manual"],
 )

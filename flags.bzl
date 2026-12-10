@@ -1,7 +1,6 @@
 """Bazelrc flags that consumers of rules_mkosi need."""
 
 MKOSI_MNEMONICS = [
-    "MkosiBuildInitrd",
     "MkosiBundleSysexts",
     "MkosiDnfDirInstall",
     "MkosiDnfInstall",
@@ -9,6 +8,7 @@ MKOSI_MNEMONICS = [
     "MkosiDnfLockfile",
     "MkosiExtractKernel",
     "MkosiFinishRoot",
+    "MkosiFinishInitrd",
     "MkosiFinishSysext",
     "MkosiRepart",
     "MkosiUkify",
