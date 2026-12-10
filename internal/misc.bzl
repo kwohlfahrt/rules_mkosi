@@ -7,20 +7,27 @@ SYSTEMD_ARCHITECTURES = {
     "@platforms//cpu:aarch64": "arm64",
 }
 
+RPM_ARCHITECTURES = {
+    "@platforms//cpu:x86_64": "x86_64",
+    "@platforms//cpu:aarch64": "aarch64",
+}
+
 ArchInfo = provider(
     doc = "System architecture info",
     fields = {
         "systemd": "The systemd architecture name",
+        "rpm": "The RPM architecture name",
     },
 )
 
 def _arch_impl(ctx):
-    return [ArchInfo(systemd = ctx.attr.systemd)]
+    return [ArchInfo(systemd = ctx.attr.systemd, rpm = ctx.attr.rpm)]
 
 arch = rule(
     implementation = _arch_impl,
     attrs = {
         "systemd": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
+        "rpm": attr.string(values = RPM_ARCHITECTURES.values(), mandatory = True),
     },
 )
 

@@ -67,12 +67,12 @@
           "srpm": "cryptsetup-2.8.9-1.fc45.src"
         },
         {
-          "checksum": "sha256:273b739208ca38148d390549a75dbc4e8aae1e5833d6ab037fcda2b8f0f205ac",
-          "evr": "8.21.0-10.fc45",
+          "checksum": "sha256:4d33bb75b77dcd3283cb1ea1cca12ae9d1acabb7c8d44b1798f4669689cf6ebb",
+          "evr": "8.21.0-12.fc45",
           "name": "curl",
           "repo_id": "updates",
-          "size": 245435,
-          "srpm": "curl-8.21.0-10.fc45.src"
+          "size": 245712,
+          "srpm": "curl-8.21.0-12.fc45.src"
         },
         {
           "checksum": "sha256:c3a90a56ace55e52c70a32f848f049ed08467ac169cb5432770675da62130f6d",
@@ -251,12 +251,12 @@
           "srpm": "gmp-6.3.0-6.fc45.src"
         },
         {
-          "checksum": "sha256:f684d4cfd39cbad77bd547e8af21e3e281f2c3c829c0960d28ad37eb44a3fce7",
-          "evr": "3.8.13-3.fc45",
+          "checksum": "sha256:1fdd38b8649f9ab4a8c480c6f07d7edfd178a482f1357d923662e38583f6faea",
+          "evr": "3.8.14-1.fc45",
           "name": "gnutls",
-          "repo_id": "fedora",
-          "size": 1362925,
-          "srpm": "gnutls-3.8.13-3.fc45.src"
+          "repo_id": "updates",
+          "size": 1379038,
+          "srpm": "gnutls-3.8.14-1.fc45.src"
         },
         {
           "checksum": "sha256:e10d0f8c2e4b9f40e5dc3692cab694de16a5a67e0cb10cca8a81b9f3f7da62ff",
@@ -387,12 +387,12 @@
           "srpm": "e2fsprogs-1.47.4-2.fc45.src"
         },
         {
-          "checksum": "sha256:d698a61251bbc6ed5185ba7d9a26a8a16916e8f88279da98802d240a5c728ab0",
-          "evr": "8.21.0-10.fc45",
+          "checksum": "sha256:2570b180fdd3af43dccf3a95ce1697e4e6c883396e60b0fd3fb82c908273dcd0",
+          "evr": "8.21.0-12.fc45",
           "name": "libcurl",
           "repo_id": "updates",
-          "size": 460406,
-          "srpm": "curl-8.21.0-10.fc45.src"
+          "size": 460817,
+          "srpm": "curl-8.21.0-12.fc45.src"
         },
         {
           "checksum": "sha256:cc82367da434c1448acd7c649dc764041314b0c9ec39a167844c57e68a09a92c",
@@ -1279,6 +1279,9 @@
   },
   "document": "rpm-package-manifest",
   "inputs": {
+    "arch": [
+      "aarch64"
+    ],
     "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
     "pkgs": [
       "dnf",

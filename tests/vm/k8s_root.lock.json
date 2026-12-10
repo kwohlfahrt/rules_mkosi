@@ -19,13 +19,13 @@
           "srpm": "jansson-2.14-5.fc45.src"
         },
         {
-          "checksum": "sha256:3c2bf319f9ea62b25d96d53a43abcd3ae633d0d67d70d93fbbcc0e191d68253d",
-          "evr": "1.37.3-150500.1.1",
-          "location": "aarch64/kubectl-1.37.3-150500.1.1.aarch64.rpm",
+          "checksum": "sha256:6ebcf36010e21fa1346416d3fe302cac9fdb5330dcb4e250be9ab99ab1001bfc",
+          "evr": "1.37.4-150500.1.1",
+          "location": "aarch64/kubectl-1.37.4-150500.1.1.aarch64.rpm",
           "name": "kubectl",
           "repo_id": "kubernetes",
-          "size": 10355740,
-          "srpm": "kubectl-1.37.3-150500.1.1.src"
+          "size": 10361300,
+          "srpm": "kubectl-1.37.4-150500.1.1.src"
         },
         {
           "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
@@ -119,6 +119,9 @@
   },
   "document": "rpm-package-manifest",
   "inputs": {
+    "arch": [
+      "aarch64"
+    ],
     "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
     "pkgs": [
       "nftables",

@@ -6,11 +6,13 @@ join_by() { local IFS="$1"; shift; echo "$*"; }
 
 PKGS=()
 REPOS=()
+ARCHITECTURES=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
         --config) CONFIG="$2"; shift;;
         --repos) REPOS+=("$2"); shift;;
+        --arch) ARCHITECTURES+=("$2"); shift;;
         --baseroot) BASEROOT="$2"; shift;;
         --metadata) METADATA="$2"; shift;;
         --koji-urls) KOJI_URLS="$2"; shift;;
@@ -29,9 +31,11 @@ if [[ -v BASEROOT ]]; then
 fi
 
 REPOSDIR="$(join_by , "${REPOS[@]}")"
+ARCHS="$(join_by , "${ARCHITECTURES[@]}")"
 
-dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
-    --config="$CONFIG" --setopt=reposdir="$REPOSDIR" "${PKGS[@]}"
+dnf manifest new --arch="$ARCHS" --installroot="$root" --use-system \
+    --manifest="$manifest" --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
+    "${PKGS[@]}"
 
 dnf repo info --json --installroot="$root" --config="$CONFIG" \
     --setopt=reposdir="$REPOSDIR" > "$repoinfo"
@@ -102,8 +106,9 @@ meta=$(mktemp)
 confhash=$(sha256sum -b "$CONFIG" | cut -d' ' -f1)
 repohashes=$(mktemp)
 find "${REPOS[@]}" -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
-confhash=$confhash repohashes=$repohashes yq '. + {
+confhash=$confhash repohashes=$repohashes arch="$ARCHS" yq '. + {
     "conf": strenv(confhash),
+    "arch": strenv(arch) | split(","),
     "repos": (load_str(strenv(repohashes)) | split("\n") | filter(. != ""))
 }' < "$METADATA" > "$meta"
 meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta)) | sort_keys(..)' < "$manifest" > "$OUT"
