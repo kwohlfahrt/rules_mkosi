@@ -1,22 +1,12 @@
 """Rules for finalizing and building an image."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("//:providers.bzl", "RootInfo", "RpmsInfo")
+load("//:providers.bzl", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
 
-def _dnf_root_impl(ctx):
+def _image_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     tar_tc = ctx.exec_groups["tar"].toolchains["@tar.bzl//tar/toolchain:type"]
-
-    # Produce a tar file, because Bazel doesn't tolerate dangling symlinks in a directory
-    root = ctx.actions.declare_file("{name}_root.tar".format(name = ctx.label.name))
-    dnf_install(
-        ctx,
-        ctx.file._install_script,
-        root,
-        rpms = ctx.attr.rpms[DefaultInfo].files,
-        keys = ctx.attr.rpms[RpmsInfo].keys,
-    )
 
     modules = ctx.actions.declare_file("{name}_modules.tar".format(name = ctx.label.name))
     ctx.actions.run(
@@ -28,10 +18,10 @@ def _dnf_root_impl(ctx):
             "--exclude=./usr/lib/modules/*/dtb",
             "--include=./usr/lib/modules/*",
             "--include=./usr/lib/firmware/*",
-            "@" + root.path,
+            "@" + ctx.file.root.path,
         ],
         outputs = [modules],
-        inputs = [root],
+        inputs = [ctx.file.root],
         tools = tar_tc.default.files,
         exec_group = "tar",
     )
@@ -42,7 +32,7 @@ def _dnf_root_impl(ctx):
         executable = tar_tc.tarinfo.binary,
         arguments = [
             "-xf",
-            root.path,
+            ctx.file.root.path,
             "-C",
             efi.dirname,
             "-s",
@@ -50,7 +40,7 @@ def _dnf_root_impl(ctx):
             "--include=./usr/lib/systemd/boot/efi/linux*.efi.stub",
         ],
         outputs = [efi],
-        inputs = [root],
+        inputs = [ctx.file.root],
         tools = tar_tc.default.files,
         exec_group = "tar",
     )
@@ -59,7 +49,7 @@ def _dnf_root_impl(ctx):
     release = ctx.actions.declare_file("{name}_os-release".format(name = ctx.label.name))
 
     args = ctx.actions.args()
-    args.add(root)
+    args.add(ctx.file.root)
     args.add("--out", out)
     args.add("--release", release)
     os_release_flags = ctx.attr.os_release | {
@@ -77,7 +67,7 @@ def _dnf_root_impl(ctx):
         executable = tc.sandbox,
         arguments = [ctx.file._finish_script.path, args],
         outputs = [out, release],
-        inputs = [root, ctx.file._finish_script, ctx.file._filter_script] + ctx.files.extras,
+        inputs = [ctx.file.root, ctx.file._finish_script, ctx.file._filter_script] + ctx.files.extras,
         tools = tc.files,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
@@ -99,7 +89,7 @@ MODULE_FILTERS = {
     "firmwares": attr.string_list(default = ["*"], doc = "Firmware files to keep (supports globs)."),
 }
 
-dnf_root_attrs = {
+_image_root_attrs = {
     "extras": attr.label_list(
         allow_files = [".tar"],
         doc = "Extra archives to unpack on top of the installed packages.",
@@ -111,22 +101,12 @@ dnf_root_attrs = {
     ),
 } | MODULE_FILTERS
 
-dnf_root = rule(
-    implementation = _dnf_root_impl,
-    attrs = dnf_root_attrs | {
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo], mandatory = True),
-        "_install_script": attr.label(
-            default = ":dnf_install.sh",
-            allow_single_file = [".sh"],
-        ),
-        "_finish_script": attr.label(
-            default = ":finish_root.sh",
-            allow_single_file = [".sh"],
-        ),
-        "_filter_script": attr.label(
-            default = ":filter_modules.sh",
-            allow_single_file = [".sh"],
-        ),
+_image_root = rule(
+    implementation = _image_root_impl,
+    attrs = _image_root_attrs | {
+        "root": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "_finish_script": attr.label(default = ":finish_root.sh", allow_single_file = [".sh"]),
+        "_filter_script": attr.label(default = ":filter_modules.sh", allow_single_file = [".sh"]),
     },
     toolchains = ["//toolchain:mkosi", "@tar.bzl//tar/toolchain:type"],
     exec_groups = {
@@ -136,20 +116,21 @@ dnf_root = rule(
 
 def _root_impl(name, visibility, extras, modules, firmwares, os_release, os_release_flags, **kwargs):
     locked_rpms(name = name + ".lock", **kwargs)
-    dnf_root(
+    dnf_install(name = name + "_root", rpms = kwargs["rpms"])
+    _image_root(
         name = name,
-        visibility = visibility,
+        root = ":" + name + "_root",
         extras = extras,
         modules = modules,
         firmwares = firmwares,
         os_release = os_release,
         os_release_flags = os_release_flags,
-        rpms = kwargs["rpms"],
+        visibility = visibility,
     )
 
 root = macro(
     implementation = _root_impl,
     doc = "Build a root filesystem with a set of installed packages.",
     inherit_attrs = locked_rpms,
-    attrs = {"baseroot": None} | dnf_root_attrs,
+    attrs = {"baseroot": None} | _image_root_attrs,
 )

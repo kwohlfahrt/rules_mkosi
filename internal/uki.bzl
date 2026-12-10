@@ -2,7 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
-load(":misc.bzl", "SYSTEMD_ARCH", "SYSTEMD_ARCHITECTURES")
+load(":misc.bzl", "ArchInfo")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _kernel_impl(ctx):
@@ -38,7 +38,7 @@ def _kernel_impl(ctx):
             version = version,
             modules = modules,
             stub = root.efi,
-            arch = ctx.attr.arch,
+            arch = ctx.attr._arch[ArchInfo].systemd,
         ),
     ]
 
@@ -48,7 +48,7 @@ _kernel = rule(
         "root": attr.label(providers = [RootInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
-        "arch": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
+        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_extract_script": attr.label(
             default = ":extract_modules.sh",
             allow_single_file = [".sh"],
@@ -124,7 +124,6 @@ def _uki_impl(name, visibility, modules, firmwares, root, **kwargs):
         root = root,
         modules = modules,
         firmwares = firmwares,
-        arch = SYSTEMD_ARCH,
         tags = tags,
     )
     cpio_archive(

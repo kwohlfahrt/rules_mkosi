@@ -1,7 +1,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "image", "initrd", "root", "sysext", "sysext_tar", "sysupdate_server", "vm", "vm_test")
+load("//:defs.bzl", "extension", "extension_root", "extension_tar", "image", "initrd", "root", "sysupdate_server", "vm", "vm_test")
 load(":version.bzl", "at_version")
 
 SEED = "7DAD8101-1113-492A-B747-6555051C7BD7"
@@ -182,10 +182,13 @@ at_version(
     target = ":k8s-update-tar",
 )
 
-sysext_tar(
+extension_tar(
     name = "k8s-update-tar",
-    filename = "{IMAGE_ID}_{IMAGE_VERSION}_sysexts.tar",
-    sysexts = [":k8s"],
+    filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions.tar",
+    sysexts = [
+        ":k8s",
+        ":conf",
+    ],
 )
 
 string_setting(
@@ -205,11 +208,42 @@ at_version(
     target = ":k8s",
 )
 
-sysext(
+tar(
+    name = "conf-tar",
+    srcs = [],
+)
+
+extension(
+    name = "conf",
+    ext_name = "conf",
+    ext_release = {
+        "ID": "_any",
+        "CONFEXT_IMAGE_ID": "conf",
+    },
+    ext_type = "confext",
+    noarch = True,
+    root = ":conf-tar",
+    seed = SEED,
+)
+
+extension(
     name = "k8s",
+    ext_name = "k8s",
+    ext_release = {
+        "SYSEXT_IMAGE_ID": "k8s",
+        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
+    },
+    ext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
+    ext_version_flag = ":sysext_version",
+    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
+    root = ":k8s_root",
+    seed = SEED,
+)
+
+extension_root(
+    name = "k8s_root",
     baseroot = ":root",
     extras = [":k8s-extra-tar"],
-    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     modules = ["kernel/net/netfilter/nf_tables"],
     pkgs = [
         "nftables",
@@ -220,12 +254,4 @@ sysext(
         ":k8s.repo",
     ],
     rpms = "@dnf_rpms_k8s//:rpms",
-    seed = SEED,
-    sysext_name = "k8s",
-    sysext_release = {
-        "SYSEXT_IMAGE_ID": "k8s",
-        "EXTENSION_RESTART_UNITS": "sysext-ready.target",
-    },
-    sysext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
-    sysext_version_flag = ":sysext_version",
 )

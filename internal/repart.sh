@@ -26,10 +26,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ${#ARGS[@]} -gt 1 ]]; then echo "Unknown arguments:" "${ARGS[@]}" >&2; exit 1; fi
-ROOT="${ARGS[0]}"
+if [[ -v ARGS[0] ]]; then EXTRAS=("${ARGS[0]}" "${EXTRAS[@]}"); fi
 
 root=$(mktemp -d)
-for tar in "$ROOT" "${EXTRAS[@]}"; do
+for tar in "${EXTRAS[@]}"; do
     tar -C "$root" -xf "$tar"
 done
 

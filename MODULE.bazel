@@ -40,7 +40,7 @@ dnf.lock(
 )
 dnf.lock(
     name = "dnf_rpms_k8s",
-    lockfile = "//tests/vm:k8s.lock.json",
+    lockfile = "//tests/vm:k8s_root.lock.json",
 )
 dnf.lock(
     name = "dnf_rpms_minimal",

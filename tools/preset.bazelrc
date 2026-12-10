@@ -212,10 +212,6 @@ build:macos --experimental_enable_docker_sandbox
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=experimental_enable_docker_sandbox
 
 # Run this rules_mkosi action in the Fedora container on macOS.
-build:macos --strategy="MkosiBuildInitrd=docker"
-# Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
-
-# Run this rules_mkosi action in the Fedora container on macOS.
 build:macos --strategy="MkosiBundleSysexts=docker"
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
 
@@ -244,11 +240,19 @@ build:macos --strategy="MkosiFinishRoot=docker"
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container on macOS.
+build:macos --strategy="MkosiFinishInitrd=docker"
+# Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
+
+# Run this rules_mkosi action in the Fedora container on macOS.
 build:macos --strategy="MkosiFinishSysext=docker"
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container on macOS.
 build:macos --strategy="MkosiRepart=docker"
+# Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
+
+# Run this rules_mkosi action in the Fedora container on macOS.
+build:macos --strategy="MkosiRepartSysext=docker"
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container on macOS.

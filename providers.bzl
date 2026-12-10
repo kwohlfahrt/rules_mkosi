@@ -14,7 +14,7 @@ KernelInfo = provider(
 RootInfo = provider(
     doc = "Information about a filesystem root",
     fields = {
-        "os_release_flags": "Bazel-level attributes injected into `os_release`, for templating outputs",
+        "os_release_flags": "Bazel-level attributes injected into `os-release`, for templating outputs",
         "os_release": "The `/etc/os-release` file, for sysext compatibility",
         "modules": "The original kernel and modules, before filtering",
         "efi": "The EFI stub",
@@ -29,14 +29,23 @@ ImageInfo = provider(
     },
 )
 
-SysextInfo = provider(
-    doc = "Sysext info",
+ExtensionRootInfo = provider(
+    doc = "Information about an extension filesystem root",
     fields = {
-        "name": "The name of the sysext (as in `extension-release.<name>`)",
-        "version": "The version of the sysext",
         "os_release_flags": "The parent OS release flags",
-        "sysext_release_flags": "The sysext version flags",
-        "sysext_release": "The extension-release file",
+        "os_release": "The parent `os-release` file",
+    },
+)
+
+ExtensionInfo = provider(
+    doc = "Assembled extension info",
+    fields = {
+        "name": "The name of the extension (as in `extension-release.<name>`)",
+        "version": "The version of the extension",
+        "os_release_flags": "The parent OS release flags",
+        "ext_type": "The type of extension (`sysext` or `confext`)",
+        "ext_release_flags": "The extension version flags",
+        "ext_release": "The `extension-release` file",
     },
 )
 

@@ -1,86 +1,52 @@
 """Rules for building initrds"""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
-load(":dnf.bzl", "locked_rpms")
-load(":root.bzl", "dnf_root", "dnf_root_attrs")
-
-def build_initrd(ctx, out, *, root, init = False):
-    """Make an initrd-compatible CPIO archive.
-
-    Args:
-        ctx: build context
-        out: output file location
-        root: initrd root filesystem
-        init: whether to symlink /init and /etc/initrd-release
-    """
-
-    tc = ctx.toolchains["//toolchain:mkosi"]
-    cmds = ["""
-        set -eu
-
-        root=$(mktemp -d)
-        tar -xf {root} -C "$root" .
-    """.format(root = shell.quote(root.path))]
-
-    if init:
-        cmds.append("""
-            [[ -e "$root"/usr/lib/systemd/system ]] || { echo "missing /usr/lib/systemd" >&2; exit 1; }
-            ln -sf usr/lib/systemd/systemd "$root"/init
-            ln -sf os-release "$root"/etc/initrd-release
-        """)
-
-    cmds.append("""
-        (cd "$root" && find .) \
-            | cpio --create --format=newc --quiet \
-                --reproducible --renumber-inodes --owner=0:0 \
-                --directory "$root" \
-            | zstd > {out}
-    """.format(out = shell.quote(out.path)))
-    ctx.actions.run(
-        mnemonic = "MkosiBuildInitrd",
-        executable = tc.sandbox,
-        arguments = ["bash", "-c", "\n".join(cmds)],
-        outputs = [out],
-        inputs = [root],
-        tools = tc.files,
-    )
+load(":dnf.bzl", "dnf_install", "locked_rpms")
 
 def _cpio_archive_impl(ctx):
-    if not ctx.file.root.is_directory and not ctx.file.root.path.endswith(".tar"):
-        fail("Expected directory or .tar input, got {path}".format(path = ctx.file.root.path))
-
+    tc = ctx.toolchains["//toolchain:mkosi"]
     out = ctx.actions.declare_file("{name}.img".format(name = ctx.label.name))
-    build_initrd(
-        ctx,
-        out,
-        root = ctx.file.root,
-        init = ctx.attr.init,
+
+    args = ctx.actions.args()
+    args.add(ctx.file.root)
+    args.add_all(ctx.files.extras, before_each = "--extra")
+    args.add("--out", out)
+    if ctx.attr.init:
+        args.add("--init")
+    ctx.actions.run(
+        mnemonic = "MkosiFinishInitrd",
+        executable = tc.sandbox,
+        arguments = [ctx.file._finish_script.path, args],
+        outputs = [out],
+        inputs = [ctx.file.root, ctx.file._finish_script] + ctx.files.extras,
+        tools = tc.files,
     )
     return [DefaultInfo(files = depset([out]))]
 
+_cpio_archive_attrs = {
+    "init": attr.bool(default = True, doc = "Populate `/init` and `/etc/initrd-release`"),
+    "extras": attr.label_list(
+        allow_files = [".tar"],
+        doc = "Extra archives to unpack on top of the installed packages.",
+    ),
+}
+
 cpio_archive = rule(
     implementation = _cpio_archive_impl,
-    attrs = {
-        "root": attr.label(allow_single_file = True),
-        "init": attr.bool(default = True),
+    attrs = _cpio_archive_attrs | {
+        "root": attr.label(allow_single_file = [".tar"], mandatory = True),
+        "_finish_script": attr.label(default = ":finish_initrd.sh", allow_single_file = [".sh"]),
     },
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _initrd_impl(name, visibility, extras, modules, firmwares, os_release, os_release_flags, **kwargs):
+def _initrd_impl(name, visibility, init, extras, **kwargs):
     locked_rpms(name = name + ".lock", **kwargs)
-    dnf_root(
-        name = name + "_root",
-        extras = extras,
-        modules = modules,
-        firmwares = firmwares,
-        os_release = os_release,
-        os_release_flags = os_release_flags,
-        rpms = kwargs["rpms"],
-    )
+    dnf_install(name = name + "_root", rpms = kwargs["rpms"])
     cpio_archive(
         name = name,
         root = ":" + name + "_root",
+        init = init,
+        extras = extras,
         visibility = visibility,
     )
 
@@ -88,5 +54,5 @@ initrd = macro(
     implementation = _initrd_impl,
     doc = "Build an initrd.",
     inherit_attrs = locked_rpms,
-    attrs = {"baseroot": None} | dnf_root_attrs,
+    attrs = {"baseroot": None} | _cpio_archive_attrs,
 )
