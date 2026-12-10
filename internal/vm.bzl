@@ -1,7 +1,7 @@
 """Rules for booting images in a VM, for testing"""
 
 load("//:providers.bzl", "ImageInfo")
-load(":misc.bzl", "write_wrapper")
+load(":misc.bzl", "ArchInfo", "write_wrapper")
 
 def _single_file(target):
     [file] = target[DefaultInfo].files.to_list()
@@ -15,6 +15,8 @@ def _vm_args(ctx):
         ctx.attr.disk_size,
         "--disk-bus",
         ctx.attr.disk_bus,
+        "--arch",
+        ctx.attr._arch[ArchInfo].rpm,
     ]
     if ctx.attr.root_password:
         args += ["--root-password", ctx.attr.root_password]
@@ -57,6 +59,7 @@ _VM_ATTRS = {
     "sysupdates": attr.string_keyed_label_dict(
         doc = "`sysupdate_server` targets to run, keyed by the `address:port` in QEMU's user network.",
     ),
+    "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 
@@ -96,4 +99,6 @@ vm_test = rule(
         ),
         "_vm_test_sh": attr.label(default = ":vm_test.sh", allow_single_file = [".sh"]),
     },
+    # Don't use the default exec group, we run foreign targets via QEMU TCG
+    exec_groups = {"test": exec_group()},
 )

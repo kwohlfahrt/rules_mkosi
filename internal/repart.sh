@@ -45,7 +45,7 @@ if [[ "${#UKIS[@]}" -gt 0 ]]; then
     cp -t "$root"/efi/EFI/Linux "${UKIS[@]}"
     # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
     SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \
-        --install-source=image --variables=no --random-seed=no
+        --install-source=image --all-architectures --variables=no --random-seed=no
 else
     defer=esp
 fi

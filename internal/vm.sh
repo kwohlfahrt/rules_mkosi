@@ -11,7 +11,7 @@ if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) ))
 fi
 
 ARGS=()
-ARCH=$(uname -m)
+HOST_ARCH=$(uname -m)
 DISK_BUS=virtio-blk
 declare -A CREDENTIALS
 CMDLINE_EXTRA=()
@@ -19,11 +19,12 @@ QEMU_ARGS=()
 declare -A SYSUPDATES
 
 # Normalise `uname -m` to qemu names
-case $ARCH in
-    arm64) ARCH=aarch64;;
-    amd64) ARCH=x86_64;;
+case $HOST_ARCH in
+    arm64) HOST_ARCH=aarch64;;
+    amd64) HOST_ARCH=x86_64;;
 esac
 
+ARCH="$HOST_ARCH"
 while [[ $# -gt 0 ]]; do
     case $1 in
         --arch) ARCH="$2"; shift;;
@@ -67,17 +68,31 @@ done
 QEMU=qemu-system-$ARCH
 FIRMWARE_DIR="$(dirname "$(command -v "$QEMU")")"/../share/qemu
 
-HOST_OS=$(uname -s)
-case $HOST_OS in
-    Darwin) ACCEL=hvf;;
-    Linux) ACCEL=kvm;;
-    *) echo "Unsupported host OS: $HOST_OS" >&2; exit 1;;
-esac
+if [[ "$HOST_ARCH" == "$ARCH" ]]; then
+    HOST_OS=$(uname -s)
+    case $HOST_OS in
+        Darwin) ACCEL=hvf;;
+        Linux) ACCEL=kvm;;
+        *) echo "Unsupported host OS: $HOST_OS" >&2; exit 1;;
+    esac
+    CPU=host
+else
+    ACCEL=tcg
+    CPU=max
+fi
 
 FIRMWARE="$FIRMWARE_DIR/edk2-$ARCH-code.fd"
 case $ARCH in
-    aarch64) MACHINE=virt; VARS="$FIRMWARE_DIR"/edk2-arm-vars.fd;;
-    x86_64) MACHINE=q35; VARS="$FIRMWARE_DIR"/edk2-i386-vars.fd;;
+    aarch64)
+        MACHINE=virt
+        TPM_DEVICE=tpm-tis-device
+        VARS="$FIRMWARE_DIR"/edk2-arm-vars.fd
+        ;;
+    x86_64)
+        MACHINE=q35
+        TPM_DEVICE=tpm-tis
+        VARS="$FIRMWARE_DIR"/edk2-i386-vars.fd
+        ;;
     *) echo "Unsupported architecture '$ARCH'" >&2; exit 1;;
 esac
 
@@ -86,7 +101,7 @@ qemu-img create -q -f qcow2 -F raw -b "$(realpath "$IMAGE")" "$DISK" "$DISK_SIZE
 
 ARGS=(
     -machine "$MACHINE,accel=$ACCEL"
-    -cpu host
+    -cpu "$CPU"
     -display none -serial mon:stdio
     -uuid $(uuidgen)
     -drive "if=pflash,format=raw,file=$FIRMWARE,readonly=on"
@@ -134,8 +149,9 @@ if [[ -v TPM ]]; then
         -chardev "socket,id=chrtpm,path=$TPM_SOCK"
         -tpmdev emulator,id=tpm0,chardev=chrtpm
         # PPI is a 4K MMIO region, which hvf rejects on 16K-page hosts.
-        -device tpm-tis-device,tpmdev=tpm0,ppi=off
+        -device "$TPM_DEVICE",tpmdev=tpm0,ppi=off
     )
+
 fi
 
 echo "Booting $IMAGE ($ARCH, $ACCEL, $DISK_BUS)" >&2
