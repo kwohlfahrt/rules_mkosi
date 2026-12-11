@@ -5,6 +5,10 @@ toolchain_type(name = "mkosi")
 
 locked_rpms(
     name = "tools.lock",
+    architectures = [
+        "x86_64",
+        "aarch64",
+    ],
     pkgs = [
         "dnf",
         "dnf5-command(manifest)",
@@ -25,7 +29,7 @@ locked_rpms(
 )
 
 rpm_toolchain(
-    name = "mkosi_linux_aarch64",
+    name = "mkosi_linux",
     rpms = "@dnf_tools//:rpms",
 )
 
@@ -35,6 +39,16 @@ toolchain(
         "@platforms//os:linux",
         "@platforms//cpu:aarch64",
     ],
-    toolchain = ":mkosi_linux_aarch64",
+    toolchain = ":mkosi_linux",
+    toolchain_type = ":mkosi",
+)
+
+toolchain(
+    name = "linux_x86_64",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    toolchain = ":mkosi_linux",
     toolchain_type = ":mkosi",
 )
