@@ -90,3 +90,11 @@ vm_test(
     image = ":image_x86_64",
     units = glob(["test-services/*.service"]),
 )
+
+# Debug target
+vm(
+    name = "vm",
+    image = ":image",
+    root_password = "root",
+    units = glob(["test-services/*.service"]),
+)
