@@ -17,7 +17,10 @@ dnf_tools.lock(
 use_repo(dnf_tools, "dnf_tools")
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
-python.toolchain(python_version = "3.14", is_default = True)
+python.toolchain(
+    is_default = True,
+    python_version = "3.14",
+)
 
 # dev dependencies for ./tests directory
 
@@ -50,4 +53,21 @@ dnf.lock(
     name = "dnf_rpms_minimal_initrd",
     lockfile = "//tests/minimal:initrd.lock.json",
 )
-use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd", "dnf_rpms_k8s", "dnf_rpms_minimal", "dnf_rpms_minimal_initrd")
+dnf.lock(
+    name = "dnf_rpms_cross",
+    lockfile = "//tests/cross:root.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_cross_initrd",
+    lockfile = "//tests/cross:initrd.lock.json",
+)
+use_repo(
+    dnf,
+    "dnf_rpms",
+    "dnf_rpms_initrd",
+    "dnf_rpms_k8s",
+    "dnf_rpms_minimal",
+    "dnf_rpms_minimal_initrd",
+    "dnf_rpms_cross",
+    "dnf_rpms_cross_initrd",
+)

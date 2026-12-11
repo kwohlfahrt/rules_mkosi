@@ -1,0 +1,92 @@
+"""Cross-architecture compilation and testing"""
+
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+load("//:defs.bzl", "image", "initrd", "root", "vm", "vm_test")
+load(":arch.bzl", "for_platforms")
+
+ARCHS = [
+    "aarch64",
+    "x86_64",
+]
+
+for_platforms(
+    name = "image_aarch64",
+    platforms = ["//platforms:aarch64-linux"],
+    target = ":image",
+)
+
+for_platforms(
+    name = "image_x86_64",
+    platforms = ["//platforms:x86_64-linux"],
+    target = ":image",
+)
+
+image(
+    name = "image",
+    cmdline = [
+        "rw",
+        "systemd.firstboot=headless",
+    ],
+    initrds = [":initrd"],
+    repart_d = [":repart.d"],
+    root = ":root",
+    uki_modules = ["kernel/fs/ext4/ext4"],
+)
+
+root(
+    name = "root",
+    architectures = ARCHS,
+    extras = [":repart-tar"],
+    pkgs = [
+        "systemd",
+        "systemd-boot",
+        "kernel-core",
+        "udev",
+        "dbus-broker",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_cross//:rpms",
+)
+
+tar(
+    name = "repart-tar",
+    srcs = glob(["repart.d/*"]),
+    mutate = mutate(
+        package_dir = "usr/lib",
+        strip_prefix = package_name(),
+    ),
+)
+
+initrd(
+    name = "initrd",
+    architectures = ARCHS,
+    pkgs = [
+        "systemd",
+        "udev",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_cross_initrd//:rpms",
+)
+
+vm_test(
+    name = "vm_test_aarch64",
+    timeout = "short",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+    },
+    expect = "running",
+    image = ":image_aarch64",
+    units = glob(["test-services/*.service"]),
+)
+
+vm_test(
+    name = "vm_test_x86_64",
+    timeout = "short",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+    },
+    expect = "running",
+    image = ":image_x86_64",
+    units = glob(["test-services/*.service"]),
+)
