@@ -1608,7 +1608,7 @@
           "name": "intel-qpl",
           "repo_id": "fedora",
           "size": 255681,
-          "srpm": "intel-qpl-1.9.0-5.fc45.src"
+          "srpm": null
         },
         {
           "checksum": "sha256:c55efa43359d11e4d987819a6a2c52032b35c1a4d56b97c9e251f211ed5205ad",
@@ -2288,7 +2288,7 @@
           "name": "systemd-boot-unsigned",
           "repo_id": "updates",
           "size": 141994,
-          "srpm": "systemd-262.2-1.fc45.src"
+          "srpm": null
         },
         {
           "checksum": "sha256:4bf1fbda6fb652a2fa8d55b1dab586a56a4653864fff1ed261f6ec0c7b1c0b7a",
