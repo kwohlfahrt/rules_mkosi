@@ -59,7 +59,10 @@ def _dnf_lockfile_impl(ctx):
 _dnf_lockfile = rule(
     implementation = _dnf_lockfile_impl,
     attrs = {
-        "pkgs": attr.string_list(doc = "Packages to install, as passed to `dnf manifest new`."),
+        "pkgs": attr.string_list(
+            allow_empty = False,
+            doc = "Packages to install, as passed to `dnf manifest new`.",
+        ),
         "release": attr.string(default = "45", doc = "The release version, as passed to the DNF `releasever` variable."),
         # Repo id -> package root of the Koji instance that archives the repo's
         # builds. Fetches fall back to it when the mirrors no longer carry a

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-set -eu
+set -euo pipefail
 
 join_by() { local IFS="$1"; shift; echo "$*"; }
 
@@ -46,12 +46,27 @@ dnf repo info --json --installroot="$root" --config="$CONFIG" \
 readarray -t nevras < <(
     yq '.data.packages | to_entries[] | .key as $arch | .value[] | .name + "-" + .evr + "." + $arch' < "$manifest"
 )
+if [[ "${#nevras[@]}" -lt 1 ]]; then
+    echo "No packages resolved." >&2; exit 1
+fi
+
 srpms=$(mktemp)
-dnf repoquery --installroot="$root" --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
-    --queryformat '"%{name}": "%{sourcerpm}"\n' "${nevras[@]}" > "$srpms"
-srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
-    .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))
-)' "$manifest"
+for arch in "${ARCHITECTURES[@]}"; do
+    dnf repoquery --installroot="$root" --forcearch="$arch" \
+        --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
+        --queryformat '"%{name}-%{evr}.%{arch}": "%{sourcerpm}"\n' \
+        "${nevras[@]}"
+done | sort -u > "$srpms"
+
+# The architecture is the key above each package, not a field on it
+srpms=$srpms yq -i '
+    load(strenv(srpms)) as $srpms
+    | .data.packages |= with_entries(.key as $arch
+        | .value[] |= ((.name + "-" + .evr + "." + $arch) as $nevra
+            | .srpm = ($srpms[$nevra] | sub("\\.rpm$", ""))
+        )
+    )
+' "$manifest"
 
 if [[ -v BASEROOT ]]; then
     readarray -t overlap < <(
