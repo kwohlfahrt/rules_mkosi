@@ -21,9 +21,6 @@ def _resolve_mirrors(module_ctx, metalink, baseurl, architectures):
     yq = module_ctx.which("yq")
     baseurls = {}
     for arch in architectures:
-        if arch == "noarch":
-            continue
-
         if metalink != None:
             metaurl = metalink.replace("$arch", arch)
             module_ctx.download(metaurl, arch + "_metalink.xml")
@@ -89,6 +86,7 @@ def _locations(pkg, version, architecture, mirrors, koji):
 def _dnf_repo_impl(repository_ctx):
     mirrors = repository_ctx.attr.mirrors
     manifest = json.decode(repository_ctx.read(repository_ctx.attr.lockfile))
+    archs = manifest["inputs"]["arch"]
 
     lines = [
         'load("{label}", "dnf_rpms")'.format(label = str(Label("//internal:dnf_repo.bzl"))),
@@ -122,55 +120,43 @@ def _dnf_repo_impl(repository_ctx):
             ))
             keys.append(path)
 
-    package_versions = {}
+    arch_paths = {}
     for arch, pkgs in manifest["data"]["packages"].items():
         for pkg in pkgs:
             # Strip leading epoch
             version = pkg["evr"].split(":", maxsplit = 1)[-1]
+            output = "{pkg}-{version}.{arch}.rpm".format(
+                arch = arch,
+                pkg = pkg["name"],
+                version = version,
+            )
             fetches.append(repository_ctx.download(
-                url = _locations(
-                    pkg,
-                    version,
-                    arch,
-                    mirrors,
-                    koji,
-                ),
-                output = "{arch}/{pkg}-{version}.{arch}.rpm".format(
-                    arch = arch,
-                    pkg = pkg["name"],
-                    version = version,
-                ),
+                url = _locations(pkg, version, arch, mirrors, koji),
+                output = output,
                 sha256 = pkg["checksum"].removeprefix("sha256:"),
                 block = False,
             ))
-            package_versions.setdefault(pkg["name"], []).append((version, arch))
+            if arch == "noarch":
+                pkg_archs = pkg.get("parent_archs", archs)
+            else:
+                pkg_archs = [arch]
 
-    for pkg, versions in package_versions.items():
-        if all([arch == "noarch" for _, arch in versions]):
-            [(version, arch)] = versions
-            srcs = '["{arch}/{pkg}-{version}.{arch}.rpm"]'.format(
-                pkg = pkg,
-                arch = "noarch",
-                version = version,
-            )
-        else:
-            selects = []
-            for version, arch in versions:
-                selects.append(
-                    '"@platforms//cpu:{arch}": ["{arch}/{pkg}-{version}.{arch}.rpm"]'.format(
-                        pkg = pkg,
-                        arch = arch,
-                        version = version,
-                    ),
-                )
-            srcs = "select({{{select}}})".format(select = ", ".join(selects))
-        lines.append('filegroup(name = "{pkg}.rpm", srcs = {srcs}, visibility = ["//visibility:public"])'.format(
-            pkg = pkg,
-            srcs = srcs,
-        ))
+            for pkg_arch in pkg_archs:
+                arch_paths.setdefault(pkg_arch, []).append(output)
 
-    lines.append('dnf_rpms(name = "rpms", rpms = [{rpms}], keys = [{keys}], lock = "lock.json")'.format(
-        rpms = ", ".join(['":{pkg}.rpm"'.format(pkg = pkg) for pkg in package_versions]),
+    selects = []
+    for arch in archs:
+        paths = arch_paths.get(arch, [])
+        selects.append(
+            '"@platforms//cpu:{arch}": {paths}'.format(
+                arch = arch,
+                paths = json.encode([":" + p for p in paths]),
+            ),
+        )
+    select = "select({{{select}}})".format(select = ", ".join(selects))
+
+    lines.append('dnf_rpms(name = "rpms", rpms = {select}, keys = [{keys}], lock = "lock.json")'.format(
+        select = select,
         keys = ", ".join(['"{path}"'.format(path = path) for path in keys]),
     ))
 
@@ -191,7 +177,7 @@ def _dnf_impl(module_ctx):
     for mod in module_ctx.modules:
         for lock in mod.tags.lock:
             manifest = json.decode(module_ctx.read(lock.lockfile))
-            architectures = manifest["data"]["packages"].keys()
+            architectures = manifest["inputs"]["arch"]
 
             mirrors = {}
             for repo in manifest["data"]["repositories"]:
