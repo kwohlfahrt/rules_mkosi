@@ -512,6 +512,9 @@
           "checksum": "sha256:9cf49468ffb6d5fd5c1954bda5b6a3288db196c1a083a2539ecd8c161ff50dd2",
           "evr": "2026.2.92_v9.0.319-2.fc45",
           "name": "ca-certificates",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 995413,
           "srpm": "ca-certificates-2026.2.92_v9.0.319-2.fc45.src"
@@ -520,6 +523,9 @@
           "checksum": "sha256:7b441c3f8eb7d841bfb6e882222b46f697295ebbfb17d89312fed84f6795299b",
           "evr": "20260713-2.gitc42da77.fc45",
           "name": "crypto-policies",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 99843,
           "srpm": "crypto-policies-20260713-2.gitc42da77.fc45.src"
@@ -528,6 +534,9 @@
           "checksum": "sha256:f8cffb2837fd8be0c0ca4ae14aeab0f76ced12a9a4c1088e2481ac2ee9fd8ff1",
           "evr": "45-1",
           "name": "fedora-gpg-keys",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 147366,
           "srpm": "fedora-repos-45-1.src"
@@ -536,6 +545,9 @@
           "checksum": "sha256:4c48a7f0ef086545fde00d5d17d1ad6f55b8769517092a340dde848ef0ff2c9f",
           "evr": "45-14",
           "name": "fedora-release",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 12045,
           "srpm": "fedora-release-45-14.src"
@@ -544,6 +556,9 @@
           "checksum": "sha256:af14666990a48d9d90fa307bcb8d47aea854ef73ff1a2596daadc0a166542928",
           "evr": "45-14",
           "name": "fedora-release-common",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 18091,
           "srpm": "fedora-release-45-14.src"
@@ -552,6 +567,9 @@
           "checksum": "sha256:72edd77faa3e1f4f77be65ea3cedcc520091db194fca93dcbea6e86d035e7bca",
           "evr": "45-14",
           "name": "fedora-release-identity-basic",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 12828,
           "srpm": "fedora-release-45-14.src"
@@ -560,6 +578,9 @@
           "checksum": "sha256:5f37baa3c133afbfcb774cfc56aa6e0020d6fe97e6ed05accec1522c644586c4",
           "evr": "45-1",
           "name": "fedora-repos",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 9687,
           "srpm": "fedora-repos-45-1.src"
@@ -568,6 +589,9 @@
           "checksum": "sha256:ee3eb3c4666d0f9ace378dd9dd7c90c9a78e0c4628974dbd2576ca4b5a9e6345",
           "evr": "20241231-4.fc45",
           "name": "gnulib-l10n",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 154038,
           "srpm": "gnulib-l10n-20241231-4.fc45.src"
@@ -576,6 +600,9 @@
           "checksum": "sha256:063beec6d792a17bfadc3802a31d3766fbee0ac6afea96f05e8b75633a5401f1",
           "evr": "6.6-3.fc45",
           "name": "ncurses-base",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 90244,
           "srpm": "ncurses-6.6-3.fc45.src"
@@ -584,6 +611,9 @@
           "checksum": "sha256:b3ca8da7a8d98226a70871ed16a45e0a10b06db4d07ce30ee2a03d583603d2a0",
           "evr": "10.49-1.fc45",
           "name": "pcre2-syntax",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 172223,
           "srpm": "pcre2-10.49-1.fc45.src"
@@ -592,6 +622,9 @@
           "checksum": "sha256:3ef180886cf97f9548b91c11fc0ee59a117495897d9b0417813a9fd2b801487a",
           "evr": "2.5.1-2.fc45",
           "name": "pkgconf-m4",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 14139,
           "srpm": "pkgconf-2.5.1-2.fc45.src"
@@ -600,6 +633,9 @@
           "checksum": "sha256:3510fd0345a49bc0ad7945801ba639c5292d388e2fd40a3aabefcee172fdd03e",
           "evr": "102-4.fc45",
           "name": "redhat-systemd-presets",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 8782,
           "srpm": "redhat-systemd-presets-102-4.fc45.src"
@@ -608,6 +644,9 @@
           "checksum": "sha256:db9facc5cbbb16b66832cc2b9883d8a0b0c96bab5e440e07b651b40c9b4e9c0d",
           "evr": "102-4.fc45",
           "name": "redhat-systemd-presets-common",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "updates",
           "size": 13584,
           "srpm": "redhat-systemd-presets-102-4.fc45.src"
@@ -616,6 +655,9 @@
           "checksum": "sha256:80aa3968208e0d221e2481e02266a741ff853933afb4a89795ca49433b9bd92c",
           "evr": "2.15.1-2.fc45",
           "name": "setup",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 161394,
           "srpm": "setup-2.15.1-2.fc45.src"

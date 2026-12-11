@@ -2,25 +2,47 @@
 
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:defs.bzl", "image", "initrd", "root", "vm", "vm_test")
+load("//:defs.bzl", "extension", "extension_root", "extension_tar", "image", "initrd", "root", "sysupdate_server", "vm", "vm_test")
 load(":arch.bzl", "for_platforms")
 
-ARCHS = [
-    "aarch64",
-    "x86_64",
+PLATFORMS = {
+    "aarch64": "//platforms:aarch64-linux",
+    "x86_64": "//platforms:x86_64-linux",
+}
+
+ARCHS = PLATFORMS.keys()
+
+[
+    (
+        for_platforms(
+            name = "image_" + arch,
+            platforms = [platform],
+            target = ":image",
+        ),
+        for_platforms(
+            name = "extensions-tar_" + arch,
+            platforms = [platform],
+            target = ":extensions-tar",
+        ),
+        # TODO: One server for all updates, with `%a` target
+        sysupdate_server(
+            name = "sysupdate_" + arch,
+            sysexts = [":extensions-tar_" + arch],
+        ),
+        vm_test(
+            name = "vm_test_" + arch,
+            timeout = "short",
+            credentials = {
+                "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+            },
+            expect = "running",
+            image = ":image_" + arch,
+            sysupdates = {"10.0.2.100:80": ":sysupdate_" + arch},
+            units = glob(["test-services/*.service"]),
+        ),
+    )
+    for arch, platform in PLATFORMS.items()
 ]
-
-for_platforms(
-    name = "image_aarch64",
-    platforms = ["//platforms:aarch64-linux"],
-    target = ":image",
-)
-
-for_platforms(
-    name = "image_x86_64",
-    platforms = ["//platforms:x86_64-linux"],
-    target = ":image",
-)
 
 image(
     name = "image",
@@ -37,10 +59,22 @@ image(
 root(
     name = "root",
     architectures = ARCHS,
-    extras = [":repart-tar"],
+    extras = [
+        ":repart-tar",
+        ":extra-tar",
+        "//:sysext-extra",
+    ],
+    os_release = {
+        "IMAGE_ID": "cross",
+        "IMAGE_VERSION": "1",
+    },
     pkgs = [
         "systemd",
         "systemd-boot",
+        "systemd-networkd",
+        "systemd-container",
+        "libcurl-minimal",
+        "libarchive",
         "kernel-core",
         "udev",
         "dbus-broker",
@@ -58,6 +92,12 @@ tar(
     ),
 )
 
+tar(
+    name = "extra-tar",
+    srcs = glob(["test-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-extra"),
+)
+
 initrd(
     name = "initrd",
     architectures = ARCHS,
@@ -69,26 +109,28 @@ initrd(
     rpms = "@dnf_rpms_cross_initrd//:rpms",
 )
 
-vm_test(
-    name = "vm_test_aarch64",
-    timeout = "short",
-    credentials = {
-        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
-    },
-    expect = "running",
-    image = ":image_aarch64",
-    units = glob(["test-services/*.service"]),
+extension_tar(
+    name = "extensions-tar",
+    filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions.tar",
+    sysexts = [":nft"],
 )
 
-vm_test(
-    name = "vm_test_x86_64",
-    timeout = "short",
-    credentials = {
-        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
-    },
-    expect = "running",
-    image = ":image_x86_64",
-    units = glob(["test-services/*.service"]),
+extension(
+    name = "nft",
+    ext_name = "nft",
+    ext_release = {"SYSEXT_IMAGE_ID": "nft"},
+    root = ":nft_root",
+)
+
+extension_root(
+    name = "nft_root",
+    architectures = ARCHS,
+    baseroot = ":root",
+    # The base keeps every module, so the sysext only adds the userspace
+    firmwares = [],
+    modules = [],
+    pkgs = ["nftables"],
+    rpms = "@dnf_rpms_cross_nft//:rpms",
 )
 
 # Debug target
@@ -96,5 +138,6 @@ vm(
     name = "vm",
     image = ":image",
     root_password = "root",
+    sysupdates = {"10.0.2.100:80": ":sysupdate_aarch64"},
     units = glob(["test-services/*.service"]),
 )

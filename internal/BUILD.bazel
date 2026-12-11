@@ -3,6 +3,7 @@ load(":misc.bzl", "ARCHITECTURES", "arch")
 exports_files([
     "dnf_install.sh",
     "dnf_resolve.sh",
+    "dnf_merge.sh",
     "finish_root.sh",
     "finish_initrd.sh",
     "finish_sysext.sh",

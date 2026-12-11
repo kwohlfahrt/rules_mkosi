@@ -61,6 +61,10 @@ dnf.lock(
     name = "dnf_rpms_cross_initrd",
     lockfile = "//tests/cross:initrd.lock.json",
 )
+dnf.lock(
+    name = "dnf_rpms_cross_nft",
+    lockfile = "//tests/cross:nft_root.lock.json",
+)
 use_repo(
     dnf,
     "dnf_rpms",
@@ -70,4 +74,5 @@ use_repo(
     "dnf_rpms_minimal_initrd",
     "dnf_rpms_cross",
     "dnf_rpms_cross_initrd",
+    "dnf_rpms_cross_nft",
 )

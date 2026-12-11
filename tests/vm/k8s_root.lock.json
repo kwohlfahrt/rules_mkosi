@@ -81,6 +81,9 @@
           "checksum": "sha256:01755da25f0fca3082369a821cf627a5bef4c317ced0911991f5b0c9dc76ff10",
           "evr": "1:1.1.6-4.fc45",
           "name": "nftables-services",
+          "parent_archs": [
+            "aarch64"
+          ],
           "repo_id": "fedora",
           "size": 21833,
           "srpm": "nftables-1.1.6-4.fc45.src"

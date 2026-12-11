@@ -1,0 +1,185 @@
+{
+  "data": {
+    "packages": {
+      "aarch64": [
+        {
+          "checksum": "sha256:85d0c82ac8a785ac0efc37ff89213aebaf6c6d3a2d883c33a603e076f5d23fac",
+          "evr": "1.8.13-3.fc45",
+          "name": "iptables-libs",
+          "repo_id": "fedora",
+          "size": 435055,
+          "srpm": "iptables-1.8.13-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:34551263410e6c34953994ad76116754c729e1d2887735be4fb22ab5ca098737",
+          "evr": "2.14-5.fc45",
+          "name": "jansson",
+          "repo_id": "fedora",
+          "size": 47537,
+          "srpm": "jansson-2.14-5.fc45.src"
+        },
+        {
+          "checksum": "sha256:d71459ed92233073bbfa262786366220582dcdda0f2faf7dc2724bed7d298890",
+          "evr": "3.1-60.20260512cvs.fc45",
+          "name": "libedit",
+          "repo_id": "fedora",
+          "size": 108928,
+          "srpm": "libedit-3.1-60.20260512cvs.fc45.src"
+        },
+        {
+          "checksum": "sha256:f7dfcb712f5bbc1c8cdbcf926c651ae99fd324c7cd99c40e4b3022eaeeee84af",
+          "evr": "1.0.5-10.fc45",
+          "name": "libmnl",
+          "repo_id": "fedora",
+          "size": 28529,
+          "srpm": "libmnl-1.0.5-10.fc45.src"
+        },
+        {
+          "checksum": "sha256:7396c02ce4c2b0e37c0489aa288124b5ac811178f96e3a4568bc181bf3da2a5b",
+          "evr": "1.1.1-2.fc45",
+          "name": "libnetfilter_conntrack",
+          "repo_id": "fedora",
+          "size": 61186,
+          "srpm": "libnetfilter_conntrack-1.1.1-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:ffa5d918c600fd945df4dd1fd7b2424c55488e5c51e6f4a4cf1fc405a039ab9c",
+          "evr": "1.0.2-2.fc45",
+          "name": "libnfnetlink",
+          "repo_id": "fedora",
+          "size": 28774,
+          "srpm": "libnfnetlink-1.0.2-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:fa14174f8538d029b5e85f93cf21296defe8376359ec3f7756afaee84e0e8f88",
+          "evr": "1.3.1-3.fc45",
+          "name": "libnftnl",
+          "repo_id": "fedora",
+          "size": 87050,
+          "srpm": "libnftnl-1.3.1-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:522ae86c6f64f1f4572bf1fed6cb4f30d41b321bc6f9cf2ff8e115b3c057a9bc",
+          "evr": "1:1.1.6-4.fc45",
+          "name": "nftables",
+          "repo_id": "fedora",
+          "size": 437213,
+          "srpm": "nftables-1.1.6-4.fc45.src"
+        }
+      ],
+      "noarch": [
+        {
+          "checksum": "sha256:01755da25f0fca3082369a821cf627a5bef4c317ced0911991f5b0c9dc76ff10",
+          "evr": "1:1.1.6-4.fc45",
+          "name": "nftables-services",
+          "parent_archs": [
+            "aarch64",
+            "x86_64"
+          ],
+          "repo_id": "fedora",
+          "size": 21833,
+          "srpm": "nftables-1.1.6-4.fc45.src"
+        }
+      ],
+      "x86_64": [
+        {
+          "checksum": "sha256:2e918ea84115596b7469fbe5a335e5f25cd438f8f3a412acd6f10c1c50550676",
+          "evr": "1.8.13-3.fc45",
+          "name": "iptables-libs",
+          "repo_id": "fedora",
+          "size": 415476,
+          "srpm": "iptables-1.8.13-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:d393130f4ee3fbad5cf67182f1df314db098806613efbac52af17d73ed0414ae",
+          "evr": "2.14-5.fc45",
+          "name": "jansson",
+          "repo_id": "fedora",
+          "size": 48058,
+          "srpm": "jansson-2.14-5.fc45.src"
+        },
+        {
+          "checksum": "sha256:90141313c7c0d632574ac138786c2a1fff7d9bbe70e881ff3ea858b58511fcbe",
+          "evr": "3.1-60.20260512cvs.fc45",
+          "name": "libedit",
+          "repo_id": "fedora",
+          "size": 112667,
+          "srpm": "libedit-3.1-60.20260512cvs.fc45.src"
+        },
+        {
+          "checksum": "sha256:f3942db301eeb297aa67932b16c0f78a14d26161800a85b8fc9eeba61154bfc6",
+          "evr": "1.0.5-10.fc45",
+          "name": "libmnl",
+          "repo_id": "fedora",
+          "size": 28614,
+          "srpm": "libmnl-1.0.5-10.fc45.src"
+        },
+        {
+          "checksum": "sha256:929bfe0bd5def4a1b8d9ce63b70e7a3bf688f5e15bcb9625f349d4f73c2d8e51",
+          "evr": "1.1.1-2.fc45",
+          "name": "libnetfilter_conntrack",
+          "repo_id": "fedora",
+          "size": 63697,
+          "srpm": "libnetfilter_conntrack-1.1.1-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:d332a8c13a1aff44d45b9106b883dcada5d50d8f399f13bd6dd5c23e8d516a1e",
+          "evr": "1.0.2-2.fc45",
+          "name": "libnfnetlink",
+          "repo_id": "fedora",
+          "size": 29887,
+          "srpm": "libnfnetlink-1.0.2-2.fc45.src"
+        },
+        {
+          "checksum": "sha256:b79fbb57a0852c4e6e3b6d94221ac2c6ac195c166d846ea47297fd5ed69ee080",
+          "evr": "1.3.1-3.fc45",
+          "name": "libnftnl",
+          "repo_id": "fedora",
+          "size": 91975,
+          "srpm": "libnftnl-1.3.1-3.fc45.src"
+        },
+        {
+          "checksum": "sha256:6cd8d5b71430fa8aec48d012aa3b663d53dbf703ac7d753be633d35716b7dc64",
+          "evr": "1:1.1.6-4.fc45",
+          "name": "nftables",
+          "repo_id": "fedora",
+          "size": 459829,
+          "srpm": "nftables-1.1.6-4.fc45.src"
+        }
+      ]
+    },
+    "repositories": [
+      {
+        "gpgkeys": [
+          {
+            "fingerprints": [
+              "4f50a6114cd5c6976a7f1179655a4b02f577861e"
+            ],
+            "sha256": "846912c73a910dab32da8ef0c0d68cb89d11ff514f598d2d1dd96d04d58b2425",
+            "url": "https://src.fedoraproject.org/rpms/fedora-repos/raw/f45/f/RPM-GPG-KEY-fedora-45-primary"
+          }
+        ],
+        "id": "fedora",
+        "koji_url": "https://kojipkgs.fedoraproject.org/packages",
+        "metalink": "https://mirrors.fedoraproject.org/metalink?repo=fedora-45&arch=$arch"
+      }
+    ]
+  },
+  "document": "rpm-package-manifest",
+  "inputs": {
+    "arch": [
+      "aarch64",
+      "x86_64"
+    ],
+    "conf": "18ff212a8ae0899542e2bb47387eed54d370f5f768face60e2e257ea89e13e92",
+    "pkgs": [
+      "nftables"
+    ],
+    "release": "45",
+    "repos": [
+      "63d5fce03d188e8f4f98d318a42f8eb8316f06a35fbd623feb67650f3fd805c7",
+      "4a1cad31b28be635714bb7883087e7f6aec2c6ca26ef7ef2b12e99be3e1316ea"
+    ]
+  },
+  "version": "0.2.3"
+}
