@@ -39,6 +39,7 @@ def _fake_root_impl(ctx):
             os_release_flags = os_release_flags,
             modules = modules,
             efi = efi,
+            arch = "x86_64",
         ),
     ]
 

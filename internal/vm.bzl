@@ -1,7 +1,7 @@
 """Rules for booting images in a VM, for testing"""
 
 load("//:providers.bzl", "ImageInfo")
-load(":misc.bzl", "ArchInfo", "write_wrapper")
+load(":misc.bzl", "ARCHITECTURES", "qemu_arch", "write_wrapper")
 
 def _single_file(target):
     [file] = target[DefaultInfo].files.to_list()
@@ -9,6 +9,13 @@ def _single_file(target):
 
 def _vm_args(ctx):
     runfiles = ctx.runfiles(files = [ctx.file._vm_sh, ctx.file.image])
+    if ctx.attr.arch:
+        arch = ctx.attr.arch
+    elif len(ctx.attr.image[ImageInfo].architectures) == 1:
+        [arch] = ctx.attr.image[ImageInfo].architectures
+    else:
+        fail("Multi-platform images are not yet supported.")
+
     args = [
         ctx.file.image.short_path,
         "--disk-size",
@@ -16,7 +23,7 @@ def _vm_args(ctx):
         "--disk-bus",
         ctx.attr.disk_bus,
         "--arch",
-        ctx.attr._arch[ArchInfo].rpm,
+        qemu_arch(arch),
     ]
     if ctx.attr.root_password:
         args += ["--root-password", ctx.attr.root_password]
@@ -59,7 +66,7 @@ _VM_ATTRS = {
     "sysupdates": attr.string_keyed_label_dict(
         doc = "`sysupdate_server` targets to run, keyed by the `address:port` in QEMU's user network.",
     ),
-    "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
+    "arch": attr.string(values = ARCHITECTURES.values()),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 

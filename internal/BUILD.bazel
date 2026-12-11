@@ -1,4 +1,4 @@
-load(":misc.bzl", "RPM_ARCHITECTURES", "SYSTEMD_ARCHITECTURES", "arch")
+load(":misc.bzl", "ARCHITECTURES", "arch")
 
 exports_files([
     "dnf_install.sh",
@@ -18,7 +18,6 @@ exports_files([
 
 arch(
     name = "arch",
-    rpm = select(RPM_ARCHITECTURES),
-    systemd = select(SYSTEMD_ARCHITECTURES),
+    arch = select(ARCHITECTURES),
     visibility = ["//visibility:public"],
 )

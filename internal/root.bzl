@@ -3,6 +3,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
+load(":misc.bzl", "ArchInfo")
 
 def _image_root_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
@@ -81,6 +82,7 @@ def _image_root_impl(ctx):
             os_release = release,
             modules = modules,
             efi = efi,
+            arch = ctx.attr._arch[ArchInfo].name,
         ),
     ]
 
@@ -107,6 +109,7 @@ _image_root = rule(
         "root": attr.label(allow_single_file = [".tar"], mandatory = True),
         "_finish_script": attr.label(default = ":finish_root.sh", allow_single_file = [".sh"]),
         "_filter_script": attr.label(default = ":filter_modules.sh", allow_single_file = [".sh"]),
+        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
     },
     toolchains = ["//toolchain:mkosi", "@tar.bzl//tar/toolchain:type"],
     exec_groups = {

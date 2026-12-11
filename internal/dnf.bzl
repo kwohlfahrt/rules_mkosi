@@ -4,14 +4,14 @@ load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:providers.bzl", "RpmsInfo")
-load(":misc.bzl", "ArchInfo")
+load(":misc.bzl", "ArchInfo", "rpm_arch")
 
 def _dnf_lockfile_impl(ctx):
     out = ctx.actions.declare_file("{name}.json".format(name = ctx.label.name))
 
     tc = ctx.toolchains["//toolchain:mkosi"]
     repo_dirs = set([paths.dirname(r.path) for r in ctx.files.repos])
-    archs = set(ctx.attr.architectures or [ctx.attr._arch[ArchInfo].rpm])
+    archs = set(ctx.attr.architectures or [rpm_arch(ctx.attr._arch[ArchInfo].name)])
 
     args = ctx.actions.args()
     args.add_all(ctx.attr.pkgs)

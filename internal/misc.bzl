@@ -2,34 +2,43 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 
-SYSTEMD_ARCHITECTURES = {
-    "@platforms//cpu:x86_64": "x86-64",
-    "@platforms//cpu:aarch64": "arm64",
-}
-
-RPM_ARCHITECTURES = {
+ARCHITECTURES = {
     "@platforms//cpu:x86_64": "x86_64",
     "@platforms//cpu:aarch64": "aarch64",
 }
 
+SUPPORTED_ARCHITECTURES = set(ARCHITECTURES.values())
+
 ArchInfo = provider(
     doc = "System architecture info",
-    fields = {
-        "systemd": "The systemd architecture name",
-        "rpm": "The RPM architecture name",
-    },
+    fields = {"name": "The Bazel architecture name"},
 )
 
 def _arch_impl(ctx):
-    return [ArchInfo(systemd = ctx.attr.systemd, rpm = ctx.attr.rpm)]
+    return [ArchInfo(name = ctx.attr.arch)]
 
 arch = rule(
     implementation = _arch_impl,
-    attrs = {
-        "systemd": attr.string(values = SYSTEMD_ARCHITECTURES.values(), mandatory = True),
-        "rpm": attr.string(values = RPM_ARCHITECTURES.values(), mandatory = True),
-    },
+    attrs = {"arch": attr.string(values = ARCHITECTURES.values(), mandatory = True)},
 )
+
+def qemu_arch(arch):
+    if arch not in SUPPORTED_ARCHITECTURES:
+        fail("Unknown architecture: {}".format(arch))
+    return arch
+
+def rpm_arch(arch):
+    if arch not in SUPPORTED_ARCHITECTURES:
+        fail("Unknown architecture: {}".format(arch))
+    return arch
+
+_systemd_architectures = {
+    "x86_64": "x86-64",
+    "aarch64": "arm64",
+}
+
+def systemd_arch(arch):
+    return _systemd_architectures[arch]
 
 def write_wrapper(ctx, command):
     out = ctx.actions.declare_file(ctx.label.name)

@@ -3,7 +3,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
-load(":misc.bzl", "ArchInfo")
+load(":misc.bzl", "ArchInfo", "systemd_arch")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _root_impl(ctx):
@@ -97,7 +97,7 @@ extension_root = macro(
 def _sysext_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     root_info = ctx.attr.root[ExtensionRootInfo] if ExtensionRootInfo in ctx.attr.root else None
-    arch = ctx.attr._arch[ArchInfo].systemd
+    arch = systemd_arch(ctx.attr._arch[ArchInfo].name)
 
     sysext_release_flags = {"ARCHITECTURE": arch if not ctx.attr.noarch else "_any"}
     sysext_release_flags |= ctx.attr.ext_release | {
