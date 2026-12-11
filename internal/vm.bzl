@@ -49,8 +49,8 @@ _VM_ATTRS = {
     "image": attr.label(allow_single_file = [".raw"], providers = [ImageInfo], mandatory = True),
     "disk_size": attr.string(default = "4G"),
     "disk_bus": attr.string(default = "virtio-blk", values = ["virtio-blk", "virtio-scsi"]),
-    "memory": attr.string(default = "2G"),
-    "cpus": attr.int(default = 2),
+    "memory": attr.string(default = "1G"),
+    "cpus": attr.int(default = 1),
     "credentials": attr.string_keyed_label_dict(allow_files = True, doc = "Credentials to inject via SMBIOS."),
     "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES, doc = "Systemd units to inject via SMBIOS."),
     "cmdline_extra": attr.string_list(doc = "Extra kernel command-line."),
@@ -70,6 +70,18 @@ vm = rule(
     attrs = _VM_ATTRS,
 )
 
+_units = ["B", "K", "M", "G", "T", "P", "E"]
+
+def _parse_memory_mb(memory):
+    if memory[-1] in _units:
+        qty, unit = memory[:-1], memory[-1]
+    else:
+        qty, unit = memory, "M"
+    qty = int(qty)
+    exp = _units.index(unit)
+    bytes = qty << (10 * exp)
+    return bytes // 1000
+
 def _vm_test_impl(ctx):
     args, runfiles = _vm_args(ctx)
 
@@ -82,10 +94,17 @@ def _vm_test_impl(ctx):
         ctx.file._vm_sh.short_path,
         expected.short_path,
     ] + args)
+
+    memory_mb = _parse_memory_mb(ctx.attr.memory)
     return [
         DefaultInfo(executable = out, runfiles = runfiles),
         # qemu needs the host's accelerator, firmware and tools.
-        testing.ExecutionInfo({"local": "", "no-sandbox": ""}),
+        testing.ExecutionInfo({
+            "local": "",
+            "no-sandbox": "",
+            "cpu:%d" % ctx.attr.cpus: "",
+            "resources:memory:%d" % memory_mb: "",
+        }),
     ]
 
 vm_test = rule(
