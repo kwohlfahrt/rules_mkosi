@@ -87,7 +87,8 @@ def _parse_memory_mb(memory):
     qty = int(qty)
     exp = _units.index(unit)
     bytes = qty << (10 * exp)
-    return bytes // 1000
+    # Bazel docs say MB, but they calculate MiB
+    return bytes // (1 << 20)
 
 def _vm_test_impl(ctx):
     args, runfiles = _vm_args(ctx)
