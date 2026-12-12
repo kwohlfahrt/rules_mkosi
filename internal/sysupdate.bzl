@@ -2,8 +2,8 @@
 
 load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@rules_python//python:py_binary.bzl", "py_binary")
-load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:providers.bzl", "ExtensionInfo", "ImageInfo")
+load("@tar.bzl//tar:tar.bzl", "tar_lib")
+load("//:providers.bzl", "ExtensionBundleInfo", "ExtensionInfo", "ImageInfo")
 load(":misc.bzl", "wrapper")
 
 _SERVER_SRC = Label("//internal:sysupdate.py")
@@ -99,15 +99,12 @@ def _sysext_mtree_impl(ctx):
     if len(directories) != 1:
         fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
     [directory] = directories
+    directory = directory or "."
     parts = directory.split("/") if directory else []
-    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
-    if directory:
-        dirs += [
-            "{}/confext".format(directory),
-            "{}/sysext".format(directory),
-        ]
-    else:
-        dirs += ["./confext", "./sysext"]
+    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))] + [
+        "{}/confext".format(directory),
+        "{}/sysext".format(directory),
+    ]
 
     for sysext in ctx.attr.sysexts:
         info = sysext[ExtensionInfo]
@@ -119,8 +116,7 @@ def _sysext_mtree_impl(ctx):
             )
         else:
             filename = "{type}/{name}.raw".format(type = info.ext_type, name = info.name)
-        if directory:
-            filename = "{}/{}".format(directory, filename)
+        filename = "{}/{}".format(directory or ".", filename)
         for file in sysext[DefaultInfo].files.to_list():
             files[file.path] = filename
 
@@ -139,7 +135,7 @@ _sysext_mtree = rule(
     implementation = _sysext_mtree_impl,
     attrs = {
         "sysexts": attr.label_list(
-            mandatory = True,
+            allow_empty = False,
             allow_files = [".raw"],
             providers = [ExtensionInfo],
             doc = "Sysexts to bundle, must all be built from the same base",
@@ -153,10 +149,37 @@ _sysext_mtree = rule(
     },
 )
 
+def _tar_impl(ctx):
+    providers = tar_lib.implementation(ctx)
+    sysexts = [s[ExtensionInfo] for s in ctx.attr.srcs]
+    architectures = set([s.architecture for s in sysexts]).difference([None])
+
+    if len(architectures) > 1:
+        fail("Cannot bundle extensions with multiple architectures")
+    elif architectures:
+        [architecture] = architectures
+    else:
+        architecture = None
+
+    os_release_flags = [s.os_release_flags for s in sysexts if s.os_release_flags != None]
+    if not all([flags == os_release_flags[0] for flags in os_release_flags[1:]]):
+        fail("Cannot bundle extensions with different `os_release_flags`")
+
+    return providers + [ExtensionBundleInfo(
+        architecture = architecture,
+        os_release_flags = os_release_flags,
+    )]
+
+_tar = rule(
+    implementation = _tar_impl,
+    attrs = tar_lib.attrs,
+    toolchains = [tar_lib.toolchain_type, "@bazel_lib//lib:coreutils_toolchain_type"],
+)
+
 def _sysext_tar_impl(name, visibility, **kwargs):
     sysexts = kwargs["sysexts"]
     _sysext_mtree(name = name + "_mtree", **kwargs)
-    tar(
+    _tar(
         name = name,
         srcs = sysexts,
         mtree = ":" + name + "_mtree",

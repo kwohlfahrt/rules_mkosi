@@ -54,6 +54,14 @@ ExtensionInfo = provider(
     },
 )
 
+ExtensionBundleInfo = provider(
+    doc = "Bundled extension info",
+    fields = {
+        "os_release_flags": "The parent OS release flags",
+        "architecture": "The extension's target machine architecture",
+    },
+)
+
 RpmsInfo = provider(
     doc = "Metadata for a collection of RPMs",
     fields = {
