@@ -5,15 +5,14 @@ shopt -s nullglob
 
 ARGS=()
 EXTRAS=()
-UKIS=()
+declare -A UKIS=()
 DEFINITIONS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
         --hashes) HASHES="$2"; shift;;
-        --name) NAME="$2"; shift;;
         --extra) EXTRAS+=("$2"); shift;;
-        --uki) UKIS+=("$2"); shift;;
+        --uki) UKIS[$2]="$3"; shift 2;;
         --definitions) DEFINITIONS+=("$2"); shift;;
         --sector-size) SECTOR_SIZE="$2"; shift;;
         --base) BASE="$2"; shift;;
@@ -42,7 +41,9 @@ fi
 
 if [[ "${#UKIS[@]}" -gt 0 ]]; then
     mkdir -p "$root"/efi/EFI/Linux
-    cp -t "$root"/efi/EFI/Linux "${UKIS[@]}"
+    for uki_name in "${!UKIS[@]}"; do
+        cp "${UKIS[$uki_name]}" "$root"/efi/EFI/Linux/"$uki_name".efi
+    done
     # $SYSTEMD_ESP_PATH skips the FAT/GPT validation that --esp-path performs;
     SYSTEMD_ESP_PATH=/efi bootctl install --root="$root" \
         --install-source=image --all-architectures --variables=no --random-seed=no
@@ -59,5 +60,5 @@ systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --split=yes "$OUT".raw > "$HASHES"
 
 for f in "$OUT".*.raw; do
-    mv "$f" "$OUT/${NAME}.${f#"$OUT".}"
+    mv "$f" "$OUT/${f#"$OUT".}"
 done

@@ -8,31 +8,30 @@ load(":uki.bzl", "uki")
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     arch = ctx.attr.root[RootInfo].arch
+    os_release_flags = ctx.attr.root[RootInfo].os_release_flags
 
     partitions = ctx.actions.declare_directory(ctx.label.name)
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
-    os_release_flags = ctx.attr.root[RootInfo].os_release_flags if ctx.attr.root else {}
-    if ctx.attr.image_name != "":
-        name = ctx.attr.image_name.format(**os_release_flags)
-    else:
-        name = ctx.label.name
-
-    inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras + ctx.files.ukis
+    inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras
     args = ctx.actions.args()
-    if ctx.file.root:
-        args.add(ctx.file.root)
+    args.add(ctx.file.root)
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
-    args.add("--name", name)
     args.add("--arch", systemd_arch(arch))
     args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
         inputs.append(ctx.file.base)
-    args.add_all(ctx.files.ukis, before_each = "--uki")
+    if ctx.file.uki != None:
+        name = ctx.attr.uki_name.format(
+            architecture = systemd_arch(arch),
+            **os_release_flags
+        )
+        args.add_all("--uki", [name, ctx.file.uki])
+        inputs.append(ctx.file.uki)
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
     if ctx.attr.sector_size:
@@ -55,13 +54,14 @@ def _partitions_impl(ctx):
         DefaultInfo(files = depset([img])),
         OutputGroupInfo(
             partitions = depset([partitions]),
-            ukis = depset(ctx.files.ukis),
+            ukis = depset([ctx.file.uki] if ctx.file.uki != None else []),
         ),
         ImageInfo(
             hashes = hashes,
             sector_size = sector_size,
             # Multi-arch images are not supported (yet).
             architectures = [arch],
+            os_release_flags = os_release_flags,
         ),
     ]
 
@@ -73,9 +73,17 @@ _partitions = rule(
             mandatory = True,
             doc = "`systemd-repart` directories for the image build.",
         ),
-        "root": attr.label(allow_single_file = [".tar"], providers = [RootInfo]),
+        "root": attr.label(
+            allow_single_file = [".tar"],
+            mandatory = True,
+            providers = [RootInfo],
+        ),
         "base": attr.label(allow_single_file = [".raw"]),
-        "ukis": attr.label_list(allow_files = [".efi"]),
+        "uki_name": attr.string(
+            default = "boot",
+            doc = "The name of the UKI, formatted with `architecture` and `os-release` flags.",
+        ),
+        "uki": attr.label(allow_single_file = [".efi"]),
         "extras": attr.label_list(
             allow_files = [".tar"],
             doc = "Extra archives to unpack on top of the root filesystem.",
@@ -85,9 +93,6 @@ _partitions = rule(
             doc = "Disk sector size, as passed to `systemd-repart --sector-size`",
         ),
         "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
-        "image_name": attr.string(
-            doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
-        ),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -96,9 +101,8 @@ _partitions = rule(
     toolchains = ["//toolchain:mkosi"],
 )
 
-def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, **kwargs):
+def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
-    image_name = kwargs.pop("image_name", None)
     tags = kwargs.get("tags") or []
     if extras == None:
         extras = []
@@ -106,12 +110,12 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
     _partitions(
         name = name + "_base",
         extras = extras,
+        uki_name = uki_name,
         **kwargs
     )
     uki(
         name = name + "_uki",
         visibility = visibility,
-        uki_name = image_name,
         root = kwargs["root"],
         initrds = initrds,
         image = ":" + name + "_base",
@@ -125,8 +129,8 @@ def _image_impl(name, visibility, initrds, cmdline, uki_modules, uki_firmwares, 
         visibility = visibility,
         base = name + "_base",
         extras = extras,
-        ukis = [":" + name + "_uki"],
-        image_name = image_name,
+        uki_name = uki_name,
+        uki = ":" + name + "_uki",
         **kwargs
     )
 
@@ -136,7 +140,7 @@ image = macro(
     inherit_attrs = _partitions,
     attrs = {
         "base": None,
-        "ukis": None,
+        "uki": None,
         "root": attr.label(
             allow_single_file = [".tar"],
             providers = [RootInfo],

@@ -129,15 +129,7 @@ def _sysext_impl(ctx):
         fail("`ext_version` may not contain '_' or '+'")
 
     os_release_flags = root_info.os_release_flags if root_info != None else None
-    if ctx.attr.filename:
-        filename = ctx.attr.filename.format(
-            name = sysext_name,
-            version = sysext_version,
-            **((os_release_flags or {}) | sysext_release_flags)
-        )
-    else:
-        filename = ctx.label.name + ".raw"
-    out = ctx.actions.declare_file(filename)
+    out = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     release = ctx.actions.declare_file("{name}_sysext-release".format(name = ctx.label.name))
 
     args = ctx.actions.args()
@@ -213,9 +205,6 @@ extension = rule(
             doc = "Additional repart definitions to include.",
         ),
         "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
-        "filename": attr.string(
-            doc = "The output filename, formatted with `name`, `version`, `extension-release` flags, and the base's `os-release` flags",
-        ),
         "noarch": attr.bool(default = False, doc = "The image is architecture-independent."),
         "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_repart_script": attr.label(default = ":repart_sysext.sh", allow_single_file = [".sh"]),

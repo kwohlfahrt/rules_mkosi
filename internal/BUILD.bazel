@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_binary")
 load(":misc.bzl", "ARCHITECTURES", "arch")
 
 exports_files([
@@ -16,6 +17,11 @@ exports_files([
     "vm_test.sh",
     "sysupdate.py",
 ])
+
+py_binary(
+    name = "sysupdate_hash",
+    srcs = [":sysupdate_hash.py"],
+)
 
 arch(
     name = "arch",

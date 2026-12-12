@@ -65,11 +65,7 @@ def _ukify_impl(ctx):
     kernel = ctx.attr.kernel[KernelInfo]
     image = ctx.attr.image[ImageInfo]
     root = ctx.attr.root[RootInfo]
-    if ctx.attr.uki_name != "":
-        name = ctx.attr.uki_name.format(**root.os_release_flags)
-    else:
-        name = ctx.label.name
-    out = ctx.actions.declare_file("{name}.efi".format(name = name))
+    out = ctx.actions.declare_file("{name}.efi".format(name = ctx.label.name))
 
     inputs = [ctx.file._ukify_script, kernel.version, kernel.image, kernel.stub, root.os_release] + ctx.files.initrds
     args = ctx.actions.args()
@@ -105,7 +101,6 @@ ukify = rule(
             providers = [ImageInfo],
             doc = "Disk image, verity partition hashes will be injected to the command-line.",
         ),
-        "uki_name": attr.string(doc = "File name of the UKI, formatted with the root's `os-release` flags."),
         "root": attr.label(providers = [RootInfo]),
         "_ukify_script": attr.label(
             default = ":ukify.sh",

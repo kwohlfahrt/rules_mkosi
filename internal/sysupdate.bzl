@@ -1,56 +1,123 @@
 """Dev server to serve system updates"""
 
-load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@rules_python//python:py_binary.bzl", "py_binary")
-load("@tar.bzl//tar:tar.bzl", "tar")
-load("//:providers.bzl", "ExtensionInfo", "ImageInfo")
-load(":misc.bzl", "wrapper")
+load("@tar.bzl//tar:tar.bzl", "tar_lib")
+load("//:providers.bzl", "ExtensionBundleInfo", "ExtensionInfo", "ImageInfo")
+load(":misc.bzl", "systemd_arch", "wrapper")
+
+def _sysupdate_bundle_impl(ctx):
+    hashes = ctx.actions.declare_file(paths.join(ctx.label.name, "SHA256SUMS"))
+    base = paths.dirname(hashes.short_path)
+
+    args = ctx.actions.args()
+    args.add("--out", hashes)
+    inputs = []
+    links = {}
+
+    for image in ctx.attr.images:
+        info = image[ImageInfo]
+        [architecture] = info.architectures
+        name = ctx.attr.image_filename.format(
+            architecture = systemd_arch(architecture),
+            **info.os_release_flags
+        )
+
+        [partitions] = image[OutputGroupInfo].partitions.to_list()
+        args.add_all("--partitions", [name, partitions])
+        inputs.append(partitions)
+        if name in links:
+            fail("Multiple images have the same name: {name}".format(name = name))
+        links[name] = partitions
+
+        name = name + ".efi"
+        [uki] = image[OutputGroupInfo].ukis.to_list()
+        args.add_all("--uki", [name, uki])
+        inputs.append(uki)
+        links[name] = uki
+
+    for ext in ctx.attr.exts:
+        info = ext[ExtensionInfo]
+        name = ctx.attr.ext_filename.format(
+            architecture = systemd_arch(info.architecture) if info.architecture != None else "any",
+            name = info.name,
+            version = info.version,
+            **((info.os_release_flags or {}) | info.ext_release_flags)
+        ) + ".raw"
+        if name in links:
+            fail("Multiple extensions have the same name: {name}".format(name = name))
+        [extension] = ext[DefaultInfo].files.to_list()
+        args.add_all("--extension", [name, extension])
+        inputs.append(extension)
+        links[name] = extension
+
+    for ext_bundle in ctx.attr.ext_bundles:
+        info = ext_bundle[ExtensionBundleInfo]
+        name = ctx.attr.ext_bundle_filename.format(
+            architecture = systemd_arch(info.architecture) if info.architecture != None else "any",
+            **(info.os_release_flags or {})
+        ) + ".tar"
+        if name in links:
+            fail("Multiple extension bundles have the same name: {name}".format(name = name))
+        [bundle] = ext_bundle[DefaultInfo].files.to_list()
+        args.add_all("--bundle", [name, bundle])
+        inputs.append(bundle)
+        links[name] = bundle
+
+    links = {paths.join(base, name): target for name, target in links.items()}
+
+    ctx.actions.run(
+        mnemonic = "SysupdateHash",
+        executable = ctx.executable._hash_script,
+        arguments = [args],
+        outputs = [hashes],
+        inputs = inputs,
+    )
+
+    return [DefaultInfo(
+        files = depset([hashes]),
+        runfiles = ctx.runfiles(files = [hashes], symlinks = links),
+    )]
+
+sysupdate_bundle = rule(
+    implementation = _sysupdate_bundle_impl,
+    attrs = {
+        "image_filename": attr.string(
+            mandatory = True,
+            doc = "The name at which to serve images, formatted with `architecture` and `os-release` flags.",
+        ),
+        "images": attr.label_list(
+            providers = [ImageInfo],
+            doc = "Image files to host.",
+        ),
+        "ext_filename": attr.string(
+            mandatory = True,
+            doc = "The name at which to serve extensions, formatted with `architecture`, `name`, `version`, the base image's `os-release` flags, and `extension-release` flags.",
+        ),
+        "exts": attr.label_list(
+            providers = [ExtensionInfo],
+            doc = "Sysext files to host.",
+        ),
+        "ext_bundle_filename": attr.string(
+            mandatory = True,
+            doc = "The name at which to serve extension bundles, formatted with `architecture`, and the base image's `os-release` flags.",
+        ),
+        "ext_bundles": attr.label_list(
+            providers = [ExtensionBundleInfo],
+            doc = "Sysext bundle files to host.",
+        ),
+        "_hash_script": attr.label(
+            default = ":sysupdate_hash",
+            executable = True,
+            cfg = "exec",
+        ),
+    },
+)
 
 _SERVER_SRC = Label("//internal:sysupdate.py")
 
-def _sysupdate_server_impl(name, images, sysexts, visibility):
-    partitions = name + "_partitions"
-    native.filegroup(
-        name = partitions,
-        srcs = images,
-        output_group = "partitions",
-    )
-    ukis = name + "_ukis"
-    native.filegroup(
-        name = ukis,
-        srcs = images,
-        output_group = "ukis",
-    )
-
-    # Use manual paths instead of ["**"] due to bazel-contrib/bazel-lib#1293
-    root_paths = []
-    for image in images + sysexts:
-        if image.package:
-            root_paths.extend([image.package, "{}/{}".format(image.package, image.name)])
-        else:
-            root_paths.append(image.name)
-    staging = name + "_staging"
-    copy_to_directory(
-        name = staging,
-        srcs = [":" + partitions, ":" + ukis] + sysexts,
-        root_paths = root_paths,
-    )
-
-    shasums = name + "_sha256sums"
-    native.genrule(
-        name = shasums,
-        srcs = [":" + staging],
-        outs = [name + ".SHA256SUMS"],
-        cmd = """
-            shopt -s nullglob
-            cd "$<"
-            files=(./*)
-            if (( $${#files[@]} )); then
-                "$$OLDPWD"/$(COREUTILS_BIN) sha256sum "$${files[@]}"
-            fi > "$$OLDPWD/$@"
-        """,
-        toolchains = ["@bazel_lib//lib:coreutils_toolchain_type"],
-    )
+def _sysupdate_server_impl(name, visibility, **kwargs):
+    sysupdate_bundle(name = name + "_hashes", **kwargs)
 
     py_binary(name = name + "_bin", srcs = [_SERVER_SRC], main = _SERVER_SRC)
 
@@ -58,27 +125,15 @@ def _sysupdate_server_impl(name, images, sysexts, visibility):
     wrapper(
         name = name,
         binary = name + "_bin",
-        arguments = ["$(rootpaths :{})".format(n) for n in [staging, shasums]],
-        data = [":" + n for n in [staging, shasums]],
+        arguments = ["$(rootpaths :{name}_hashes)".format(name = name)],
+        data = [":" + name + "_hashes"],
         visibility = visibility,
     )
 
 sysupdate_server = macro(
     implementation = _sysupdate_server_impl,
     doc = "A simple local server to host sysupdate transfers.",
-    attrs = {
-        "images": attr.label_list(
-            providers = [ImageInfo],
-            # necessary for the root_paths workaround above
-            configurable = False,
-            doc = "Image files to host.",
-        ),
-        "sysexts": attr.label_list(
-            providers = [ExtensionInfo],
-            configurable = False,
-            doc = "Sysext files to host.",
-        ),
-    },
+    inherit_attrs = sysupdate_bundle,
 )
 
 _DIR = "{} uid=0 gid=0 mode=0755 time=0 type=dir"
@@ -90,7 +145,7 @@ def _sysext_mtree_impl(ctx):
     files = {}
     directories = set([
         ctx.attr.directory.format(**s[ExtensionInfo].os_release_flags)
-        for s in ctx.attr.sysexts
+        for s in ctx.attr.exts
         if s[ExtensionInfo].os_release_flags
     ])
     if not directories:
@@ -99,17 +154,14 @@ def _sysext_mtree_impl(ctx):
     if len(directories) != 1:
         fail("Expected one prefix directory for all sysexts, got {}".format(len(directories)))
     [directory] = directories
+    directory = directory or "."
     parts = directory.split("/") if directory else []
-    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))]
-    if directory:
-        dirs += [
-            "{}/confext".format(directory),
-            "{}/sysext".format(directory),
-        ]
-    else:
-        dirs += ["./confext", "./sysext"]
+    dirs = ["/".join(parts[:i + 1]) for i in range(len(parts))] + [
+        "{}/confext".format(directory),
+        "{}/sysext".format(directory),
+    ]
 
-    for sysext in ctx.attr.sysexts:
+    for sysext in ctx.attr.exts:
         info = sysext[ExtensionInfo]
         if info.version:
             filename = "{type}/{name}.raw.v/{name}_{version}.raw".format(
@@ -119,8 +171,7 @@ def _sysext_mtree_impl(ctx):
             )
         else:
             filename = "{type}/{name}.raw".format(type = info.ext_type, name = info.name)
-        if directory:
-            filename = "{}/{}".format(directory, filename)
+        filename = "{}/{}".format(directory or ".", filename)
         for file in sysext[DefaultInfo].files.to_list():
             files[file.path] = filename
 
@@ -138,8 +189,8 @@ def _sysext_mtree_impl(ctx):
 _sysext_mtree = rule(
     implementation = _sysext_mtree_impl,
     attrs = {
-        "sysexts": attr.label_list(
-            mandatory = True,
+        "exts": attr.label_list(
+            allow_empty = False,
             allow_files = [".raw"],
             providers = [ExtensionInfo],
             doc = "Sysexts to bundle, must all be built from the same base",
@@ -153,45 +204,39 @@ _sysext_mtree = rule(
     },
 )
 
-def _named_tar_impl(ctx):
-    if ctx.attr.filename:
-        filenames = set([
-            ctx.attr.filename.format(**s[ExtensionInfo].os_release_flags)
-            for s in ctx.attr.sysexts
-            if s[ExtensionInfo].os_release_flags
-        ])
-        if not filenames:
-            # Check that we have no format specifiers
-            filenames = [ctx.attr.filename.format()]
-        if len(filenames) != 1:
-            fail("Expected one formatted filename for all sysexts, got {}".format(len(filenames)))
-        [filename] = filenames
-    else:
-        filename = ctx.label.name + ".tar"
-    out = ctx.actions.declare_file(filename)
-    ctx.actions.symlink(output = out, target_file = ctx.file.src)
-    return [DefaultInfo(files = depset([out]))]
+def _tar_impl(ctx):
+    providers = tar_lib.implementation(ctx)
+    sysexts = [s[ExtensionInfo] for s in ctx.attr.srcs]
+    architectures = set([s.architecture for s in sysexts]).difference([None])
 
-_named_tar = rule(
-    implementation = _named_tar_impl,
-    attrs = {
-        "src": attr.label(allow_single_file = [".tar"], mandatory = True),
-        "sysexts": attr.label_list(providers = [ExtensionInfo], mandatory = True),
-        "filename": attr.string(),
-    },
+    if len(architectures) > 1:
+        fail("Cannot bundle extensions with multiple architectures")
+    elif architectures:
+        [architecture] = architectures
+    else:
+        architecture = None
+
+    os_release_flags = [s.os_release_flags for s in sysexts if s.os_release_flags != None]
+    if not all([flags == os_release_flags[0] for flags in os_release_flags[1:]]):
+        fail("Cannot bundle extensions with different `os_release_flags`")
+
+    return providers + [ExtensionBundleInfo(
+        architecture = architecture,
+        os_release_flags = os_release_flags[0] if os_release_flags else None,
+    )]
+
+_tar = rule(
+    implementation = _tar_impl,
+    attrs = tar_lib.attrs,
+    toolchains = [tar_lib.toolchain_type, "@bazel_lib//lib:coreutils_toolchain_type"],
 )
 
-def _sysext_tar_impl(name, visibility, filename, **kwargs):
-    sysexts = kwargs["sysexts"]
+def _sysext_tar_impl(name, visibility, **kwargs):
     _sysext_mtree(name = name + "_mtree", **kwargs)
-    tar(name = name + "_tar", srcs = sysexts, mtree = ":" + name + "_mtree")
-
-    # To name the sysext correctly for serving with sysupdate
-    _named_tar(
+    _tar(
         name = name,
-        filename = filename,
-        src = name + "_tar",
-        sysexts = sysexts,
+        srcs = kwargs["exts"],
+        mtree = ":" + name + "_mtree",
         visibility = visibility,
     )
 
@@ -199,5 +244,4 @@ extension_tar = macro(
     implementation = _sysext_tar_impl,
     doc = "Bundle a group of extensions into an archive, for serving as an update.",
     inherit_attrs = _sysext_mtree,
-    attrs = {"filename": attr.string()},
 )

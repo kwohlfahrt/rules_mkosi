@@ -13,10 +13,10 @@ fi
 ARGS=()
 HOST_ARCH=$(uname -m)
 DISK_BUS=virtio-blk
-declare -A CREDENTIALS
+declare -A CREDENTIALS=()
 CMDLINE_EXTRA=()
 QEMU_ARGS=()
-declare -A SYSUPDATES
+declare -A SYSUPDATES=()
 
 # Normalise `uname -m` to qemu names
 case $HOST_ARCH in

@@ -6,7 +6,7 @@ shopt -s nullglob
 ARGS=()
 EXTRAS=()
 FILTER_ARGS=()
-declare -A OS_RELEASE
+declare -A OS_RELEASE=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT=$2; shift;;
