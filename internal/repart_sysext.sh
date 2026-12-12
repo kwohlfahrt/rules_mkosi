@@ -4,7 +4,7 @@ set -eu
 
 ARGS=()
 DEFINITIONS=()
-declare -A SYSEXT_RELEASE
+declare -A SYSEXT_RELEASE=()
 while [[ $# -gt 0 ]]; do
     case $1 in
         --out) OUT="$2"; shift;;
