@@ -36,6 +36,7 @@ ExtensionRootInfo = provider(
     fields = {
         "os_release_flags": "The parent OS release flags",
         "os_release": "The parent `os-release` file",
+        "arch": "The root's target machine architecture",
     },
 )
 
@@ -48,6 +49,7 @@ ExtensionInfo = provider(
         "ext_type": "The type of extension (`sysext` or `confext`)",
         "ext_release_flags": "The extension version flags",
         "ext_release": "The `extension-release` file",
+        "architecture": "The extension's target machine architecture",
     },
 )
 

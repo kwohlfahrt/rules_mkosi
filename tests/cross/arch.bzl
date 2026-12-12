@@ -1,6 +1,6 @@
 """Configuration transitions for the cross test build"""
 
-load("//:providers.bzl", "ExtensionInfo", "ImageInfo")
+load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "ImageInfo", "RootInfo")
 
 def _platforms_impl(settings, attr):
     return {
@@ -13,7 +13,14 @@ _platforms = transition(
     outputs = ["//command_line_option:platforms"],
 )
 
-_PROVIDERS = [DefaultInfo, OutputGroupInfo, ImageInfo, ExtensionInfo]
+_PROVIDERS = [
+    DefaultInfo,
+    OutputGroupInfo,
+    ImageInfo,
+    ExtensionInfo,
+    RootInfo,
+    ExtensionRootInfo,
+]
 
 def _for_platforms_impl(ctx):
     [target] = ctx.attr.target
