@@ -10,6 +10,9 @@ ConditionDirectoryNotEmpty=!/var/lib/extensions.d/%M_%A
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# Persist /etc across sysext refreshes
+ExecStartPre=mkdir -p /var/lib/extensions.mutable
+ExecStartPre=ln -sfnT /etc /var/lib/extensions.mutable/etc
 ExecStart=/usr/lib/systemd/systemd-sysupdate update %A
 
 [Install]

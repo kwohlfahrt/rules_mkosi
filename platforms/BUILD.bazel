@@ -18,3 +18,19 @@ platform(
     exec_properties = {"container-image": "docker://fedora:45"},
     parents = ["@platforms//host:host"],
 )
+
+platform(
+    name = "x86_64-linux",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)
+
+platform(
+    name = "aarch64-linux",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:aarch64",
+    ],
+)

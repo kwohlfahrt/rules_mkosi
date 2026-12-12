@@ -42,7 +42,7 @@ rpm_toolchain = rule(
     implementation = _rpm_toolchain_impl,
     doc = "Set up a toolchain from RPM packages.",
     attrs = {
-        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo]),
+        "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo], cfg = "exec"),
         "_template": attr.label(allow_single_file = True, default = ":sandbox"),
         "_install_script": attr.label(default = ":install.sh", allow_single_file = [".sh"]),
     },

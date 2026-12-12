@@ -1,12 +1,13 @@
 """Rules for assembling image files"""
 
 load("//:providers.bzl", "ImageInfo", "RootInfo")
-load(":misc.bzl", "ArchInfo")
+load(":misc.bzl", "systemd_arch")
 load(":root.bzl", "MODULE_FILTERS")
 load(":uki.bzl", "uki")
 
 def _partitions_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
+    arch = ctx.attr.root[RootInfo].arch
 
     partitions = ctx.actions.declare_directory(ctx.label.name)
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
@@ -25,7 +26,7 @@ def _partitions_impl(ctx):
     args.add("--out", partitions.path)
     args.add("--hashes", hashes)
     args.add("--name", name)
-    args.add("--arch", ctx.attr._arch[ArchInfo].systemd)
+    args.add("--arch", systemd_arch(arch))
     args.add("--seed", ctx.attr.seed)
 
     if ctx.file.base != None:
@@ -59,6 +60,8 @@ def _partitions_impl(ctx):
         ImageInfo(
             hashes = hashes,
             sector_size = sector_size,
+            # Multi-arch images are not supported (yet).
+            architectures = [arch],
         ),
     ]
 
@@ -85,7 +88,6 @@ _partitions = rule(
         "image_name": attr.string(
             doc = "Name for the generated image and partitions, formatted with the root's `os_release` flags.",
         ),
-        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -135,7 +137,6 @@ image = macro(
     attrs = {
         "base": None,
         "ukis": None,
-        "arch": None,
         "root": attr.label(
             allow_single_file = [".tar"],
             providers = [RootInfo],

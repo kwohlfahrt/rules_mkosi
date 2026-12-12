@@ -1,7 +1,7 @@
 """Rules for booting images in a VM, for testing"""
 
 load("//:providers.bzl", "ImageInfo")
-load(":misc.bzl", "write_wrapper")
+load(":misc.bzl", "ARCHITECTURES", "qemu_arch", "write_wrapper")
 
 def _single_file(target):
     [file] = target[DefaultInfo].files.to_list()
@@ -9,12 +9,21 @@ def _single_file(target):
 
 def _vm_args(ctx):
     runfiles = ctx.runfiles(files = [ctx.file._vm_sh, ctx.file.image])
+    if ctx.attr.arch:
+        arch = ctx.attr.arch
+    elif len(ctx.attr.image[ImageInfo].architectures) == 1:
+        [arch] = ctx.attr.image[ImageInfo].architectures
+    else:
+        fail("Multi-platform images are not yet supported.")
+
     args = [
         ctx.file.image.short_path,
         "--disk-size",
         ctx.attr.disk_size,
         "--disk-bus",
         ctx.attr.disk_bus,
+        "--arch",
+        qemu_arch(arch),
     ]
     if ctx.attr.root_password:
         args += ["--root-password", ctx.attr.root_password]
@@ -47,8 +56,8 @@ _VM_ATTRS = {
     "image": attr.label(allow_single_file = [".raw"], providers = [ImageInfo], mandatory = True),
     "disk_size": attr.string(default = "4G"),
     "disk_bus": attr.string(default = "virtio-blk", values = ["virtio-blk", "virtio-scsi"]),
-    "memory": attr.string(default = "2G"),
-    "cpus": attr.int(default = 2),
+    "memory": attr.string(default = "1G"),
+    "cpus": attr.int(default = 1),
     "credentials": attr.string_keyed_label_dict(allow_files = True, doc = "Credentials to inject via SMBIOS."),
     "units": attr.label_list(allow_files = _SYSTEMD_UNIT_TYPES, doc = "Systemd units to inject via SMBIOS."),
     "cmdline_extra": attr.string_list(doc = "Extra kernel command-line."),
@@ -57,6 +66,7 @@ _VM_ATTRS = {
     "sysupdates": attr.string_keyed_label_dict(
         doc = "`sysupdate_server` targets to run, keyed by the `address:port` in QEMU's user network.",
     ),
+    "arch": attr.string(values = ARCHITECTURES.values()),
     "_vm_sh": attr.label(default = ":vm.sh", allow_single_file = [".sh"]),
 }
 
@@ -66,6 +76,18 @@ vm = rule(
     executable = True,
     attrs = _VM_ATTRS,
 )
+
+_units = ["B", "K", "M", "G", "T", "P", "E"]
+
+def _parse_memory_mb(memory):
+    if memory[-1] in _units:
+        qty, unit = memory[:-1], memory[-1]
+    else:
+        qty, unit = memory, "M"
+    qty = int(qty)
+    exp = _units.index(unit)
+    bytes = qty << (10 * exp)
+    return bytes // 1000
 
 def _vm_test_impl(ctx):
     args, runfiles = _vm_args(ctx)
@@ -79,10 +101,17 @@ def _vm_test_impl(ctx):
         ctx.file._vm_sh.short_path,
         expected.short_path,
     ] + args)
+
+    memory_mb = _parse_memory_mb(ctx.attr.memory)
     return [
         DefaultInfo(executable = out, runfiles = runfiles),
         # qemu needs the host's accelerator, firmware and tools.
-        testing.ExecutionInfo({"local": "", "no-sandbox": ""}),
+        testing.ExecutionInfo({
+            "local": "",
+            "no-sandbox": "",
+            "cpu:%d" % ctx.attr.cpus: "",
+            "resources:memory:%d" % memory_mb: "",
+        }),
     ]
 
 vm_test = rule(
@@ -96,4 +125,6 @@ vm_test = rule(
         ),
         "_vm_test_sh": attr.label(default = ":vm_test.sh", allow_single_file = [".sh"]),
     },
+    # Don't use the default exec group, we run foreign targets via QEMU TCG
+    exec_groups = {"test": exec_group()},
 )

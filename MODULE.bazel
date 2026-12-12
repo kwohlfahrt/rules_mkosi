@@ -7,7 +7,7 @@ bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "tar.bzl", version = "0.10.8")
 bazel_dep(name = "rules_python", version = "2.3.2")
 
-register_toolchains("//toolchain:linux_aarch64")
+register_toolchains("//toolchain:all")
 
 dnf_tools = use_extension("//:extensions.bzl", "dnf")
 dnf_tools.lock(
@@ -17,7 +17,10 @@ dnf_tools.lock(
 use_repo(dnf_tools, "dnf_tools")
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
-python.toolchain(python_version = "3.14", is_default = True)
+python.toolchain(
+    is_default = True,
+    python_version = "3.14",
+)
 
 # dev dependencies for ./tests directory
 
@@ -50,4 +53,26 @@ dnf.lock(
     name = "dnf_rpms_minimal_initrd",
     lockfile = "//tests/minimal:initrd.lock.json",
 )
-use_repo(dnf, "dnf_rpms", "dnf_rpms_initrd", "dnf_rpms_k8s", "dnf_rpms_minimal", "dnf_rpms_minimal_initrd")
+dnf.lock(
+    name = "dnf_rpms_cross",
+    lockfile = "//tests/cross:root.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_cross_initrd",
+    lockfile = "//tests/cross:initrd.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_cross_nft",
+    lockfile = "//tests/cross:nft_root.lock.json",
+)
+use_repo(
+    dnf,
+    "dnf_rpms",
+    "dnf_rpms_initrd",
+    "dnf_rpms_k8s",
+    "dnf_rpms_minimal",
+    "dnf_rpms_minimal_initrd",
+    "dnf_rpms_cross",
+    "dnf_rpms_cross_initrd",
+    "dnf_rpms_cross_nft",
+)

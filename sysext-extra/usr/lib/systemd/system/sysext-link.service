@@ -11,12 +11,11 @@ ConditionDirectoryNotEmpty=/var/lib/extensions.d/%M_%A
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# Persist /etc across sysext refreshes
+ExecStartPre=mkdir -p /var/lib/extensions.mutable
+ExecStartPre=ln -sfnT /etc /var/lib/extensions.mutable/etc
 ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A/sysext /run/extensions
 ExecStart=/usr/bin/ln -sfnT /var/lib/extensions.d/%M_%A/confext /run/confexts
-
-# Persist /etc across sysext refreshes
-ExecStart=mkdir -p /var/lib/extensions.mutable
-ExecStart=ln -sfnT /etc /var/lib/extensions.mutable/etc
 
 [Install]
 WantedBy=systemd-sysext.service systemd-confext.service

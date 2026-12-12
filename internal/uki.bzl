@@ -2,7 +2,7 @@
 
 load("//:providers.bzl", "ImageInfo", "KernelInfo", "RootInfo")
 load(":initrd.bzl", "cpio_archive")
-load(":misc.bzl", "ArchInfo")
+load(":misc.bzl", "systemd_arch")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _kernel_impl(ctx):
@@ -38,7 +38,7 @@ def _kernel_impl(ctx):
             version = version,
             modules = modules,
             stub = root.efi,
-            arch = ctx.attr._arch[ArchInfo].systemd,
+            arch = root.arch,
         ),
     ]
 
@@ -48,7 +48,6 @@ _kernel = rule(
         "root": attr.label(providers = [RootInfo]),
         "modules": attr.string_list(default = ["*"]),
         "firmwares": attr.string_list(default = ["*"]),
-        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_extract_script": attr.label(
             default = ":extract_modules.sh",
             allow_single_file = [".sh"],
@@ -77,7 +76,7 @@ def _ukify_impl(ctx):
     args.add("--out", out)
     args.add("--version", kernel.version)
     args.add("--linux", kernel.image)
-    args.add("--arch", kernel.arch)
+    args.add("--arch", systemd_arch(kernel.arch))
     args.add("--stub", kernel.stub)
     args.add_all(ctx.files.initrds, before_each = "--initrd")
     args.add("--os-release", root.os_release)

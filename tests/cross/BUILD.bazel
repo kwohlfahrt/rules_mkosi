@@ -1,0 +1,143 @@
+"""Cross-architecture compilation and testing"""
+
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+load("//:defs.bzl", "extension", "extension_root", "extension_tar", "image", "initrd", "root", "sysupdate_server", "vm", "vm_test")
+load(":arch.bzl", "for_platforms")
+
+PLATFORMS = {
+    "aarch64": "//platforms:aarch64-linux",
+    "x86_64": "//platforms:x86_64-linux",
+}
+
+ARCHS = PLATFORMS.keys()
+
+[
+    (
+        for_platforms(
+            name = "image_" + arch,
+            platforms = [platform],
+            target = ":image",
+        ),
+        for_platforms(
+            name = "extensions-tar_" + arch,
+            platforms = [platform],
+            target = ":extensions-tar",
+        ),
+        # TODO: One server for all updates, with `%a` target
+        sysupdate_server(
+            name = "sysupdate_" + arch,
+            sysexts = [":extensions-tar_" + arch],
+        ),
+        vm_test(
+            name = "vm_test_" + arch,
+            timeout = "short",
+            credentials = {
+                "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+            },
+            expect = "running",
+            image = ":image_" + arch,
+            sysupdates = {"10.0.2.100:80": ":sysupdate_" + arch},
+            units = glob(["test-services/*.service"]),
+        ),
+    )
+    for arch, platform in PLATFORMS.items()
+]
+
+image(
+    name = "image",
+    cmdline = [
+        "rw",
+        "systemd.firstboot=headless",
+    ],
+    initrds = [":initrd"],
+    repart_d = [":repart.d"],
+    root = ":root",
+    uki_modules = ["kernel/fs/ext4/ext4"],
+)
+
+root(
+    name = "root",
+    architectures = ARCHS,
+    extras = [
+        ":repart-tar",
+        ":extra-tar",
+        "//:sysext-extra",
+    ],
+    os_release = {
+        "IMAGE_ID": "cross",
+        "IMAGE_VERSION": "1",
+    },
+    pkgs = [
+        "systemd",
+        "systemd-boot",
+        "systemd-networkd",
+        "systemd-container",
+        "libcurl-minimal",
+        "libarchive",
+        "kernel-core",
+        "udev",
+        "dbus-broker",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_cross//:rpms",
+)
+
+tar(
+    name = "repart-tar",
+    srcs = glob(["repart.d/*"]),
+    mutate = mutate(
+        package_dir = "usr/lib",
+        strip_prefix = package_name(),
+    ),
+)
+
+tar(
+    name = "extra-tar",
+    srcs = glob(["test-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-extra"),
+)
+
+initrd(
+    name = "initrd",
+    architectures = ARCHS,
+    pkgs = [
+        "systemd",
+        "udev",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_cross_initrd//:rpms",
+)
+
+extension_tar(
+    name = "extensions-tar",
+    filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions.tar",
+    sysexts = [":nft"],
+)
+
+extension(
+    name = "nft",
+    ext_name = "nft",
+    ext_release = {"SYSEXT_IMAGE_ID": "nft"},
+    root = ":nft_root",
+)
+
+extension_root(
+    name = "nft_root",
+    architectures = ARCHS,
+    baseroot = ":root",
+    # The base keeps every module, so the sysext only adds the userspace
+    firmwares = [],
+    modules = [],
+    pkgs = ["nftables"],
+    rpms = "@dnf_rpms_cross_nft//:rpms",
+)
+
+# Debug target
+vm(
+    name = "vm",
+    image = ":image",
+    root_password = "root",
+    sysupdates = {"10.0.2.100:80": ":sysupdate_aarch64"},
+    units = glob(["test-services/*.service"]),
+)

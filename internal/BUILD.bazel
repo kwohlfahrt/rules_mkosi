@@ -1,8 +1,9 @@
-load(":misc.bzl", "SYSTEMD_ARCHITECTURES", "arch")
+load(":misc.bzl", "ARCHITECTURES", "arch")
 
 exports_files([
     "dnf_install.sh",
     "dnf_resolve.sh",
+    "dnf_merge.sh",
     "finish_root.sh",
     "finish_initrd.sh",
     "finish_sysext.sh",
@@ -18,6 +19,6 @@ exports_files([
 
 arch(
     name = "arch",
-    systemd = select(SYSTEMD_ARCHITECTURES),
+    arch = select(ARCHITECTURES),
     visibility = ["//visibility:public"],
 )

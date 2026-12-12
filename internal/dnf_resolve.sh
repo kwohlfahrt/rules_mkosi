@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-set -eu
+set -euo pipefail
 
 join_by() { local IFS="$1"; shift; echo "$*"; }
 
@@ -11,8 +11,8 @@ while [[ $# -gt 0 ]]; do
         --out) OUT="$2"; shift;;
         --config) CONFIG="$2"; shift;;
         --repos) REPOS+=("$2"); shift;;
+        --arch) ARCH="$2"; shift;;
         --baseroot) BASEROOT="$2"; shift;;
-        --metadata) METADATA="$2"; shift;;
         --koji-urls) KOJI_URLS="$2"; shift;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) PKGS+=("$1");;
@@ -20,7 +20,6 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-manifest=$(mktemp)
 repoinfo=$(mktemp)
 root=$(mktemp -d)
 
@@ -30,9 +29,9 @@ fi
 
 REPOSDIR="$(join_by , "${REPOS[@]}")"
 
-dnf manifest new --installroot="$root" --use-system --manifest="$manifest" \
-    --config="$CONFIG" --setopt=reposdir="$REPOSDIR" "${PKGS[@]}"
-
+dnf manifest new --arch="$ARCH" --installroot="$root" --use-system \
+    --manifest="$OUT" --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
+    "${PKGS[@]}"
 dnf repo info --json --installroot="$root" --config="$CONFIG" \
     --setopt=reposdir="$REPOSDIR" > "$repoinfo"
 
@@ -40,20 +39,24 @@ dnf repo info --json --installroot="$root" --config="$CONFIG" \
 # not emit it; resolve it here so fetches can fall back to Koji, which
 # keeps packages that have been garbage-collected from the mirrors.
 readarray -t nevras < <(
-    yq '.data.packages | to_entries[] | .key as $arch | .value[] | .name + "-" + .evr + "." + $arch' < "$manifest"
+    yq '.data.packages | to_entries[] | .key as $arch | .value[] | .name + "-" + .evr + "." + $arch' < "$OUT"
 )
+if [[ "${#nevras[@]}" -lt 1 ]]; then
+    echo "No packages resolved." >&2; exit 1
+fi
 srpms=$(mktemp)
-dnf repoquery --installroot="$root" --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
+dnf repoquery --installroot="$root" --forcearch="$ARCH" \
+    --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
     --queryformat '"%{name}": "%{sourcerpm}"\n' "${nevras[@]}" > "$srpms"
 srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
     .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))
-)' "$manifest"
+)' "$OUT"
 
 if [[ -v BASEROOT ]]; then
     readarray -t overlap < <(
         comm -12 \
             <(rpm -qa --root "$root" --qf '%{NAME}\n' | sort -u) \
-            <(yq '.data.packages[][].name' < "$manifest" | sort -u)
+            <(yq '.data.packages[][].name' < "$OUT" | sort -u)
     )
 
     if [[ "${#overlap[@]}" -gt 0 ]]; then
@@ -87,7 +90,7 @@ while IFS=$'\t' read -r repo_id url; do
             "url": strenv(url),
             "sha256": strenv(sha256),
             "fingerprints": (strenv(fingerprints) | split("\n"))
-        }]' "$manifest"
+        }]' "$OUT"
 done < "$keylist"
 
 if [[ -v KOJI_URLS ]]; then
@@ -95,15 +98,7 @@ if [[ -v KOJI_URLS ]]; then
     # fall back to it.
     koji=$KOJI_URLS yq -i 'load(strenv(koji)) as $koji | .data.repositories |= map(
         .id as $id | with(select($koji | has($id)); .koji_url = $koji[$id])
-    )' "$manifest"
+    )' "$OUT"
 fi
 
-meta=$(mktemp)
-confhash=$(sha256sum -b "$CONFIG" | cut -d' ' -f1)
-repohashes=$(mktemp)
-find "${REPOS[@]}" -type f -name "*.repo" | xargs sha256sum -b | cut -d' ' -f1 > "$repohashes"
-confhash=$confhash repohashes=$repohashes yq '. + {
-    "conf": strenv(confhash),
-    "repos": (load_str(strenv(repohashes)) | split("\n") | filter(. != ""))
-}' < "$METADATA" > "$meta"
-meta=$meta yq --prettyPrint -o json '.inputs = load(strenv(meta)) | sort_keys(..)' < "$manifest" > "$OUT"
+arch=$ARCH yq -i '.data.packages.noarch[] |= (.parent_archs = [strenv(arch)])' "$OUT"

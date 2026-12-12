@@ -7,7 +7,7 @@ KernelInfo = provider(
         "stub": "The EFI stub file",
         "modules": "Directory containing modules for the kernel image",
         "version": "File containing the kernel's uname",
-        "arch": "The kernel's machine architecture",
+        "arch": "The kernel's target machine architecture",
     },
 )
 
@@ -18,6 +18,7 @@ RootInfo = provider(
         "os_release": "The `/etc/os-release` file, for sysext compatibility",
         "modules": "The original kernel and modules, before filtering",
         "efi": "The EFI stub",
+        "arch": "The root's target machine architecture",
     },
 )
 
@@ -26,6 +27,7 @@ ImageInfo = provider(
     fields = {
         "hashes": "File containing the partition hashes",
         "sector_size": "Disk image sector size",
+        "architectures": "The image's target machine architectures",
     },
 )
 
@@ -34,6 +36,7 @@ ExtensionRootInfo = provider(
     fields = {
         "os_release_flags": "The parent OS release flags",
         "os_release": "The parent `os-release` file",
+        "arch": "The root's target machine architecture",
     },
 )
 
@@ -46,6 +49,7 @@ ExtensionInfo = provider(
         "ext_type": "The type of extension (`sysext` or `confext`)",
         "ext_release_flags": "The extension version flags",
         "ext_release": "The `extension-release` file",
+        "architecture": "The extension's target machine architecture",
     },
 )
 

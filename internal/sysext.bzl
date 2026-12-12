@@ -3,7 +3,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "RootInfo")
 load(":dnf.bzl", "dnf_install", "locked_rpms")
-load(":misc.bzl", "ArchInfo")
+load(":misc.bzl", "ArchInfo", "systemd_arch")
 load(":root.bzl", "MODULE_FILTERS")
 
 def _root_impl(ctx):
@@ -11,6 +11,9 @@ def _root_impl(ctx):
 
     baseinfo = ctx.attr.baseroot[RootInfo] if ctx.attr.baseroot else None
     out = ctx.actions.declare_file("{name}.tar".format(name = ctx.label.name))
+    arch = ctx.attr._arch[ArchInfo].name
+    if baseinfo != None and baseinfo.arch != arch:
+        fail("`baseroot` does not match the configured architecture")
 
     args = ctx.actions.args()
     inputs = [ctx.file._sysext_script, ctx.file._filter_script] + ctx.files.extras
@@ -42,6 +45,7 @@ def _root_impl(ctx):
         ExtensionRootInfo(
             os_release_flags = baseinfo.os_release_flags if baseinfo else None,
             os_release = baseinfo.os_release if baseinfo else None,
+            arch = arch,
         ),
     ]
 
@@ -61,6 +65,7 @@ _root = rule(
     implementation = _root_impl,
     attrs = _root_attrs | {
         "root": attr.label(allow_single_file = [".tar"]),
+        "_arch": attr.label(default = "//internal:arch", providers = [ArchInfo]),
         "_sysext_script": attr.label(default = ":finish_sysext.sh", allow_single_file = [".sh"]),
         "_filter_script": attr.label(default = ":filter_modules.sh", allow_single_file = [".sh"]),
     },
@@ -97,10 +102,10 @@ extension_root = macro(
 def _sysext_impl(ctx):
     tc = ctx.toolchains["//toolchain:mkosi"]
     root_info = ctx.attr.root[ExtensionRootInfo] if ExtensionRootInfo in ctx.attr.root else None
-    arch = ctx.attr._arch[ArchInfo].systemd
-
-    sysext_release_flags = {"ARCHITECTURE": arch if not ctx.attr.noarch else "_any"}
-    sysext_release_flags |= ctx.attr.ext_release | {
+    arch = root_info.arch if root_info != None else ctx.attr._arch[ArchInfo].name
+    if ctx.attr.noarch:
+        arch = None
+    sysext_release_flags = ctx.attr.ext_release | {
         k: v[BuildSettingInfo].value
         for k, v in ctx.attr.ext_release_flags.items()
     }
@@ -139,8 +144,13 @@ def _sysext_impl(ctx):
     inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d
     for k, v in sysext_release_flags.items():
         args.add_all("--sysext-release", [k, v])
+    if "ARCHITECTURE" not in sysext_release_flags:
+        args.add_all("--sysext-release", ["ARCHITECTURE", systemd_arch(arch) if arch != None else "_any"])
     args.add("--seed", ctx.attr.seed)
-    args.add("--arch", arch if not ctx.attr.noarch else "x86-64")
+
+    # Pick an arbitrary arch for `noarch` images, so the partition IDs don't
+    # depend on the build host
+    args.add("--arch", systemd_arch(arch or "x86_64"))
     args.add("--name", sysext_name)
     if root_info != None and root_info.os_release:
         args.add("--os-release", root_info.os_release)
@@ -169,6 +179,7 @@ def _sysext_impl(ctx):
             ext_type = ctx.attr.ext_type,
             ext_release_flags = sysext_release_flags,
             ext_release = release,
+            architecture = arch,
         ),
     ]
 
