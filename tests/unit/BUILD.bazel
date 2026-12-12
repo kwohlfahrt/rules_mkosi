@@ -1,39 +1,39 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
-load("//:defs.bzl", "image")
-load(":image_test.bzl", "fake_root", "image_names_test")
+load("//:defs.bzl", "image", "sysupdate_bundle")
+load(":image_test.bzl", "fake_root", "sysupdate_bundle_test")
 
 string_setting(
     name = "image_version",
     build_setting_default = "0.1.0",
 )
 
-image_names_test(
-    name = "image_name_spec",
+sysupdate_bundle_test(
+    name = "sysupdate_spec",
     size = "small",
-    expected_name = "mkosi_0.1.0.efi",
-    target_under_test = ":image",
+    expected_names = {
+        "sysupdate/mkosi_0.1.0": "image",
+        "sysupdate/mkosi_0.1.0.efi": "image_uki.efi",
+    },
+    target_under_test = ":sysupdate",
 )
 
-image_names_test(
-    name = "image_name_nospec",
-    size = "small",
-    expected_name = "image_name_uki.efi",
-    target_under_test = ":image_name",
-)
-
-image(
-    name = "image_name",
-    repart_d = [],
-    root = ":root",
+sysupdate_bundle(
+    name = "sysupdate",
+    ext_bundle_filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions",
+    ext_filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}",
+    image_filename = "{IMAGE_ID}_{IMAGE_VERSION}",
+    images = [
+        ":image",
+    ],
     tags = ["manual"],
 )
 
 image(
     name = "image",
-    image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     repart_d = [],
     root = ":root",
     tags = ["manual"],
+    uki_name = "{IMAGE_ID}_{IMAGE_VERSION}",
 )
 
 fake_root(

@@ -86,16 +86,21 @@ vm(
 
 sysupdate_server(
     name = "sysupdate",
-    images = [
-        ":image",
-        ":image_next",
-    ],
-    sysexts = [
+    ext_bundle_filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions",
+    ext_bundles = [
         ":k8s-update-tar",
         ":k8s-update-tar_next",
+    ],
+    ext_filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}",
+    exts = [
         ":k8s",
         ":k8s_update",
         ":k8s_next",
+    ],
+    image_filename = "{IMAGE_ID}_{IMAGE_VERSION}",
+    images = [
+        ":image",
+        ":image_next",
     ],
 )
 
@@ -184,7 +189,7 @@ at_version(
 
 extension_tar(
     name = "k8s-update-tar",
-    sysexts = [
+    exts = [
         ":k8s",
         ":conf",
     ],

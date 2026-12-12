@@ -1,21 +1,27 @@
 """Analysis tests for the image macro."""
 
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("//:providers.bzl", "RootInfo")
 
-def _image_names_test_impl(ctx):
+def _sysupdate_bundle_test_impl(ctx):
     env = analysistest.begin(ctx)
     target = analysistest.target_under_test(env)
 
-    ukis = target[OutputGroupInfo].ukis.to_list()
-    asserts.equals(env, ctx.attr.expected_name, ukis[0].basename)
+    prefix = target.label.package
+
+    actual = {
+        paths.relativize(link.path, prefix): paths.relativize(link.target_file.short_path, prefix)
+        for link in target[DefaultInfo].default_runfiles.symlinks.to_list()
+    }
+    asserts.equals(env, ctx.attr.expected_names, actual)
 
     return analysistest.end(env)
 
-image_names_test = analysistest.make(
-    _image_names_test_impl,
-    attrs = {"expected_name": attr.string(mandatory = True)},
+sysupdate_bundle_test = analysistest.make(
+    _sysupdate_bundle_test_impl,
+    attrs = {"expected_names": attr.string_dict(mandatory = True)},
 )
 
 def _fake_root_impl(ctx):

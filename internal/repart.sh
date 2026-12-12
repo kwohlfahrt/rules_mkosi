@@ -59,7 +59,6 @@ systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --root="$root" --copy-source="$root" \
     --split=yes "$OUT".raw > "$HASHES"
 
-partitions=( "$OUT".*.raw )
-if [[ "${#partitions[@]}" -gt 0 ]]; then
-    mv -t "$OUT" "${partitions[@]}"
-fi
+for f in "$OUT".*.raw; do
+    mv "$f" "$OUT/${f#"$OUT".}"
+done

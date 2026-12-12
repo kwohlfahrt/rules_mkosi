@@ -1,6 +1,6 @@
 """Configuration transitions for the cross test build"""
 
-load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "ImageInfo", "RootInfo")
+load("//:providers.bzl", "ExtensionInfo", "ExtensionRootInfo", "ImageInfo", "RootInfo", "ExtensionBundleInfo")
 
 def _platforms_impl(settings, attr):
     return {
@@ -20,6 +20,7 @@ _PROVIDERS = [
     ExtensionInfo,
     RootInfo,
     ExtensionRootInfo,
+    ExtensionBundleInfo,
 ]
 
 def _for_platforms_impl(ctx):

@@ -5,7 +5,7 @@ Verify=no
 [Source]
 Type=url-file
 Path=http://10.0.2.100/
-MatchPattern=%M_@v.usr-%a.@u.raw
+MatchPattern=%M_@v/usr-%a.@u.raw
 
 [Target]
 Type=partition

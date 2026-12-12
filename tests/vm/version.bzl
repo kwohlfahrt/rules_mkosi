@@ -1,6 +1,6 @@
 """Configuration transitions for the VM test build"""
 
-load("//:providers.bzl", "ExtensionInfo", "ImageInfo")
+load("//:providers.bzl", "ExtensionBundleInfo", "ExtensionInfo", "ExtensionRootInfo", "ImageInfo", "RootInfo")
 
 _SETTINGS = {
     "image_version": "//tests/vm:image_version",
@@ -19,7 +19,15 @@ _versions = transition(
     outputs = _SETTINGS.values(),
 )
 
-_PROVIDERS = [DefaultInfo, OutputGroupInfo, ImageInfo, ExtensionInfo]
+_PROVIDERS = [
+    DefaultInfo,
+    OutputGroupInfo,
+    ImageInfo,
+    ExtensionInfo,
+    RootInfo,
+    ExtensionRootInfo,
+    ExtensionBundleInfo,
+]
 
 def _at_version_impl(ctx):
     [target] = ctx.attr.target

@@ -14,7 +14,7 @@ def _partitions_impl(ctx):
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
-    inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras + ctx.files.ukis
+    inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras
     args = ctx.actions.args()
     args.add(ctx.file.root)
     args.add("--out", partitions.path)
@@ -25,10 +25,13 @@ def _partitions_impl(ctx):
     if ctx.file.base != None:
         args.add("--base", ctx.file.base)
         inputs.append(ctx.file.base)
-    for name, uki in ctx.attr.ukis.items():
-        name = name.format(architecture = systemd_arch(arch), **os_release_flags)
-        [uki] = uki[DefaultInfo].files.to_list()
-        args.add_all("--uki", [name, uki])
+    if ctx.file.uki != None:
+        name = ctx.attr.uki_name.format(
+            architecture = systemd_arch(arch),
+            **os_release_flags
+        )
+        args.add_all("--uki", [name, ctx.file.uki])
+        inputs.append(ctx.file.uki)
     args.add_all(ctx.files.extras, before_each = "--extra")
     args.add_all(ctx.files.repart_d, before_each = "--definitions", expand_directories = False)
     if ctx.attr.sector_size:
@@ -51,7 +54,7 @@ def _partitions_impl(ctx):
         DefaultInfo(files = depset([img])),
         OutputGroupInfo(
             partitions = depset([partitions]),
-            ukis = depset(ctx.files.ukis),
+            ukis = depset([ctx.file.uki] if ctx.file.uki != None else []),
         ),
         ImageInfo(
             hashes = hashes,
@@ -76,7 +79,11 @@ _partitions = rule(
             providers = [RootInfo],
         ),
         "base": attr.label(allow_single_file = [".raw"]),
-        "ukis": attr.string_keyed_label_dict(allow_files = [".efi"]),
+        "uki_name": attr.string(
+            default = "boot",
+            doc = "The name of the UKI, formatted with `architecture` and `os-release` flags.",
+        ),
+        "uki": attr.label(allow_single_file = [".efi"]),
         "extras": attr.label_list(
             allow_files = [".tar"],
             doc = "Extra archives to unpack on top of the root filesystem.",
@@ -103,6 +110,7 @@ def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_f
     _partitions(
         name = name + "_base",
         extras = extras,
+        uki_name = uki_name,
         **kwargs
     )
     uki(
@@ -121,7 +129,8 @@ def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_f
         visibility = visibility,
         base = name + "_base",
         extras = extras,
-        ukis = {uki_name: ":" + name + "_uki"},
+        uki_name = uki_name,
+        uki = ":" + name + "_uki",
         **kwargs
     )
 
@@ -131,12 +140,7 @@ image = macro(
     inherit_attrs = _partitions,
     attrs = {
         "base": None,
-        "ukis": None,
-        "uki_name": attr.string(
-            mandatory = True,
-            configurable = False,
-            doc = "The name of the UKI, formatted with `architecture` and `os-release` flags.",
-        ),
+        "uki": None,
         "root": attr.label(
             allow_single_file = [".tar"],
             providers = [RootInfo],

@@ -12,6 +12,14 @@ PLATFORMS = {
 
 ARCHS = PLATFORMS.keys()
 
+sysupdate_server(
+    name = "sysupdates",
+    image_filename = "{IMAGE_ID}_{IMAGE_VERSION}_{architecture}",
+    ext_filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{architecture}_{version}",
+    ext_bundle_filename = "{IMAGE_ID}_{IMAGE_VERSION}_{architecture}_extensions",
+    ext_bundles = [":extensions-tar_" + arch for arch in PLATFORMS],
+)
+
 [
     (
         for_platforms(
@@ -24,11 +32,6 @@ ARCHS = PLATFORMS.keys()
             platforms = [platform],
             target = ":extensions-tar",
         ),
-        # TODO: One server for all updates, with `%a` target
-        sysupdate_server(
-            name = "sysupdate_" + arch,
-            sysexts = [":extensions-tar_" + arch],
-        ),
         vm_test(
             name = "vm_test_" + arch,
             timeout = "short",
@@ -37,7 +40,7 @@ ARCHS = PLATFORMS.keys()
             },
             expect = "running",
             image = ":image_" + arch,
-            sysupdates = {"10.0.2.100:80": ":sysupdate_" + arch},
+            sysupdates = {"10.0.2.100:80": ":sysupdates"},
             units = glob(["test-services/*.service"]),
         ),
     )
@@ -111,8 +114,7 @@ initrd(
 
 extension_tar(
     name = "extensions-tar",
-    filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions.tar",
-    sysexts = [":nft"],
+    exts = [":nft"],
 )
 
 extension(
@@ -138,6 +140,6 @@ vm(
     name = "vm",
     image = ":image",
     root_password = "root",
-    sysupdates = {"10.0.2.100:80": ":sysupdate_aarch64"},
+    sysupdates = {"10.0.2.100:80": ":sysupdates"},
     units = glob(["test-services/*.service"]),
 )

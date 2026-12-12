@@ -53,12 +53,11 @@ def write_wrapper(ctx, command):
     return out
 
 def _wrapper_impl(ctx):
-    exe = ctx.executable.binary
     runfiles = ctx.attr.binary[DefaultInfo].default_runfiles
-    runfiles = runfiles.merge(ctx.runfiles(files = [exe] + ctx.files.data))
+    runfiles = runfiles.merge_all([d[DefaultInfo].default_runfiles for d in ctx.attr.data])
 
     args = [ctx.expand_location(arg, targets = ctx.attr.data) for arg in ctx.attr.arguments]
-    out = write_wrapper(ctx, [exe.short_path] + args)
+    out = write_wrapper(ctx, [ctx.executable.binary.short_path] + args)
     return [DefaultInfo(executable = out, runfiles = runfiles)]
 
 wrapper = rule(
