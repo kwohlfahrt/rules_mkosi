@@ -130,13 +130,13 @@ image(
         "systemd.firstboot=headless",
         "systemd.machine_id=firmware",
     ],
-    image_name = "{IMAGE_ID}_{IMAGE_VERSION}",
     initrds = [":initrd"],
     repart_d = [":repart.d"],
     root = ":root",
     seed = SEED,
     uki_firmwares = [],
     uki_modules = modules,
+    uki_name = "{IMAGE_ID}_{IMAGE_VERSION}",
 )
 
 root(
@@ -184,7 +184,6 @@ at_version(
 
 extension_tar(
     name = "k8s-update-tar",
-    filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions.tar",
     sysexts = [
         ":k8s",
         ":conf",
@@ -235,7 +234,6 @@ extension(
     },
     ext_release_flags = {"SYSEXT_IMAGE_VERSION": ":sysext_version"},
     ext_version_flag = ":sysext_version",
-    filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}.raw",
     root = ":k8s_root",
     seed = SEED,
 )

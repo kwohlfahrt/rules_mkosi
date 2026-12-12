@@ -28,6 +28,7 @@ ImageInfo = provider(
         "hashes": "File containing the partition hashes",
         "sector_size": "Disk image sector size",
         "architectures": "The image's target machine architectures",
+        "os_release_flags": "Bazel-level attributes injected into `os-release`, for templating outputs",
     },
 )
 

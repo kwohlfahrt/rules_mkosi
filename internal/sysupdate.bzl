@@ -153,45 +153,13 @@ _sysext_mtree = rule(
     },
 )
 
-def _named_tar_impl(ctx):
-    if ctx.attr.filename:
-        filenames = set([
-            ctx.attr.filename.format(**s[ExtensionInfo].os_release_flags)
-            for s in ctx.attr.sysexts
-            if s[ExtensionInfo].os_release_flags
-        ])
-        if not filenames:
-            # Check that we have no format specifiers
-            filenames = [ctx.attr.filename.format()]
-        if len(filenames) != 1:
-            fail("Expected one formatted filename for all sysexts, got {}".format(len(filenames)))
-        [filename] = filenames
-    else:
-        filename = ctx.label.name + ".tar"
-    out = ctx.actions.declare_file(filename)
-    ctx.actions.symlink(output = out, target_file = ctx.file.src)
-    return [DefaultInfo(files = depset([out]))]
-
-_named_tar = rule(
-    implementation = _named_tar_impl,
-    attrs = {
-        "src": attr.label(allow_single_file = [".tar"], mandatory = True),
-        "sysexts": attr.label_list(providers = [ExtensionInfo], mandatory = True),
-        "filename": attr.string(),
-    },
-)
-
-def _sysext_tar_impl(name, visibility, filename, **kwargs):
+def _sysext_tar_impl(name, visibility, **kwargs):
     sysexts = kwargs["sysexts"]
     _sysext_mtree(name = name + "_mtree", **kwargs)
-    tar(name = name + "_tar", srcs = sysexts, mtree = ":" + name + "_mtree")
-
-    # To name the sysext correctly for serving with sysupdate
-    _named_tar(
+    tar(
         name = name,
-        filename = filename,
-        src = name + "_tar",
-        sysexts = sysexts,
+        srcs = sysexts,
+        mtree = ":" + name + "_mtree",
         visibility = visibility,
     )
 
@@ -199,5 +167,4 @@ extension_tar = macro(
     implementation = _sysext_tar_impl,
     doc = "Bundle a group of extensions into an archive, for serving as an update.",
     inherit_attrs = _sysext_mtree,
-    attrs = {"filename": attr.string()},
 )
