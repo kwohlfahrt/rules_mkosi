@@ -88,7 +88,7 @@ def _image_root_impl(ctx):
 
 MODULE_FILTERS = {
     "modules": attr.string_list(default = ["*"], doc = "Kernel modules to keep (supports globs)."),
-    "firmwares": attr.string_list(default = ["*"], doc = "Firmware files to keep (supports globs)."),
+    "firmwares": attr.string_list(default = [], doc = "Firmware files to keep (supports globs)."),
 }
 
 _image_root_attrs = {
