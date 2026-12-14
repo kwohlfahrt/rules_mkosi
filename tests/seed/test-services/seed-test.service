@@ -1,8 +1,9 @@
 [Unit]
-RequiresMountsFor=/var /home
+RequiresMountsFor=/var
 
 [Service]
 Type=oneshot
+ExecStart=mountpoint -q /home
 # The seed partition was removed
 ExecStart=test ! -e /dev/disk/by-partlabel/seed
 # /var and /home are the same size, so /seed did not affect the size calculation

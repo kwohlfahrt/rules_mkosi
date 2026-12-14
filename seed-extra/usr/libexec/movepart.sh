@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-set -xeuo pipefail
+set -euo pipefail
 
 src=$(findmnt --noheadings --output SOURCE /sysusr/usr)
 disk=$(
@@ -46,3 +46,7 @@ udevadm lock --device="$disk" sh -eu -c '
     sfdisk --no-reread --no-tell-kernel --delete "$1" "$2"
     partx --delete --nr "$2" "$1"
 ' sh "$disk" "$nr"
+
+# Ensure udev has finished processing the removal. Otherwise, `/home` is
+# sometimes missing from the booted VM.
+udevadm settle --timeout=10
