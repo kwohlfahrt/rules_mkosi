@@ -10,6 +10,7 @@ modules = [
     "kernel/drivers/misc/pvpanic/pvpanic-pci",
     "kernel/fs/fat/vfat",
     "kernel/drivers/md/dm-verity",
+    "kernel/drivers/md/dm-crypt",
     "kernel/fs/erofs/erofs",
     "kernel/fs/ext4/ext4",
     "kernel/drivers/block/loop",
@@ -26,6 +27,7 @@ vm_test(
     },
     expect = "running\n" * 2,
     image = ":image",
+    tpm = True,
     units = glob(["test-services/*.service"]),
 )
 

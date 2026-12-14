@@ -35,6 +35,7 @@ vm_test(
     image = ":image",
     root_password = "root",
     sysupdates = {"10.0.2.100:80": ":sysupdate"},
+    tpm = True,
     units = glob(["test-services/*.service"]),
 )
 
@@ -51,6 +52,7 @@ vm_test(
     image = ":image",
     root_password = "root",
     sysupdates = {"10.0.2.100:80": ":sysupdate"},
+    tpm = True,
     units = glob([
         "test-services/*.service",
         "update-services/*.service",
@@ -69,6 +71,7 @@ vm_test(
     image = ":image",
     root_password = "root",
     sysupdates = {"10.0.2.100:80": ":sysupdate"},
+    tpm = True,
     units = glob([
         "test-services/*.service",
         "sysext-update-services/*.service",
@@ -81,6 +84,7 @@ vm(
     image = ":image",
     root_password = "root",
     sysupdates = {"10.0.2.100:80": ":sysupdate"},
+    tpm = True,
     units = glob(["test-services/*.service"]),
 )
 
@@ -114,6 +118,7 @@ modules = [
     "kernel/drivers/misc/pvpanic/pvpanic-pci",
     "kernel/fs/fat/vfat",
     "kernel/drivers/md/dm-verity",
+    "kernel/drivers/md/dm-crypt",
     "kernel/fs/erofs/erofs",
     "kernel/fs/ext4/ext4",
     "kernel/drivers/block/loop",
