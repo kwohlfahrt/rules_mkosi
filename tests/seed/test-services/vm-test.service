@@ -1,3 +1,10 @@
+[Unit]
+# Second boot only, the first one ends in reboot-once.service. The seed
+# partition is gone by then, so this boot covers the seed step finding
+# nothing to do.
+RequiresMountsFor=/var
+ConditionPathExists=/var/lib/seed-test-rebooted
+
 [Service]
 Type=exec
 # Read by `vm_test` and compared to its `expect` attribute

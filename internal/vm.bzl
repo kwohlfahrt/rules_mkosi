@@ -94,7 +94,7 @@ def _vm_test_impl(ctx):
     args, runfiles = _vm_args(ctx)
 
     expected = ctx.actions.declare_file(ctx.label.name + ".expected")
-    ctx.actions.write(expected, ctx.attr.expect + "\n")
+    ctx.actions.write(expected, ctx.attr.expect)
     runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._vm_test_sh, expected]))
 
     out = write_wrapper(ctx, [
@@ -121,7 +121,7 @@ vm_test = rule(
     test = True,
     attrs = _VM_ATTRS | {
         "expect": attr.string(
-            default = "running",
+            default = "running\n",
             doc = "Output to expect on the VM's `test.result` virtio port",
         ),
         "_vm_test_sh": attr.label(default = ":vm_test.sh", allow_single_file = [".sh"]),

@@ -24,7 +24,7 @@ vm_test(
     credentials = {
         "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
     },
-    expect = "running",
+    expect = "running\n" * 2,
     image = ":image",
     units = glob(["test-services/*.service"]),
 )

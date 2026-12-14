@@ -38,7 +38,7 @@ if [[ "$offset" -gt 0 ]]; then
 fi
 
 mkdir -p /sysusr/seed
-mount /dev/disk/by-partlabel/seed /sysusr/seed
+mount "$dev" /sysusr/seed
 systemd-repart --dry-run=no --defer-partitions=home "$@"
 umount /sysusr/seed
 
