@@ -6,14 +6,20 @@ load("@tar.bzl//tar:tar.bzl", "tar_lib")
 load("//:providers.bzl", "ExtensionBundleInfo", "ExtensionInfo", "ImageInfo")
 load(":misc.bzl", "systemd_arch", "wrapper")
 
+def _add_link(ctx, name, target, directory = False):
+    path = paths.join(ctx.label.name, name)
+    out = ctx.actions.declare_directory(path) if directory else ctx.actions.declare_file(path)
+    ctx.actions.symlink(output = out, target_file = target)
+    return out
+
 def _sysupdate_bundle_impl(ctx):
     hashes = ctx.actions.declare_file(paths.join(ctx.label.name, "SHA256SUMS"))
-    base = paths.dirname(hashes.short_path)
+    outputs = [hashes]
 
     args = ctx.actions.args()
     args.add("--out", hashes)
     inputs = []
-    links = {}
+    links = set()
 
     for image in ctx.attr.images:
         info = image[ImageInfo]
@@ -26,17 +32,19 @@ def _sysupdate_bundle_impl(ctx):
         )
 
         [partitions] = image[OutputGroupInfo].partitions.to_list()
+        outputs.append(_add_link(ctx, name, partitions, directory = True))
         args.add_all("--partitions", [name, partitions])
         inputs.append(partitions)
         if name in links:
             fail("Multiple images have the same name: {name}".format(name = name))
-        links[name] = partitions
+        links.add(name)
 
         name = name + ".efi"
         [uki] = image[OutputGroupInfo].ukis.to_list()
+        outputs.append(_add_link(ctx, name, uki))
         args.add_all("--uki", [name, uki])
         inputs.append(uki)
-        links[name] = uki
+        links.add(name)
 
     for ext in ctx.attr.exts:
         info = ext[ExtensionInfo]
@@ -51,9 +59,10 @@ def _sysupdate_bundle_impl(ctx):
         if name in links:
             fail("Multiple extensions have the same name: {name}".format(name = name))
         [extension] = ext[DefaultInfo].files.to_list()
+        outputs.append(_add_link(ctx, name, extension))
         args.add_all("--extension", [name, extension])
         inputs.append(extension)
-        links[name] = extension
+        links.add(name)
 
     for ext_bundle in ctx.attr.ext_bundles:
         info = ext_bundle[ExtensionBundleInfo]
@@ -66,11 +75,10 @@ def _sysupdate_bundle_impl(ctx):
         if name in links:
             fail("Multiple extension bundles have the same name: {name}".format(name = name))
         [bundle] = ext_bundle[DefaultInfo].files.to_list()
+        outputs.append(_add_link(ctx, name, bundle))
         args.add_all("--bundle", [name, bundle])
         inputs.append(bundle)
-        links[name] = bundle
-
-    links = {paths.join(base, name): target for name, target in links.items()}
+        links.add(name)
 
     ctx.actions.run(
         mnemonic = "SysupdateHash",
@@ -80,10 +88,10 @@ def _sysupdate_bundle_impl(ctx):
         inputs = inputs,
     )
 
-    return [DefaultInfo(
-        files = depset([hashes]),
-        runfiles = ctx.runfiles(files = [hashes], symlinks = links),
-    )]
+    return [
+        DefaultInfo(files = depset(outputs), runfiles = ctx.runfiles(files = outputs)),
+        OutputGroupInfo(hashes = depset([hashes])),
+    ]
 
 sysupdate_bundle = rule(
     implementation = _sysupdate_bundle_impl,
@@ -120,16 +128,20 @@ sysupdate_bundle = rule(
 _SERVER_SRC = Label("//internal:sysupdate.py")
 
 def _sysupdate_server_impl(name, visibility, **kwargs):
-    sysupdate_bundle(name = name + "_hashes", **kwargs)
+    sysupdate_bundle(name = name + "_bundle", **kwargs)
+    native.filegroup(
+        name = name + "_hashes",
+        srcs = [":" + name + "_bundle"],
+        output_group = "hashes",
+    )
 
     py_binary(name = name + "_bin", srcs = [_SERVER_SRC], main = _SERVER_SRC)
-
-    # Bake in the internal arguments, so server can run in tests
     wrapper(
         name = name,
         binary = name + "_bin",
-        arguments = ["$(rootpaths :{name}_hashes)".format(name = name)],
-        data = [":" + name + "_hashes"],
+        # Bake in the internal arguments, so server can run in tests
+        arguments = ["$(rootpath :{name}_hashes)".format(name = name)],
+        data = [":" + name + "_bundle", ":" + name + "_hashes"],
         visibility = visibility,
     )
 

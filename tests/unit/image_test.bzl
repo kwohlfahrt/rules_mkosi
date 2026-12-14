@@ -11,10 +11,13 @@ def _sysupdate_bundle_test_impl(ctx):
 
     prefix = target.label.package
 
-    actual = {
-        paths.relativize(link.path, prefix): paths.relativize(link.target_file.short_path, prefix)
-        for link in target[DefaultInfo].default_runfiles.symlinks.to_list()
-    }
+    actual = {}
+    for action in analysistest.target_actions(env):
+        if action.mnemonic != "Symlink":
+            continue
+        [link] = action.outputs.to_list()
+        [target] = action.inputs.to_list()
+        actual[paths.relativize(link.short_path, prefix)] = paths.relativize(target.short_path, prefix)
     asserts.equals(env, ctx.attr.expected_names, actual)
 
     return analysistest.end(env)
