@@ -65,6 +65,18 @@ dnf.lock(
     name = "dnf_rpms_cross_nft",
     lockfile = "//tests/cross:nft_root.lock.json",
 )
+dnf.lock(
+    name = "dnf_rpms_seed",
+    lockfile = "//tests/seed:root.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_seed_initrd",
+    lockfile = "//tests/seed:initrd.lock.json",
+)
+dnf.lock(
+    name = "dnf_rpms_seed_nft",
+    lockfile = "//tests/seed:nft_root.lock.json",
+)
 use_repo(
     dnf,
     "dnf_rpms",
@@ -75,4 +87,7 @@ use_repo(
     "dnf_rpms_cross",
     "dnf_rpms_cross_initrd",
     "dnf_rpms_cross_nft",
+    "dnf_rpms_seed",
+    "dnf_rpms_seed_initrd",
+    "dnf_rpms_seed_nft",
 )

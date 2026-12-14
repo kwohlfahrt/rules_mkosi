@@ -1,0 +1,12 @@
+[Unit]
+Description=Reboot once the first boot passed its checks
+RequiresMountsFor=/var
+ConditionPathExists=!/var/lib/seed-test-rebooted
+
+[Service]
+Type=exec
+# Read by `vm_test` and compared to its `expect` attribute
+StandardOutput=file:/dev/virtio-ports/test.result
+ExecStart=systemctl is-system-running --wait
+ExecStopPost=touch /var/lib/seed-test-rebooted
+ExecStopPost=systemctl --no-block reboot

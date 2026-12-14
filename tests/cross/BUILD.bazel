@@ -38,7 +38,7 @@ sysupdate_server(
             credentials = {
                 "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
             },
-            expect = "running",
+            expect = "running\n",
             image = ":image_" + arch,
             sysupdates = {"10.0.2.100:80": ":sysupdates"},
             units = glob(["test-services/*.service"]),
