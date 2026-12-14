@@ -21,3 +21,26 @@ tar(
     mutate = mutate(strip_prefix = "sysext-extra"),
     visibility = ["//visibility:public"],
 )
+
+tar(
+    name = "seed-files",
+    srcs = glob(["seed-extra/**"]),
+    mutate = mutate(strip_prefix = "seed-extra"),
+)
+
+tar(
+    name = "seed-links",
+    mtree = [
+        "usr/lib/systemd/system/initrd-root-fs.target.wants uid=0 gid=0 mode=0755 time=0 type=dir",
+        "usr/lib/systemd/system/initrd-root-fs.target.wants/repart-seed.service uid=0 gid=0 mode=0777 time=0 type=link link=../repart-seed.service",
+    ],
+)
+
+filegroup(
+    name = "seed-extra",
+    srcs = [
+        ":seed-files",
+        ":seed-links",
+    ],
+    visibility = ["//visibility:public"],
+)

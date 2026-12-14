@@ -1,0 +1,4 @@
+[Service]
+Type=oneshot
+# `nft` is only shipped in the sysext
+ExecStart=nft list tables

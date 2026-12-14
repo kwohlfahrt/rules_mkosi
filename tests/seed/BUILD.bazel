@@ -1,0 +1,140 @@
+"""Offline first boot: the image carries its extensions on a seed partition."""
+
+load("@tar.bzl//tar:mtree.bzl", "mutate")
+load("@tar.bzl//tar:tar.bzl", "tar")
+load("//:defs.bzl", "extension", "extension_root", "extension_tar", "image", "initrd", "root", "vm", "vm_test")
+
+SEED = "5B1F6A0E-3C0D-4E0B-9B43-0C1E2D7A9F11"
+
+modules = [
+    "kernel/drivers/misc/pvpanic/pvpanic-pci",
+    "kernel/fs/fat/vfat",
+    "kernel/drivers/md/dm-verity",
+    "kernel/fs/erofs/erofs",
+    "kernel/fs/ext4/ext4",
+    "kernel/drivers/block/loop",
+    "kernel/fs/overlayfs/overlay",
+]
+
+# No `sysupdates`: the VM has no update server, so the sysext can only come
+# from the seed.
+vm_test(
+    name = "vm_test",
+    timeout = "short",
+    credentials = {
+        "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
+    },
+    expect = "running",
+    image = ":image",
+    units = glob(["test-services/*.service"]),
+)
+
+# Debug target
+vm(
+    name = "vm",
+    image = ":image",
+    root_password = "root",
+    units = glob(["test-services/*.service"]),
+)
+
+image(
+    name = "image",
+    cmdline = [
+        "root=tmpfs",
+        "systemd.firstboot=headless",
+        # `/var` is found by a partition UUID derived from the machine ID
+        "systemd.machine_id=firmware",
+    ],
+    # Unpacked next to the root for `systemd-repart`, not part of `/usr`: the
+    # extensions depend on the root.
+    extras = [":seed-tar"],
+    initrds = [":initrd"],
+    repart_d = [":repart.d"],
+    root = ":root",
+    seed = SEED,
+    uki_firmwares = [],
+    uki_modules = modules,
+)
+
+# `seed/<IMAGE_ID>_<IMAGE_VERSION>/sysext/nft.raw`, picked up by
+# `repart.d/30-seed.conf`
+extension_tar(
+    name = "seed-tar",
+    directory = "{IMAGE_ID}_{IMAGE_VERSION}",
+    exts = [":nft"],
+    prefix = "seed",
+)
+
+tar(
+    name = "extra-tar",
+    srcs = glob(["test-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-extra"),
+)
+
+tar(
+    name = "initrd-extra-tar",
+    srcs = glob(["test-initrd-extra/**"]),
+    mutate = mutate(strip_prefix = package_name() + "/test-initrd-extra"),
+)
+
+# TODO: the package lists match `//tests/cross`, so its locks are borrowed.
+# The initrd will need its own lock once the seed step needs `sfdisk`
+# (`util-linux`).
+root(
+    name = "root",
+    extras = [
+        ":initrd-extra-tar",
+        ":extra-tar",
+        "//:sysext-extra",
+        # TODO: "//:seed-extra", also in the initrd
+    ],
+    os_release = {
+        "IMAGE_ID": "seed",
+        "IMAGE_VERSION": "1",
+    },
+    pkgs = [
+        "systemd",
+        "systemd-boot",
+        "systemd-networkd",
+        "systemd-container",
+        "libcurl-minimal",
+        "libarchive",
+        "kernel-core",
+        "udev",
+        "dbus-broker",
+        "e2fsprogs",
+    ],
+    rpms = "@dnf_rpms_seed//:rpms",
+)
+
+initrd(
+    name = "initrd",
+    extras = [
+        "//:seed-extra",
+        ":initrd-extra-tar",
+    ],
+    pkgs = [
+        "systemd",
+        "udev",
+        "e2fsprogs",
+        "sfdisk",
+        "jq",
+    ],
+    rpms = "@dnf_rpms_seed_initrd//:rpms",
+)
+
+extension(
+    name = "nft",
+    ext_name = "nft",
+    ext_release = {"SYSEXT_IMAGE_ID": "nft"},
+    root = ":nft_root",
+    seed = SEED,
+)
+
+extension_root(
+    name = "nft_root",
+    baseroot = ":root",
+    modules = ["nftables"],
+    pkgs = ["nftables"],
+    rpms = "@dnf_rpms_seed_nft//:rpms",
+)

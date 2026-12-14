@@ -1,0 +1,9 @@
+[Unit]
+RequiresMountsFor=/var /home
+
+[Service]
+Type=oneshot
+# The seed partition was removed
+ExecStart=test ! -e /dev/disk/by-partlabel/seed
+# /var and /home are the same size, so /seed did not affect the size calculation
+ExecStart=bash -eu -c 'diff=$$(( "$$(blockdev --getsize64 /dev/disk/by-partlabel/var)" - "$$(blockdev --getsize64 /dev/disk/by-partlabel/home)" )); (( (diff < 0 ? -diff :diff) <= 4096 ))'

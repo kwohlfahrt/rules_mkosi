@@ -1,0 +1,13 @@
+[Unit]
+DefaultDependencies=no
+After=initrd-usr-fs.target systemd-tmpfiles-setup-dev.service systemd-udevd.service systemd-tpm2-setup-early.service
+Before=systemd-repart.service initrd-root-fs.target
+Conflicts=shutdown.target initrd-switch-root.target
+Before=shutdown.target initrd-switch-root.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=no
+
+ExecStart=/usr/libexec/movepart.sh $REPART_ARGS
+Environment=REPART_ARGS=
