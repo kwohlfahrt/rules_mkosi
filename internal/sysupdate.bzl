@@ -18,6 +18,8 @@ def _sysupdate_bundle_impl(ctx):
     for image in ctx.attr.images:
         info = image[ImageInfo]
         [architecture] = info.architectures
+        if not ctx.attr.image_filename:
+            fail("`image_filename` must be provided with `images`")
         name = ctx.attr.image_filename.format(
             architecture = systemd_arch(architecture),
             **info.os_release_flags
@@ -38,6 +40,8 @@ def _sysupdate_bundle_impl(ctx):
 
     for ext in ctx.attr.exts:
         info = ext[ExtensionInfo]
+        if not ctx.attr.ext_filename:
+            fail("`ext_filename` must be provided with `exts`")
         name = ctx.attr.ext_filename.format(
             architecture = systemd_arch(info.architecture) if info.architecture != None else "any",
             name = info.name,
@@ -53,6 +57,8 @@ def _sysupdate_bundle_impl(ctx):
 
     for ext_bundle in ctx.attr.ext_bundles:
         info = ext_bundle[ExtensionBundleInfo]
+        if not ctx.attr.ext_bundle_filename:
+            fail("`ext_bundle_filename` must be provided with `ext_bundles`")
         name = ctx.attr.ext_bundle_filename.format(
             architecture = systemd_arch(info.architecture) if info.architecture != None else "any",
             **(info.os_release_flags or {})
@@ -83,7 +89,6 @@ sysupdate_bundle = rule(
     implementation = _sysupdate_bundle_impl,
     attrs = {
         "image_filename": attr.string(
-            mandatory = True,
             doc = "The name at which to serve images, formatted with `architecture` and `os-release` flags.",
         ),
         "images": attr.label_list(
@@ -91,7 +96,6 @@ sysupdate_bundle = rule(
             doc = "Image files to host.",
         ),
         "ext_filename": attr.string(
-            mandatory = True,
             doc = "The name at which to serve extensions, formatted with `architecture`, `name`, `version`, the base image's `os-release` flags, and `extension-release` flags.",
         ),
         "exts": attr.label_list(
@@ -99,7 +103,6 @@ sysupdate_bundle = rule(
             doc = "Sysext files to host.",
         ),
         "ext_bundle_filename": attr.string(
-            mandatory = True,
             doc = "The name at which to serve extension bundles, formatted with `architecture`, and the base image's `os-release` flags.",
         ),
         "ext_bundles": attr.label_list(

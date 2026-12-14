@@ -14,8 +14,6 @@ ARCHS = PLATFORMS.keys()
 
 sysupdate_server(
     name = "sysupdates",
-    image_filename = "{IMAGE_ID}_{IMAGE_VERSION}_{architecture}",
-    ext_filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{architecture}_{version}",
     ext_bundle_filename = "{IMAGE_ID}_{IMAGE_VERSION}_{architecture}_extensions",
     ext_bundles = [":extensions-tar_" + arch for arch in PLATFORMS],
 )
