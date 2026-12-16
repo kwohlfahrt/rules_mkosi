@@ -17,22 +17,19 @@ MKOSI_MNEMONICS = [
 ]
 
 MKOSI_PRESETS = {
-    "enable_platform_specific_config": struct(
-        command = "common",
-        default = True,
-        description = "Let the build:macos lines below apply only on macOS hosts.",
-    ),
+    # TODO: once the toolchain bootstrap no longer needs Fedora's rpm, Linux
+    # hosts can run these actions directly, and this is macOS-only again.
     "experimental_enable_docker_sandbox": struct(
-        command = "build:macos",
+        command = "build",
         default = True,
-        description = "On macOS, mkosi actions need a Linux kernel: run them in the Fedora container.",
+        description = "mkosi actions need a Linux kernel (macOS) and Fedora's rpm (toolchain bootstrap): run them in the Fedora container.",
     ),
     "strategy": [
         struct(
             allow_repeated = True,
-            command = "build:macos",
+            command = "build",
             default = "{}=docker".format(mnemonic),
-            description = "Run this rules_mkosi action in the Fedora container on macOS.",
+            description = "Run this rules_mkosi action in the Fedora container.",
         )
         for mnemonic in MKOSI_MNEMONICS
     ],

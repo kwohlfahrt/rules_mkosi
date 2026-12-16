@@ -1,17 +1,39 @@
 #!/usr/bin/env bash
+# Bazel's docker sandbox finds `docker` on PATH (see tools/bazel). Pass through
+# to the real one, adding the security options the mkosi actions need to
+# create user and mount namespaces in the container.
 
 set -eu
 
-DOCKER="/usr/local/bin/docker"
-PROFILE="$(realpath "$(dirname "${BASH_SOURCE[0]}")")"/seccomp.json
+SELF="$(realpath "${BASH_SOURCE[0]}")"
+PROFILE="$(dirname "$SELF")"/seccomp.json
+
+# The first `docker` on PATH that isn't this shim
+DOCKER=
+while read -r candidate; do
+    if [[ "$(realpath "$candidate")" != "$SELF" ]]; then
+        DOCKER=$candidate
+        break
+    fi
+done < <(type -a -P docker)
+if [[ -z "$DOCKER" ]]; then
+    echo "docker-shim: no docker found on PATH" >&2
+    exit 1
+fi
+
+OPTS=(--security-opt seccomp="$PROFILE")
+# Docker's default AppArmor profile (e.g. on Ubuntu) denies mount.
+if [[ "$(uname -s)" == Linux ]]; then
+    OPTS+=(--security-opt apparmor=unconfined)
+fi
 
 ARGS=()
 for ARG in "$@"; do
     ARGS+=("$ARG")
     if [[ "$ARG" == run ]]; then
-        ARGS+=(--security-opt seccomp="$PROFILE")
+        ARGS+=("${OPTS[@]}")
     fi
 done
 
-# Compat hack for Bash 3.3
-exec $DOCKER "${ARGS[@]+"${ARGS[@]}"}"
+# Compat hack for Bash 3.2
+exec "$DOCKER" "${ARGS[@]+"${ARGS[@]}"}"
