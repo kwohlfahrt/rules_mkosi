@@ -54,6 +54,9 @@ jobs:
                   sudo apt-get install -y --no-install-recommends \
                       qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
                   sudo setfacl -m "u:$USER:rw" /dev/kvm
+                  # Ubuntu's AppArmor denies capabilities in unprivileged user
+                  # namespaces, which the mkosi actions create (also inside Docker).
+                  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
             - run: bazel test --config=ci -- //...
 
             # The published bytes come from `git archive`, not from a Bazel
@@ -104,6 +107,8 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y --no-install-recommends \
                       qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
+                  # See test job
+                  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
             - run: bazel test --config=ci //tests/cross/...
 
     upload-edge:
