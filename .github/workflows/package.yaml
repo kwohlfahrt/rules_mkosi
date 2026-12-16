@@ -1,0 +1,161 @@
+name: Package build
+
+# Every push to `main` publishes a source archive for `archive_override`
+# (environment `edge`). A manual dispatch on `main` publishes a release archive
+# and registry version (environment `release`), and then tags it.
+#
+# Only the upload jobs hold write credentials. GCP grants them by OIDC subject
+# (`repo:aivant/rules_mkosi:environment:<name>`), and both environments are
+# limited to `main`. Those jobs don't check out the repository: they copy
+# files that the unprivileged `test` job of the same run prepared.
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+    workflow_dispatch:
+        inputs:
+            version:
+                description: "Version to release, without a leading v (e.g. 0.2.0)"
+                required: true
+                type: string
+
+permissions: {}
+
+env:
+    BUCKET: proxima-bazel-registry
+    WORKLOAD_IDENTITY_PROVIDER: projects/1045208284552/locations/global/workloadIdentityPools/vantai-github-actions-pool/providers/vantai-github-actions-provider
+    # Pass as environment variable, so it can't inject shell code.
+    VERSION: ${{ inputs.version }}
+
+jobs:
+    test:
+        runs-on: ubuntu-latest # TODO: KVM/qemu for the VM tests
+        permissions:
+            contents: read
+        steps:
+            - name: Check version
+              if: github.event_name == 'workflow_dispatch'
+              run: |
+                  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] \
+                  || { echo "::error::Invalid version: $VERSION"; exit 1; }
+            - uses: actions/checkout@v7
+            - uses: bazel-contrib/setup-bazel@0.19.2 # TODO: check for a newer release
+              with:
+                  bazelisk-cache: true
+                  disk-cache: ${{ github.workflow }}
+                  repository-cache: true
+            - run: bazel test --config=ci //...
+
+            # The published bytes come from `git archive`, not from a Bazel
+            # output, so a poisoned cache can affect test results but not
+            # what ships.
+            - name: Build package
+              run: |
+                  name="rules_mkosi-${VERSION:-$GITHUB_SHA}"
+                  version="${VERSION:-0.0.0}" # placeholder outside releases
+                  archive="archives/$name.tar.gz"
+
+                  mkdir -p out/archives
+                  git archive --format=tar.gz --prefix="$name/" --output="out/$archive" "$GITHUB_SHA"
+
+                  dir="out/registry/modules/rules_mkosi/$version"
+                  mkdir -p "$dir"
+
+                  cp MODULE.bazel "$dir/MODULE.bazel"
+                  bazel run @buildifier_prebuilt//:buildozer -- -root_dir="$PWD/$dir" "set version \"$version\"" //MODULE.bazel:%module
+
+                  jq --null-input \
+                      --arg url "https://storage.googleapis.com/$BUCKET/$archive" \
+                      --arg integrity "sha256-$(openssl dgst -sha256 -binary "out/$archive" | base64)" \
+                      --arg strip_prefix "$name" \
+                      '{url: $url, integrity: $integrity, strip_prefix: $strip_prefix}' \
+                      > "$dir/source.json"
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: package
+                  path: out/
+                  if-no-files-found: error
+                  retention-days: 7
+
+    upload-edge:
+        if: github.event_name == 'push'
+        needs: test
+        runs-on: ubuntu-latest
+        environment: edge
+        permissions:
+            id-token: write
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: package
+                  path: out/
+            - uses: google-github-actions/auth@v3
+              with:
+                  workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+            - uses: google-github-actions/setup-gcloud@v3
+            - run: gcloud storage cp --if-generation-match=0 "out/archives/rules_mkosi-$GITHUB_SHA.tar.gz" "gs://$BUCKET/archives/rules_mkosi-$GITHUB_SHA.tar.gz"
+
+    upload-release:
+        if: github.event_name == 'workflow_dispatch'
+        needs: test
+        runs-on: ubuntu-latest
+        environment: release
+        concurrency:
+            group: release
+            cancel-in-progress: false
+        permissions:
+            id-token: write
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: package
+                  path: out/
+            - uses: google-github-actions/auth@v3
+              with:
+                  workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+            - uses: google-github-actions/setup-gcloud@v3
+            # Write-once: fails if this version was already published.
+            - name: Upload version files
+              run: |
+                  archive="archives/rules_mkosi-$VERSION.tar.gz"
+                  gcloud storage cp --if-generation-match=0 "out/$archive" "gs://$BUCKET/$archive"
+
+                  dir="modules/rules_mkosi/$VERSION"
+                  for file in MODULE.bazel source.json; do
+                      gcloud storage cp --if-generation-match=0 "out/registry/$dir/$file" "gs://$BUCKET/registry/$dir/$file"
+                  done
+
+            # Last, so a version is never listed before its files exist. The
+            # generation precondition makes concurrent updates fail instead of
+            # losing a version.
+            - name: Add version to metadata.json
+              run: |
+                  obj="gs://$BUCKET/registry/modules/rules_mkosi/metadata.json"
+
+                  generation=$(gcloud storage objects describe "$obj" --format='value(generation)' || echo 0)
+                  if [[ "$generation" -eq 0 ]]; then
+                      # First release. If the lookup failed for another reason, the upload below fails, because the object exists.
+                      echo '{"homepage": "https://github.com/aivant/rules_mkosi", "maintainers": [], "versions": [], "yanked_versions": {}}' > metadata.json
+                  else
+                      gcloud storage cp "$obj#$generation" metadata.json
+                  fi
+
+                  jq --arg version "$VERSION" \
+                      'if (.versions | index($version)) then error("\($version) is already listed") else .versions += [$version] end' \
+                      metadata.json > metadata.new.json
+
+                  gcloud storage cp --if-generation-match="$generation" --cache-control=no-cache \
+                      metadata.new.json "$obj"
+
+    # The `version` tag ruleset requires a successful `release` deployment.
+    tag:
+        needs: upload-release
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"
