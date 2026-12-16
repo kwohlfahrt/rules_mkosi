@@ -30,7 +30,10 @@ env:
 
 jobs:
     test:
-        runs-on: ubuntu-latest # TODO: KVM/qemu for the VM tests
+        # Run most tests on x86_64, as GitHub ARM runners have no /dev/kvm
+        # available. See
+        # https://github.com/orgs/community/discussions/160591#discussioncomment-18092013
+        runs-on: ubuntu-latest
         permissions:
             contents: read
         steps:
@@ -43,9 +46,15 @@ jobs:
             - uses: bazel-contrib/setup-bazel@0.19.2 # TODO: check for a newer release
               with:
                   bazelisk-cache: true
-                  disk-cache: ${{ github.workflow }}
+                  disk-cache: ${{ github.workflow }}-${{ github.job }}
                   repository-cache: true
-            - run: bazel test --config=ci //...
+            - name: Install VM test dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends \
+                      qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
+                  sudo setfacl -m "u:$USER:rw" /dev/kvm
+            - run: bazel test --config=ci -- //...
 
             # The published bytes come from `git archive`, not from a Bazel
             # output, so a poisoned cache can affect test results but not
@@ -79,9 +88,27 @@ jobs:
                   if-no-files-found: error
                   retention-days: 7
 
+    test-cross:
+        runs-on: ubuntu-26.04-arm
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+            - uses: bazel-contrib/setup-bazel@0.19.2
+              with:
+                  bazelisk-cache: true
+                  disk-cache: ${{ github.workflow }}-${{ github.job }}
+                  repository-cache: true
+            - name: Install VM test dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y --no-install-recommends \
+                      qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
+            - run: bazel test --config=ci //tests/cross/...
+
     upload-edge:
         if: github.event_name == 'push'
-        needs: test
+        needs: [test, test-cross]
         runs-on: ubuntu-latest
         environment: edge
         permissions:
@@ -99,7 +126,7 @@ jobs:
 
     upload-release:
         if: github.event_name == 'workflow_dispatch'
-        needs: test
+        needs: [test, test-cross]
         runs-on: ubuntu-latest
         environment: release
         concurrency:
