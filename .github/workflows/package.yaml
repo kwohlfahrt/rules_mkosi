@@ -37,6 +37,16 @@ jobs:
         permissions:
             contents: read
         steps:
+            # FIXME: Temporary hack to get CI green.
+            # On Linux, Bazel runs as the current user in Docker builds (on
+            # MacOS, it runs as the image's default). Inject setcap on
+            # `newuidmap` to fix our sandboxing.
+            - name: Hack Fedora image permissions
+              run: |
+                  docker build -t fedora:45 - <<'EOF'
+                  FROM fedora:45
+                  RUN setcap cap_setuid=ep /usr/bin/newuidmap && setcap cap_setgid=ep /usr/bin/newgidmap
+                  EOF
             - name: Check version
               if: github.event_name == 'workflow_dispatch'
               run: |
@@ -102,6 +112,13 @@ jobs:
                   bazelisk-cache: true
                   disk-cache: ${{ github.workflow }}-${{ github.job }}
                   repository-cache: true
+            # FIXME: Temporary hack to get CI green. See `test` for reasoning.
+            - name: Hack Fedora image permissions
+              run: |
+                  docker build -t fedora:45 - <<'EOF'
+                  FROM fedora:45
+                  RUN setcap cap_setuid=ep /usr/bin/newuidmap && setcap cap_setgid=ep /usr/bin/newgidmap
+                  EOF
             - name: Install VM test dependencies
               run: |
                   sudo apt-get update
