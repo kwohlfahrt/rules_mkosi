@@ -39,6 +39,7 @@ f /etc/authselect/authselect.conf - - - - local
 EOF
 
 systemd-sysusers --root="$root"
+systemd-hwdb --root="$root" --usr --strict update
 
 "$FILTER_SCRIPT" "$root" "${FILTER_ARGS[@]}"
 
