@@ -52,12 +52,21 @@ jobs:
               run: |
                   [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] \
                   || { echo "::error::Invalid version: $VERSION"; exit 1; }
+            - name: Free disk space
+              run: |
+                sudo rm -rf \
+                    /usr/local/lib/android \
+                    /usr/share/dotnet \
+                    /usr/local/.ghcup \
+                    /opt/hostedtoolcache/CodeQL
             - uses: actions/checkout@v7
-            - uses: bazel-contrib/setup-bazel@0.19.2 # TODO: check for a newer release
+            - uses: bazel-contrib/setup-bazel@0.19.2
               with:
                   bazelisk-cache: true
-                  disk-cache: ${{ github.workflow }}-${{ github.job }}
-                  repository-cache: true
+                  repository-cache: |
+                    - MODULE.bazel
+                    - "**/*.lock.json"
+                  # `disk-cache` disabled, to reduce disk usage on GHA runners
             - name: Install VM test dependencies
               run: |
                   sudo apt-get update
@@ -67,7 +76,7 @@ jobs:
                   # Ubuntu's AppArmor denies capabilities in unprivileged user
                   # namespaces, which the mkosi actions create (also inside Docker).
                   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-            - run: bazel test --config=ci -- //...
+            - run: bazel test --platforms=//platforms:x86_64-linux --config=ci -- //...
 
             # The published bytes come from `git archive`, not from a Bazel
             # output, so a poisoned cache can affect test results but not
@@ -106,12 +115,21 @@ jobs:
         permissions:
             contents: read
         steps:
+            - name: Free disk space
+              run: |
+                sudo rm -rf \
+                    /usr/local/lib/android \
+                    /usr/share/dotnet \
+                    /usr/local/.ghcup \
+                    /opt/hostedtoolcache/CodeQL
+
             - uses: actions/checkout@v7
             - uses: bazel-contrib/setup-bazel@0.19.2
               with:
                   bazelisk-cache: true
-                  disk-cache: ${{ github.workflow }}-${{ github.job }}
-                  repository-cache: true
+                  repository-cache: |
+                    - MODULE.bazel
+                    - "**/*.lock.json"
             # FIXME: Temporary hack to get CI green. See `test` for reasoning.
             - name: Hack Fedora image permissions
               run: |
@@ -126,7 +144,7 @@ jobs:
                       qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
                   # See test job
                   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-            - run: bazel test --config=ci //tests/cross/...
+            - run: bazel test --platforms=//platforms:aarch64-linux --config=ci //tests/cross/...
 
     upload-edge:
         if: github.event_name == 'push'
