@@ -78,7 +78,10 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y --no-install-recommends \
                       qemu-system-x86 qemu-system-arm qemu-utils ovmf qemu-efi-aarch64 swtpm uuid-runtime netcat-openbsd
-                  sudo setfacl -m "u:$USER:rw" /dev/kvm
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+                    | sudo tee /etc/udev/rules.d/99-kvm.rules
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --settle --name-match=kvm
                   # Ubuntu's AppArmor denies capabilities in unprivileged user
                   # namespaces, which the mkosi actions create (also inside Docker).
                   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
