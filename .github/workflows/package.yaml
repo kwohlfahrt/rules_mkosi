@@ -59,6 +59,12 @@ jobs:
                     /usr/share/dotnet \
                     /usr/local/.ghcup \
                     /opt/hostedtoolcache/CodeQL
+            # FIXME: remove once 2025.11-3ubuntu7.5 is in resolute-updates (LP: #2173906)
+            - name: Install aarch64 firmware with LPA2 fix
+              run: |
+                  curl -fsSLo /tmp/fw.deb "http://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2026.11+ds-1_all.deb"
+                  echo "b14bbd94b16a1be67e7ac127be5507a5937a5416f8d1a263ab14d04034cdab02  /tmp/fw.deb" | sha256sum -c
+                  sudo apt-get install -y --no-install-recommends /tmp/fw.deb
             - uses: actions/checkout@v7
             - uses: bazel-contrib/setup-bazel@0.19.2
               with:
@@ -122,6 +128,12 @@ jobs:
                     /usr/share/dotnet \
                     /usr/local/.ghcup \
                     /opt/hostedtoolcache/CodeQL
+            # FIXME: remove once 2025.11-3ubuntu7.5 is in resolute-updates (LP: #2173906)
+            - name: Install aarch64 firmware with LPA2 fix
+              run: |
+                  curl -fsSLo /tmp/fw.deb "http://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2026.11+ds-1_all.deb"
+                  echo "b14bbd94b16a1be67e7ac127be5507a5937a5416f8d1a263ab14d04034cdab02  /tmp/fw.deb" | sha256sum -c
+                  sudo apt-get install -y --no-install-recommends /tmp/fw.deb
 
             - uses: actions/checkout@v7
             - uses: bazel-contrib/setup-bazel@0.19.2
