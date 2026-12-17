@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:common_settings.bzl", "string_setting")
 load("//:defs.bzl", "image", "sysupdate_bundle")
-load(":image_test.bzl", "fake_root", "sysupdate_bundle_test")
+load(":image_test.bzl", "fake_root", "sysupdate_bundle_test", "sysupdate_partitions_test")
 
 string_setting(
     name = "image_version",
@@ -41,4 +41,30 @@ fake_root(
     os_release = {"IMAGE_ID": "mkosi"},
     os_release_flags = {"IMAGE_VERSION": ":image_version"},
     tags = ["manual"],
+)
+
+sysupdate_partitions_test(
+    name = "sysupdate_partitions_spec",
+    size = "small",
+    target_under_test = ":sysupdate_partitions",
+)
+
+sysupdate_bundle(
+    name = "sysupdate_partitions",
+    ext_bundle_filename = "{IMAGE_ID}_{IMAGE_VERSION}_extensions",
+    ext_filename = "{name}_{IMAGE_ID}_{IMAGE_VERSION}_{version}",
+    image_filename = "{IMAGE_ID}_{IMAGE_VERSION}",
+    images = [
+        ":image_unsplit",
+    ],
+    tags = ["manual"],
+)
+
+image(
+    name = "image_unsplit",
+    repart_d = [],
+    root = ":root",
+    split = False,
+    tags = ["manual"],
+    uki_name = "{IMAGE_ID}_{IMAGE_VERSION}",
 )

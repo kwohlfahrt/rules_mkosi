@@ -3,6 +3,7 @@
 set -eu
 shopt -s nullglob
 
+SPLIT=no
 ARGS=()
 EXTRAS=()
 declare -A UKIS=()
@@ -18,6 +19,7 @@ while [[ $# -gt 0 ]]; do
         --base) BASE="$2"; shift;;
         --seed) SEED="$2"; shift;;
         --arch) ARCH="$2"; shift;;
+        --split) SPLIT=yes;;
         -*) echo "Unknown option $1" >&2; exit 1;;
         *) ARGS+=("$1");;
     esac
@@ -33,7 +35,7 @@ for tar in "${EXTRAS[@]}"; do
 done
 
 if [[ -v BASE ]]; then
-    install "$BASE" "$OUT".raw
+    install "$BASE" "$OUT"
     empty=refuse
 else
     empty=create
@@ -54,11 +56,11 @@ fi
 systemd-repart --empty="$empty" --size=auto --dry-run=no \
     --offline=yes --discard=yes --no-pager --json=pretty --architecture="$ARCH" \
     ${SECTOR_SIZE+--sector-size="$SECTOR_SIZE"} --seed="$SEED" \
-    ${defer+--defer-partitions="$defer"} \
-    "${DEFINITIONS[@]/#/--definitions=}" \
-    --root="$root" --copy-source="$root" \
-    --split=yes "$OUT".raw > "$HASHES"
+    ${defer+--defer-partitions="$defer"} "${DEFINITIONS[@]/#/--definitions=}" \
+    --split="$SPLIT" --root="$root" --copy-source="$root" \
+    "$OUT" > "$HASHES"
 
-for f in "$OUT".*.raw; do
-    mv "$f" "$OUT/${f#"$OUT".}"
+base=${OUT%.raw}
+for f in "$base".*.raw; do
+    mv "$f" "$base/${f#"$base".}"
 done
