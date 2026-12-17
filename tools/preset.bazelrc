@@ -210,16 +210,12 @@ test:ci --test_summary="terse"
 common:debug --test_timeout=9999
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=test_timeout
 
-# mkosi actions need a Linux kernel (macOS) and Fedora's rpm (toolchain bootstrap): run them in the Fedora container.
+# mkosi actions need a Linux kernel (macOS) and a Fedora-like host: run them in the Fedora container.
 build --experimental_enable_docker_sandbox
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=experimental_enable_docker_sandbox
 
 # Run this rules_mkosi action in the Fedora container.
 build --strategy="MkosiBundleSysexts=docker"
-# Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
-
-# Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiDnfDirInstall=docker"
 # Docs: https://registry.build/flag/bazel@9.3.3?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
