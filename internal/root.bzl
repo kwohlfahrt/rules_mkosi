@@ -94,7 +94,7 @@ MODULE_FILTERS = {
 _image_root_attrs = {
     "extras": attr.label_list(
         allow_files = [".tar"],
-        doc = "Extra archives to unpack on top of the installed packages.",
+        doc = "Extra archives to unpack on top of the installed packages. All files will be owned by `root:root`.",
     ),
     "os_release": attr.string_dict(doc = "Values to include in `/etc/os-release`."),
     "os_release_flags": attr.string_keyed_label_dict(

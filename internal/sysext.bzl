@@ -57,7 +57,7 @@ _root_attrs = {
     ),
     "extras": attr.label_list(
         allow_files = [".tar"],
-        doc = "Extra archives to unpack on top of the installed packages.",
+        doc = "Extra archives to unpack on top of the installed packages. All files will be owned by `root:root`.",
     ),
 } | MODULE_FILTERS
 
