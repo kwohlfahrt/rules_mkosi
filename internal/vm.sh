@@ -4,6 +4,7 @@
 # Usage: vm.sh IMG [options] [-- extra qemu args]
 
 set -eu
+shopt -s nullglob
 
 if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
     echo "bash >= 4.4 required (macOS: brew install bash)" >&2
@@ -66,8 +67,6 @@ for address in "${!SYSUPDATES[@]}"; do
 done
 
 QEMU=qemu-system-$ARCH
-FIRMWARE_DIR="$(dirname "$(command -v "$QEMU")")"/../share/qemu
-
 if [[ "$HOST_ARCH" == "$ARCH" ]]; then
     HOST_OS=$(uname -s)
     case $HOST_OS in
@@ -75,23 +74,49 @@ if [[ "$HOST_ARCH" == "$ARCH" ]]; then
         Linux) ACCEL=kvm;;
         *) echo "Unsupported host OS: $HOST_OS" >&2; exit 1;;
     esac
-    CPU=host
+    # e.g. GitHub's arm64 runners, which have no /dev/kvm
+    if [[ $ACCEL == "kvm" && ! ( -r /dev/kvm && -w /dev/kvm ) ]]; then
+        ACCEL=tcg
+        echo "Cannot access /dev/kvm, falling back to emulation" >&2
+    fi
 else
     ACCEL=tcg
-    CPU=max
 fi
+if [[ $ACCEL != tcg ]]; then CPU=host; else CPU=max; fi
 
-FIRMWARE="$FIRMWARE_DIR/edk2-$ARCH-code.fd"
+# Find the UEFI firmware from qemu's firmware descriptors, as each distribution
+# names and places the files differently.
+DESCRIPTORS=( "$(dirname "$(command -v "$QEMU")")"/../share/qemu/firmware/*.json )
+# With no files, yq would read stdin instead.
+if [[ ${#DESCRIPTORS[@]} -eq 0 ]]; then
+    echo "No firmware descriptors found." >&2; exit 1
+fi
+# yq evaluates each file on its own, so every match prints two lines.
+readarray -t FIRMWARE_FILES < <(arch=$ARCH yq --no-doc -p json -o yaml '
+    select(
+        (."interface-types" | any_c(. == "uefi"))
+        and .mapping.device == "flash"
+        and .mapping."nvram-template" != null
+        and (.targets | any_c(.architecture == strenv(arch)))
+        and ((.features // []) | any_c(. == "secure-boot" or . == "requires-smm") | not)
+    )
+    | (.mapping.executable.filename, .mapping."nvram-template".filename)
+' "${DESCRIPTORS[@]}" | head -n 2)
+if [[ ${#FIRMWARE_FILES[@]} -ne 2 ]]; then
+    echo "No UEFI firmware descriptor for $ARCH in ${DESCRIPTORS[*]}" >&2
+    exit 1
+fi
+FIRMWARE=${FIRMWARE_FILES[0]}
+VARS=${FIRMWARE_FILES[1]}
+
 case $ARCH in
     aarch64)
         MACHINE=virt
         TPM_DEVICE=tpm-tis-device
-        VARS="$FIRMWARE_DIR"/edk2-arm-vars.fd
         ;;
     x86_64)
         MACHINE=q35
         TPM_DEVICE=tpm-tis
-        VARS="$FIRMWARE_DIR"/edk2-i386-vars.fd
         ;;
     *) echo "Unsupported architecture '$ARCH'" >&2; exit 1;;
 esac

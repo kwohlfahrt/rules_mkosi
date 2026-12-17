@@ -37,6 +37,7 @@ image(
 
 root(
     name = "root",
+    architectures = ["aarch64", "x86_64"],
     pkgs = [
         "systemd",
         "systemd-boot",
@@ -62,6 +63,7 @@ tar(
 # Finds and mounts the root filesystem, then switches to it
 initrd(
     name = "initrd",
+    architectures = ["aarch64", "x86_64"],
     pkgs = [
         "systemd",
         "udev",

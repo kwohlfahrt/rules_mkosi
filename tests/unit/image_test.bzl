@@ -27,6 +27,16 @@ sysupdate_bundle_test = analysistest.make(
     attrs = {"expected_names": attr.string_dict(mandatory = True)},
 )
 
+def _sysupdate_partitions_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    asserts.expect_failure(env, "has no partitions to serve")
+    return analysistest.end(env)
+
+sysupdate_partitions_test = analysistest.make(
+    _sysupdate_partitions_test_impl,
+    expect_failure = True,
+)
+
 def _fake_root_impl(ctx):
     root = ctx.actions.declare_file(ctx.label.name + ".tar")
     ctx.actions.write(root, "")

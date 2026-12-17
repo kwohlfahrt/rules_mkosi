@@ -10,14 +10,18 @@ def _partitions_impl(ctx):
     arch = ctx.attr.root[RootInfo].arch
     os_release_flags = ctx.attr.root[RootInfo].os_release_flags
 
-    partitions = ctx.actions.declare_directory(ctx.label.name)
+    partitions = ctx.actions.declare_directory(ctx.label.name) if ctx.attr.split else None
     img = ctx.actions.declare_file("{name}.raw".format(name = ctx.label.name))
     hashes = ctx.actions.declare_file("{name}_hashes.json".format(name = ctx.label.name))
 
     inputs = [ctx.file._repart_script, ctx.file.root] + ctx.files.repart_d + ctx.files.extras
+    outputs = [img, hashes]
     args = ctx.actions.args()
     args.add(ctx.file.root)
-    args.add("--out", partitions.path)
+    args.add("--out", img.path)
+    if partitions:
+        args.add("--split")
+        outputs.append(partitions)
     args.add("--hashes", hashes)
     args.add("--arch", systemd_arch(arch))
     args.add("--seed", ctx.attr.seed)
@@ -46,14 +50,14 @@ def _partitions_impl(ctx):
         mnemonic = "MkosiRepart",
         executable = tc.sandbox,
         arguments = [ctx.file._repart_script.path, args],
-        outputs = [img, hashes, partitions],
+        outputs = outputs,
         inputs = inputs,
         tools = tc.files,
     )
     return [
         DefaultInfo(files = depset([img])),
         OutputGroupInfo(
-            partitions = depset([partitions]),
+            partitions = depset([partitions] if partitions else []),
             ukis = depset([ctx.file.uki] if ctx.file.uki != None else []),
         ),
         ImageInfo(
@@ -92,7 +96,8 @@ _partitions = rule(
             default = 0,
             doc = "Disk sector size, as passed to `systemd-repart --sector-size`",
         ),
-        "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`"),
+        "seed": attr.string(default = "random", doc = "Seed, as passed to `systemd-repart --seed`."),
+        "split": attr.bool(default = True, doc = "Whether to produce a split partitions."),
         "_repart_script": attr.label(
             default = ":repart.sh",
             allow_single_file = [".sh"],
@@ -103,6 +108,7 @@ _partitions = rule(
 
 def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_firmwares, **kwargs):
     extras = kwargs.pop("extras", None)
+    split = kwargs.pop("split")
     tags = kwargs.get("tags") or []
     if extras == None:
         extras = []
@@ -111,6 +117,7 @@ def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_f
         name = name + "_base",
         extras = extras,
         uki_name = uki_name,
+        split = False,
         **kwargs
     )
     uki(
@@ -131,6 +138,7 @@ def _image_impl(name, visibility, initrds, cmdline, uki_name, uki_modules, uki_f
         extras = extras,
         uki_name = uki_name,
         uki = ":" + name + "_uki",
+        split = split,
         **kwargs
     )
 

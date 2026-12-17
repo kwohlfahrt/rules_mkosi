@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Bazelisk runs this wrapper in place of bazel. Fix up the client environment
 # and pass-through.
 

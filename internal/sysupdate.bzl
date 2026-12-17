@@ -31,6 +31,9 @@ def _sysupdate_bundle_impl(ctx):
             **info.os_release_flags
         )
 
+        partitions = image[OutputGroupInfo].partitions.to_list()
+        if not partitions:
+            fail("{image} has no partitions to serve.".format(image = image.label))
         [partitions] = image[OutputGroupInfo].partitions.to_list()
         outputs.append(_add_link(ctx, name, partitions, directory = True))
         args.add_all("--partitions", [name, partitions])

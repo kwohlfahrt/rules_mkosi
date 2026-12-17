@@ -151,6 +151,7 @@ image(
 
 root(
     name = "root",
+    architectures = ["aarch64", "x86_64"],
     extras = [
         ":initrd-extra-tar",
         ":extra-tar",
@@ -177,6 +178,7 @@ root(
 
 initrd(
     name = "initrd",
+    architectures = ["aarch64", "x86_64"],
     extras = [":initrd-extra-tar"],
     pkgs = [
         "systemd",
@@ -250,6 +252,7 @@ extension(
 
 extension_root(
     name = "k8s_root",
+    architectures = ["aarch64", "x86_64"],
     baseroot = ":root",
     extras = [":k8s-extra-tar"],
     modules = ["kernel/net/netfilter/nf_tables"],
