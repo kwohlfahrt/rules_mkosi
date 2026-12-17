@@ -1,13 +1,10 @@
 #!/usr/bin/bash
 set -eu
 
+# Map only the current user, to root: mapping more needs privileges that we don't
+# have everywhere. `suppress_chown.py` hides this from the tools below.
 if [[ "${1:-}" != --unshared ]]; then
-    if [[ $(id -u) -eq 0 ]]; then
-        USERMAP=("--map-users=0,0,65536" "--map-groups=0,0,65536")
-    else
-        USERMAP=("--map-root-user" "--map-auto")
-    fi
-    exec unshare "${USERMAP[@]}" --mount -- "$0" --unshared "$PWD" "$@"
+    exec unshare --map-root-user --mount -- "$0" --unshared "$PWD" "$@"
 fi
 
 workdir=$2
@@ -29,4 +26,5 @@ mount --rbind /proc "$new"/proc
 mount --rbind /dev "$new"/dev
 mount --rbind "$workdir" "$new"/"$workdir"
 
-exec chroot "$new" /usr/bin/env --chdir "$workdir" PATH=/usr/bin:/usr/sbin "$@"
+exec chroot "$new" /usr/bin/env --chdir "$workdir" PATH=/usr/bin:/usr/sbin \
+    python3 -I {SUPPRESS_CHOWN} "$@"

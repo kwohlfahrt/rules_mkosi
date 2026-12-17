@@ -22,6 +22,9 @@ locked_rpms(
         "mtools",
         "tar",
         "zstd",
+        # for suppress_chown.py
+        "python3",
+        "libseccomp",
         # contains systemd-repart, plus sysext DDI
         "systemd-udev",
     ],

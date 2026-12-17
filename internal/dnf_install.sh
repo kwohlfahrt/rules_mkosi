@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-set -eu
+set -euo pipefail
 shopt -s nullglob
 
 RPMS=()
@@ -23,6 +23,18 @@ if [[ "${#KEYS[@]}" -gt 0 ]]; then
 fi
 
 if [[ "${#RPMS[@]}" -gt 0 ]]; then
+    # The sandbox can't change file owners, so everything ends up as root:root.
+    # That is unsafe for setuid/setgid executables, so refuse those.
+    files=$(
+        rpm -qp --nosignature \
+            --qf '[%{FILEMODES:perms} %{FILEUSERNAME}:%{FILEGROUPNAME} %{=NAME} %{FILENAMES}\n]' \
+            "${RPMS[@]}"
+    )
+    if grep -P '^-\S*[sS]\S* (?!root:root )' <<< "$files" >&2; then
+        echo "ERROR: setuid/setgid executables must be owned by root:root" >&2
+        exit 1
+    fi
+
     rpm --install --ignorearch --root="$root" --nodeps --noorder --noscripts "${RPMS[@]}"
 fi
 

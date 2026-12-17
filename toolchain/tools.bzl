@@ -29,13 +29,16 @@ def _rpm_toolchain_impl(ctx):
     ctx.actions.expand_template(
         template = ctx.file._template,
         output = sandbox,
-        substitutions = {"{TOOLSTREE}": out.path},
+        substitutions = {
+            "{TOOLSTREE}": out.path,
+            "{SUPPRESS_CHOWN}": ctx.file._suppress_chown.path,
+        },
         is_executable = True,
     )
 
     return [platform_common.ToolchainInfo(
         sandbox = sandbox,
-        files = depset([out, sandbox]),
+        files = depset([out, sandbox, ctx.file._suppress_chown]),
     )]
 
 rpm_toolchain = rule(
@@ -44,6 +47,7 @@ rpm_toolchain = rule(
     attrs = {
         "rpms": attr.label(allow_files = [".rpm"], providers = [RpmsInfo], cfg = "exec"),
         "_template": attr.label(allow_single_file = True, default = ":sandbox"),
+        "_suppress_chown": attr.label(allow_single_file = [".py"], default = ":suppress_chown.py"),
         "_install_script": attr.label(default = ":install.sh", allow_single_file = [".sh"]),
     },
     exec_compatible_with = ["//platforms:dnf"],

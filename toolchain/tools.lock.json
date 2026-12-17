@@ -2471,6 +2471,8 @@
       "mtools",
       "tar",
       "zstd",
+      "python3",
+      "libseccomp",
       "systemd-udev"
     ],
     "release": "45",
