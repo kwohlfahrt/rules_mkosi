@@ -8,3 +8,9 @@ test:macos --test_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
 
 # Pick up OpenSSL CLI, not LibreSSL.
 run:macos --run_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+
+# Tests are calibrated for my MacBook, GHA runners are significantly slower,
+# especially on aarch64 without KVM. See:
+# https://github.com/orgs/community/discussions/160591#discussioncomment-18092013
+test:ci --test_timeout=450,900,1800,3600
+test:ci --test_tag_filters=-lockfile
