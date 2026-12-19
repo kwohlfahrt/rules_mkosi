@@ -29,6 +29,12 @@ fi
 
 REPOSDIR="$(join_by , "${REPOS[@]}")"
 
+# The tools tree ships the CA store, but not the bundle that curl reads. This is
+# the only action that requires network, so build it inline here.
+mkdir -p /etc/pki/ca-trust/extracted/pem
+trust extract --format=pem-bundle --filter=ca-anchors --purpose server-auth \
+    /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
+
 dnf manifest new --arch="$ARCH" --installroot="$root" --use-system \
     --manifest="$OUT" --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
     "${PKGS[@]}"
