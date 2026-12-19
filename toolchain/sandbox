@@ -1,30 +1,22 @@
 #!/usr/bin/bash
 set -eu
 
-# Map only the current user, to root: mapping more needs privileges that we don't
-# have everywhere. `suppress_chown.py` hides this from the tools below.
-if [[ "${1:-}" != --unshared ]]; then
-    exec unshare --map-root-user --mount -- "$0" --unshared "$PWD" "$@"
+# We need to be root, and allowed to mount. `linux-sandbox` gives us both, with
+# `requires-fakeroot`. `docker` may not mount, so take a namespace of our own.
+if ! unshare --mount true 2> /dev/null; then
+    exec unshare --map-root-user --mount -- "$0" "$@"
 fi
 
-workdir=$2
-shift 2
-toolstree="$workdir"/{TOOLSTREE}
+# Under `linux-sandbox` the tools tree is a tree of symlinks: mount the real one
+env=$(readlink -f "$PWD"/{TOOLSTREE}/usr/bin/env)
+resolv=$(< /etc/resolv.conf)
 
-new=$(mktemp -d)
-mount -t tmpfs tmpfs "$new"
-mkdir -p "$new"/{usr,etc,proc,dev,tmp,run,var/tmp,"$workdir"}
-cp -r /etc/resolv.conf /etc/pki "$new"/etc/
+# From here on, every command is Fedora's. The rest of the host stays visible,
+# so the inputs' symlinks into the workspace and output base keep working.
+mount --rbind "${env%/bin/env}" /usr
+# The tools tree has no /usr/sbin, so clear cached path lookups
+hash -r
+mount -t tmpfs tmpfs /etc
+echo "$resolv" > /etc/resolv.conf
 
-ln -s usr/bin "$new"/bin
-ln -s usr/bin "$new"/sbin
-ln -s usr/lib "$new"/lib
-ln -s usr/lib64 "$new"/lib64
-
-mount --rbind "$toolstree"/usr "$new"/usr
-mount --rbind /proc "$new"/proc
-mount --rbind /dev "$new"/dev
-mount --rbind "$workdir" "$new"/"$workdir"
-
-exec chroot "$new" /usr/bin/env --chdir "$workdir" PATH=/usr/bin:/usr/sbin \
-    python3 -I {SUPPRESS_CHOWN} "$@"
+exec python3 -I "$PWD"/{SUPPRESS_CHOWN} "$@"

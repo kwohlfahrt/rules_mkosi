@@ -70,6 +70,7 @@ def _image_root_impl(ctx):
         outputs = [out, release],
         inputs = [ctx.file.root, ctx.file._finish_script, ctx.file._filter_script] + ctx.files.extras,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
         },

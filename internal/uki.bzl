@@ -27,6 +27,7 @@ def _kernel_impl(ctx):
         outputs = [image, version, modules],
         inputs = [root.modules, ctx.file._extract_script, ctx.file._filter_script],
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
         },
@@ -88,6 +89,7 @@ def _ukify_impl(ctx):
         outputs = [out],
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [DefaultInfo(files = depset([out]))]
 

@@ -80,7 +80,7 @@ def _dnf_lockfile_impl(ctx):
             tools = tc.files,
             # See rpm-software-management/dnf5#2846
             env = {"DNF_VAR_releasever": ctx.attr.release},
-            execution_requirements = {
+            execution_requirements = tc.execution_requirements | {
                 "no-cache": "",
                 "requires-network": "",
             },
@@ -107,6 +107,7 @@ def _dnf_lockfile_impl(ctx):
         outputs = [out],
         inputs = merge_inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
 
     return [DefaultInfo(files = depset([out]))]
@@ -205,6 +206,7 @@ def _rpms_lockfile_impl(ctx):
         outputs = [out],
         inputs = [rpms.lock],
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
 
     return [DefaultInfo(files = depset([out]))]
@@ -291,6 +293,7 @@ def _dnf_install_impl(ctx):
         outputs = [out],
         inputs = depset([ctx.file._install_script], transitive = [keys, rpms]),
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [DefaultInfo(files = depset([out]))]
 

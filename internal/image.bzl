@@ -53,6 +53,7 @@ def _partitions_impl(ctx):
         outputs = outputs,
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [
         DefaultInfo(files = depset([img])),

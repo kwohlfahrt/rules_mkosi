@@ -36,6 +36,7 @@ def _root_impl(ctx):
         outputs = [out],
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
         },
@@ -160,6 +161,7 @@ def _sysext_impl(ctx):
         outputs = [out, release],
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
 
     return [

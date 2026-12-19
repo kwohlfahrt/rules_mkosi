@@ -35,11 +35,11 @@ mkdir -p /etc/pki/ca-trust/extracted/pem
 trust extract --format=pem-bundle --filter=ca-anchors --purpose server-auth \
     /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
 
-dnf manifest new --arch="$ARCH" --installroot="$root" --use-system \
-    --manifest="$OUT" --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
+dnf manifest new --arch="$ARCH" --installroot="$root" --setopt=persistdir="$root"/var/lib/dnf \
+    --use-system --manifest="$OUT" --config="$CONFIG" --setopt=reposdir="$REPOSDIR" \
     "${PKGS[@]}"
-dnf repo info --json --installroot="$root" --config="$CONFIG" \
-    --setopt=reposdir="$REPOSDIR" > "$repoinfo"
+dnf repo info --json --installroot="$root" --setopt=persistdir="$root"/var/lib/dnf \
+    --config="$CONFIG" --setopt=reposdir="$REPOSDIR" > "$repoinfo"
 
 # The manifest format supports an srpm field, but `dnf manifest new` does
 # not emit it; resolve it here so fetches can fall back to Koji, which
@@ -51,8 +51,8 @@ if [[ "${#nevras[@]}" -lt 1 ]]; then
     echo "No packages resolved." >&2; exit 1
 fi
 srpms=$(mktemp)
-dnf repoquery --installroot="$root" --forcearch="$ARCH" \
-    --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
+dnf repoquery --installroot="$root" --setopt=persistdir="$root"/var/lib/dnf \
+    --forcearch="$ARCH" --config="${CONFIG}" --setopt=reposdir="$REPOSDIR" \
     --queryformat '"%{name}": "%{sourcerpm}"\n' "${nevras[@]}" > "$srpms"
 srpms=$srpms yq -i 'load(strenv(srpms)) as $srpms | .data.packages[][] |= (
     .name as $n | .srpm = ($srpms.[$n] | sub("\\.rpm$", ""))

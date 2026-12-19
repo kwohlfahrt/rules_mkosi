@@ -41,6 +41,9 @@ def _rpm_toolchain_impl(ctx):
     return [platform_common.ToolchainInfo(
         sandbox = sandbox,
         files = depset([out, sandbox, ctx.file._suppress_chown]),
+        # For every action that runs `sandbox`: it needs to be root to mount the
+        # tools. Only `linux-sandbox` understands this.
+        execution_requirements = {"requires-fakeroot": ""},
     )]
 
 rpm_toolchain = rule(

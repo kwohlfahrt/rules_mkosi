@@ -19,6 +19,7 @@ def _cpio_archive_impl(ctx):
         outputs = [out],
         inputs = [ctx.file.root, ctx.file._finish_script] + ctx.files.extras,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [DefaultInfo(files = depset([out]))]
 
