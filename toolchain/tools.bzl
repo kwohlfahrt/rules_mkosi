@@ -55,9 +55,6 @@ rpm_toolchain = rule(
         "_suppress_chown": attr.label(allow_single_file = [".py"], default = ":suppress_chown.py"),
         "_install_script": attr.label(default = ":install.sh", allow_single_file = [".sh"]),
     },
-    # Selects the exec platform for `rpms`. They are unpacked in the `tar` group,
-    # which needs no container.
-    exec_compatible_with = ["//platforms:dnf"],
     exec_groups = {
         "tar": exec_group(toolchains = ["@tar.bzl//tar/toolchain:type"]),
     },

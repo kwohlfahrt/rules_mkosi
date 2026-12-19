@@ -17,6 +17,9 @@ mount --rbind "${env%/bin/env}" /usr
 # The tools tree has no /usr/sbin, so clear cached path lookups
 hash -r
 mount -t tmpfs tmpfs /etc
+# /var/tmp is read-only under `linux-sandbox`, and rpm and systemd-repart write
+# there. Bazel manages a per-run `/tmp` as an on-disk directory.
+mount --bind /tmp /var/tmp
 echo "$resolv" > /etc/resolv.conf
 
-exec python3 -I "$PWD"/{SUPPRESS_CHOWN} "$@"
+exec env HOME=/tmp python3 -I "$PWD"/{SUPPRESS_CHOWN} "$@"

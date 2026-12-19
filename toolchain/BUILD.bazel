@@ -41,7 +41,6 @@ toolchain(
     exec_compatible_with = [
         "@platforms//os:linux",
         "@platforms//cpu:aarch64",
-        "//platforms:dnf",
     ],
     toolchain = ":mkosi_linux",
     toolchain_type = ":mkosi",
@@ -52,7 +51,6 @@ toolchain(
     exec_compatible_with = [
         "@platforms//os:linux",
         "@platforms//cpu:x86_64",
-        "//platforms:dnf",
     ],
     toolchain = ":mkosi_linux",
     toolchain_type = ":mkosi",

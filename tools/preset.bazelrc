@@ -211,53 +211,53 @@ common:debug --test_timeout=9999
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=test_timeout
 
 # mkosi actions need a Linux kernel (macOS) and a Fedora-like host: run them in the Fedora container.
-build --experimental_enable_docker_sandbox
+build:macos --experimental_enable_docker_sandbox
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=experimental_enable_docker_sandbox
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiBundleSysexts=docker"
+build:macos --strategy="MkosiBundleSysexts=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiDnfInstall=docker"
+build:macos --strategy="MkosiDnfInstall=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiDnfResolve=docker"
+build:macos --strategy="MkosiDnfResolve=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiDnfMerge=docker"
+build:macos --strategy="MkosiDnfMerge=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiDnfLockfile=docker"
+build:macos --strategy="MkosiDnfLockfile=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiExtractKernel=docker"
+build:macos --strategy="MkosiExtractKernel=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiFinishRoot=docker"
+build:macos --strategy="MkosiFinishRoot=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiFinishInitrd=docker"
+build:macos --strategy="MkosiFinishInitrd=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiFinishSysext=docker"
+build:macos --strategy="MkosiFinishSysext=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiRepart=docker"
+build:macos --strategy="MkosiRepart=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiRepartSysext=docker"
+build:macos --strategy="MkosiRepartSysext=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
 
 # Run this rules_mkosi action in the Fedora container.
-build --strategy="MkosiUkify=docker"
+build:macos --strategy="MkosiUkify=docker"
 # Docs: https://registry.build/flag/bazel@9.4.0?filter=strategy
