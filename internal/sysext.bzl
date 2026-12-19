@@ -36,6 +36,7 @@ def _root_impl(ctx):
         outputs = [out],
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
         },
@@ -57,7 +58,7 @@ _root_attrs = {
     ),
     "extras": attr.label_list(
         allow_files = [".tar"],
-        doc = "Extra archives to unpack on top of the installed packages.",
+        doc = "Extra archives to unpack on top of the installed packages. All files will be owned by `root:root`.",
     ),
 } | MODULE_FILTERS
 
@@ -160,6 +161,7 @@ def _sysext_impl(ctx):
         outputs = [out, release],
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
 
     return [

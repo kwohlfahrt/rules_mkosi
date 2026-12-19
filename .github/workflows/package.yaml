@@ -22,6 +22,13 @@ on:
 
 permissions: {}
 
+# A new commit on a PR cancels the run of the previous one. Other runs get a
+# group of their own, so they always complete: in a shared group, GitHub drops
+# queued runs even without `cancel-in-progress`.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
     BUCKET: proxima-bazel-registry
     WORKLOAD_IDENTITY_PROVIDER: projects/1045208284552/locations/global/workloadIdentityPools/vantai-github-actions-pool/providers/vantai-github-actions-provider
@@ -37,16 +44,6 @@ jobs:
         permissions:
             contents: read
         steps:
-            # FIXME: Temporary hack to get CI green.
-            # On Linux, Bazel runs as the current user in Docker builds (on
-            # MacOS, it runs as the image's default). Inject setcap on
-            # `newuidmap` to fix our sandboxing.
-            - name: Hack Fedora image permissions
-              run: |
-                  docker build -t fedora:45 - <<'EOF'
-                  FROM fedora:45
-                  RUN setcap cap_setuid=ep /usr/bin/newuidmap && setcap cap_setgid=ep /usr/bin/newgidmap
-                  EOF
             - name: Check version
               if: github.event_name == 'workflow_dispatch'
               run: |
@@ -145,13 +142,6 @@ jobs:
                   repository-cache: |
                     - MODULE.bazel
                     - "**/*.lock.json"
-            # FIXME: Temporary hack to get CI green. See `test` for reasoning.
-            - name: Hack Fedora image permissions
-              run: |
-                  docker build -t fedora:45 - <<'EOF'
-                  FROM fedora:45
-                  RUN setcap cap_setuid=ep /usr/bin/newuidmap && setcap cap_setgid=ep /usr/bin/newgidmap
-                  EOF
             - name: Install VM test dependencies
               run: |
                   sudo apt-get update

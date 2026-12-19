@@ -70,6 +70,7 @@ def _image_root_impl(ctx):
         outputs = [out, release],
         inputs = [ctx.file.root, ctx.file._finish_script, ctx.file._filter_script] + ctx.files.extras,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
         env = {
             "FILTER_SCRIPT": ctx.file._filter_script.path,
         },
@@ -94,7 +95,7 @@ MODULE_FILTERS = {
 _image_root_attrs = {
     "extras": attr.label_list(
         allow_files = [".tar"],
-        doc = "Extra archives to unpack on top of the installed packages.",
+        doc = "Extra archives to unpack on top of the installed packages. All files will be owned by `root:root`.",
     ),
     "os_release": attr.string_dict(doc = "Values to include in `/etc/os-release`."),
     "os_release_flags": attr.string_keyed_label_dict(

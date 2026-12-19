@@ -1,5 +1,6 @@
 """Cross-architecture compilation and testing"""
 
+load("@platforms//host:constraints.bzl", "HOST_CONSTRAINTS")
 load("@tar.bzl//tar:mtree.bzl", "mutate")
 load("@tar.bzl//tar:tar.bzl", "tar")
 load("//:defs.bzl", "extension", "extension_root", "extension_tar", "image", "initrd", "root", "sysupdate_server", "vm", "vm_test")
@@ -32,7 +33,8 @@ sysupdate_server(
         ),
         vm_test(
             name = "vm_test_" + arch,
-            timeout = "short",
+            # Foreign architectures are emulated, which is much slower
+            timeout = "short" if "@platforms//cpu:" + arch in HOST_CONSTRAINTS else "moderate",
             credentials = {
                 "systemd.unit-dropin.multi-user.target~tests": "test-services/wants.conf",
             },

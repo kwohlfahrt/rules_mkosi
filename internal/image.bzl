@@ -53,6 +53,7 @@ def _partitions_impl(ctx):
         outputs = outputs,
         inputs = inputs,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [
         DefaultInfo(files = depset([img])),
@@ -90,7 +91,7 @@ _partitions = rule(
         "uki": attr.label(allow_single_file = [".efi"]),
         "extras": attr.label_list(
             allow_files = [".tar"],
-            doc = "Extra archives to unpack on top of the root filesystem.",
+            doc = "Extra archives to unpack on top of the root filesystem. All files will be owned by `root:root`.",
         ),
         "sector_size": attr.int(
             default = 0,

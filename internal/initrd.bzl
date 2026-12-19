@@ -19,6 +19,7 @@ def _cpio_archive_impl(ctx):
         outputs = [out],
         inputs = [ctx.file.root, ctx.file._finish_script] + ctx.files.extras,
         tools = tc.files,
+        execution_requirements = tc.execution_requirements,
     )
     return [DefaultInfo(files = depset([out]))]
 
@@ -26,7 +27,7 @@ _cpio_archive_attrs = {
     "init": attr.bool(default = True, doc = "Populate `/init` and `/etc/initrd-release`"),
     "extras": attr.label_list(
         allow_files = [".tar"],
-        doc = "Extra archives to unpack on top of the installed packages.",
+        doc = "Extra archives to unpack on top of the installed packages. All files will be owned by `root:root`.",
     ),
 }
 
