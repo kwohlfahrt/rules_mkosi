@@ -1,5 +1,6 @@
 """Miscellaneous helper utilities"""
 
+load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 
 ARCHITECTURES = {
@@ -40,13 +41,16 @@ _systemd_architectures = {
 def systemd_arch(arch):
     return _systemd_architectures[arch]
 
-def write_wrapper(ctx, command):
+def write_wrapper(ctx, executable, args):
     out = ctx.actions.declare_file(ctx.label.name)
     ctx.actions.write(
         out,
         "".join([
             "#!/usr/bin/env bash\n",
-            "exec {} \"$@\"\n".format(" ".join([shell.quote(a) for a in command])),
+            "exec {exe} {args} \"$@\"\n".format(
+                exe = shell.quote(paths.join(".", executable.short_path)),
+                args = " ".join([shell.quote(a) for a in args]),
+            ),
         ]),
         is_executable = True,
     )
@@ -57,7 +61,7 @@ def _wrapper_impl(ctx):
     runfiles = runfiles.merge_all([d[DefaultInfo].default_runfiles for d in ctx.attr.data])
 
     args = [ctx.expand_location(arg, targets = ctx.attr.data) for arg in ctx.attr.arguments]
-    out = write_wrapper(ctx, [ctx.executable.binary.short_path] + args)
+    out = write_wrapper(ctx, ctx.executable.binary, args)
     return [DefaultInfo(executable = out, runfiles = runfiles)]
 
 wrapper = rule(

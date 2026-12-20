@@ -47,7 +47,7 @@ def _vm_args(ctx):
 
 def _vm_impl(ctx):
     args, runfiles = _vm_args(ctx)
-    out = write_wrapper(ctx, [ctx.file._vm_sh.short_path] + args)
+    out = write_wrapper(ctx, ctx.file._vm_sh, args)
     return [DefaultInfo(executable = out, runfiles = runfiles)]
 
 _SYSTEMD_UNIT_TYPES = [".service", ".timer", ".path", ".socket", ".target", ".mount"]
@@ -87,6 +87,7 @@ def _parse_memory_mb(memory):
     qty = int(qty)
     exp = _units.index(unit)
     bytes = qty << (10 * exp)
+
     # Bazel docs say MB, but they calculate MiB
     return bytes // (1 << 20)
 
@@ -97,11 +98,14 @@ def _vm_test_impl(ctx):
     ctx.actions.write(expected, ctx.attr.expect)
     runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._vm_test_sh, expected]))
 
-    out = write_wrapper(ctx, [
-        ctx.file._vm_test_sh.short_path,
-        ctx.file._vm_sh.short_path,
-        expected.short_path,
-    ] + args)
+    out = write_wrapper(
+        ctx,
+        ctx.file._vm_test_sh,
+        [
+            ctx.file._vm_sh.short_path,
+            expected.short_path,
+        ] + args,
+    )
 
     memory_mb = _parse_memory_mb(ctx.attr.memory)
     return [
