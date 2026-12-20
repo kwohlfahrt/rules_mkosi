@@ -31,6 +31,9 @@ for rpm in "${RPMS[@]}"; do
     # libgcc installs to /lib64, and relies on that being a symlink to /usr/lib64
     "$TAR" -xf "$rpm" -C "$OUT" --no-same-owner --no-same-permissions \
         -s '|^\./lib64/|./usr/lib64/|' "${EXCLUDES[@]}"
+    # Some packages have `/usr/lib` read-only - real RPM runs with
+    # `CAP_DAC_OVERRIDE`, so it doesn't matter there.
+    find "$OUT" -type d ! -perm -u+w -exec chmod u+w {} +
 done
 
 # The sandbox only uses /usr, and builds the rest (/etc, /lib64, ...) itself.
